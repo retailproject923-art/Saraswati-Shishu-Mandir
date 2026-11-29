@@ -19,6 +19,7 @@ module.exports = async function handler(req,res){
   const ctx=body.pageContext&&typeof body.pageContext==="object"?body.pageContext:{};
   const selectedLanguage=body.preferredLanguage==="en"?"English":"Hindi (Devanagari)";
   const lastUserText=[...messages].reverse().find(m=>m.role==="user")?.content||"";
+  const needsSearch=Boolean(audioBase64)||/(latest|current|today|tonight|now|price|rate|weather|news|2026|आज|अभी|ताजा|नवीनतम|कीमत|दाम|भाव|मौसम|समाचार|कौन जीता|कब होगा|इस साल|वर्तमान)/i.test(lastUserText);
   const devanagariCount=(lastUserText.match(/[\u0900-\u097F]/g)||[]).length;
   const romanHindiWords=/\b(kaise|kya|kyun|kyu|hai|hain|ho|hu|hum|mera|meri|mere|aap|apka|apni|mujhe|karna|karo|chahiye|batao|samjhao|nahi|nahin|haan|aur|mein|me|se|ko|ki|ke|ka|par|kahan|kab|kitna|kitni|kaun)\b/i;
   const englishWords=/\b(the|what|how|why|when|where|which|can|could|would|should|please|explain|tell|give|help|is|are|was|were|do|does|did|my|your|we|they|this|that|with|about|for|from)\b/i;
@@ -37,7 +38,7 @@ module.exports = async function handler(req,res){
    activeModel=model;
    const url="https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent";
    try{
-    response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":process.env.GEMINI_API_KEY},body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents,generationConfig:{temperature:0.25,maxOutputTokens:500}}),signal:AbortSignal.timeout(10000)});
+    response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":process.env.GEMINI_API_KEY},body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents,...(needsSearch?{tools:[{googleSearch:{}}]}:{}),generationConfig:{temperature:0.25,maxOutputTokens:500}}),signal:AbortSignal.timeout(10000)});
     data=await response.json().catch(()=>({}));
     if(response.ok){console.info("Gemini response received",model,response.status);break;}
     const status=response.status;
@@ -71,6 +72,8 @@ module.exports = async function handler(req,res){
   const mapText=String(lastUserText||"").toLowerCase().replace(/[.,!?;:()]/g," ").replace(/\s+/g," ").trim();
   const mapRequest=/(भारत|bharat|india|indian)/i.test(mapText)&&/(नक्शा|मानचित्र|\bmap\b|\boutline\b|\batlas\b|state\s*boundar|राज्य.{0,20}सीमा)/i.test(mapText);
   if(mapRequest&&!answer.includes("[[INDIA_MAP]]"))answer+="\n\n[[INDIA_MAP]]";
-  return res.status(200).json({answer});
+  const groundingChunks=data?.candidates?.[0]?.groundingMetadata?.groundingChunks||[];
+  const sources=[...new Map(groundingChunks.filter(c=>c?.web?.uri).map(c=>[c.web.uri,{title:c.web.title||"",url:c.web.uri}])).values()].slice(0,5);
+  return res.status(200).json({answer,sources});
  }catch(err){console.error("AI endpoint failed",String(err?.message||err).slice(0,300));return res.status(err?.name==="TimeoutError"||err?.name==="AbortError"?504:500).json({error:err?.name==="TimeoutError"||err?.name==="AbortError"?"AI जवाब देने में समय ले रहा है। कृपया छोटा सवाल भेजकर फिर प्रयास करें।":"AI सेवा में अस्थायी समस्या है। कृपया दोबारा प्रयास करें।"});}
 }
