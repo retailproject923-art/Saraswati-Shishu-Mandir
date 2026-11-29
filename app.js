@@ -12,7 +12,28 @@ function showAd(){if(!currentAds.length)return;const a=currentAds[adIndex];$("ad
 function escapeHtml(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}const escapeAttr=escapeHtml;
 async function loadAds(){if(!client){renderAds(cachedAds());return}try{const {data,error}=await client.from("app_advertisements").select("id,title,message,image_path,target_url,display_order,duration_seconds,is_active,starts_at,ends_at").eq("is_active",true).order("display_order");if(error)throw error;const now=Date.now();const valid=(data||[]).filter(a=>(!a.starts_at||new Date(a.starts_at).getTime()<=now)&&(!a.ends_at||new Date(a.ends_at).getTime()>=now));localStorage.setItem("school_ads_cache",JSON.stringify(valid));renderAds(valid)}catch(e){console.warn("Ads offline/unavailable",e);renderAds(cachedAds())}}
 async function openAdmin(){if(!client){alert("लॉगिन सेवा अभी उपलब्ध नहीं है।");return}const {data:{session}}=await client.auth.getSession();if(!session){$("loginDialog").showModal();return}await showAdmin(session)}
-async function showAdmin(session){const {data:profile,error}=await client.from("profiles").select("full_name,role,is_active").eq("id",session.user.id).single();if(error||!profile||!profile.is_active){$("loginStatus").textContent="यह अकाउंट सक्रिय नहीं है।";await client.auth.signOut();return}if(profile.role==="parent"){await openStorePage();$("moduleDetail").classList.remove("hidden");return}if(!["owner","principal","management"].includes(profile.role)){$("roleDashboardTitle").textContent=profile.full_name||"विद्यालय यूजर";$("roleDashboardRole").textContent="आपकी भूमिका: "+profile.role;$("roleDashboard").classList.remove("hidden");$("roleDashboard").scrollIntoView({behavior:"smooth"});return} $("adminPanel").classList.remove("hidden");$("adminPanel").scrollIntoView({behavior:"smooth"});loadAdminAds();loadPaymentAccountsAdmin();loadProductsAdmin();loadStoreOrdersAdmin();loadSchoolUsers();loadFeesAdmin()}
+function ensureManagementQuickActions(){
+ const panel=$("adminPanel");if(!panel||$("managementQuickActions"))return;
+ const bar=document.createElement("div");bar.id="managementQuickActions";bar.className="admin-quick-actions";
+ const actions=[["schoolUserForm","＋ Add User / Login"],["parent","＋ Add Parent"],["studentManagementForm","＋ Add Student"],["productForm","＋ Add Store Item"],["store","Open Store / Cart"]];
+ actions.forEach(([target,label])=>{const b=document.createElement("button");b.type="button";b.className="primary";b.textContent=label;b.dataset.quickAdmin=target;bar.appendChild(b)});
+ const head=panel.querySelector(".section-head");if(head)head.after(bar);else panel.prepend(bar);
+ bar.addEventListener("click",e=>{const target=e.target.dataset.quickAdmin;if(!target)return;if(target==="store"){openStorePage();$("moduleDetail").classList.remove("hidden");return}if(target==="parent"){$("newUserRole").value="parent";$("newUserName").focus()}$(target==="parent"?"schoolUserForm":target)?.scrollIntoView({behavior:"smooth",block:"start"})});
+ ensureParentLinkField();
+}
+function ensureParentLinkField(){
+ const form=$("studentManagementForm");if(!form||$("newStudentParentAccount"))return;
+ const select=document.createElement("select");select.id="newStudentParentAccount";select.innerHTML="<option value=\"\">Parent Login जोड़ें (वैकल्पिक)</option>";
+ const phone=$("newStudentPhone");if(phone)phone.after(select);else form.prepend(select);
+ loadParentAccountOptions();
+}
+async function loadParentAccountOptions(){
+ const select=$("newStudentParentAccount");if(!select||!client)return;
+ const {data,error}=await client.from("profiles").select("id,full_name,phone,login_id").eq("role","parent").eq("is_active",true).order("full_name");
+ if(error)return;
+ select.innerHTML="<option value=\"\">Parent Login जोड़ें (वैकल्पिक)</option>"+(data||[]).map(p=>`<option value="${p.id}">${escapeHtml(p.full_name||p.login_id||"Parent")} — ${escapeHtml(p.login_id||p.phone||"")}</option>`).join("");
+}
+async function showAdmin(session){const {data:profile,error}=await client.from("profiles").select("full_name,role,is_active").eq("id",session.user.id).single();if(error||!profile||!profile.is_active){$("loginStatus").textContent="यह अकाउंट सक्रिय नहीं है।";await client.auth.signOut();return}if(profile.role==="parent"){await openStorePage();$("moduleDetail").classList.remove("hidden");return}if(!["owner","principal","management"].includes(profile.role)){$("roleDashboardTitle").textContent=profile.full_name||"विद्यालय यूजर";$("roleDashboardRole").textContent="आपकी भूमिका: "+profile.role;$("roleDashboard").classList.remove("hidden");$("roleDashboard").scrollIntoView({behavior:"smooth"});return} $("adminPanel").classList.remove("hidden");ensureManagementQuickActions();$("adminPanel").scrollIntoView({behavior:"smooth"});loadAdminAds();loadPaymentAccountsAdmin();loadProductsAdmin();loadStoreOrdersAdmin();loadSchoolUsers();loadFeesAdmin()}
 
 async function loadSchoolUsers(){
  const host=$("schoolUserList");if(!host||!client)return;
@@ -57,10 +78,10 @@ $("classManagementForm")?.addEventListener("submit",async e=>{
 });
 $("studentManagementForm")?.addEventListener("submit",async e=>{
  e.preventDefault();const status=$("studentManagementStatus");status.textContent="विद्यार्थी सेव हो रहा है…";
- const payload={student_name:$("newStudentName").value.trim(),admission_no:$("newStudentAdmission").value.trim(),class_id:$("newStudentClass").value,parent_name:$("newStudentParent").value.trim()||null,parent_phone:$("newStudentPhone").value.trim()||null,address:$("newStudentAddress").value.trim()||null,is_active:true};
+ const payload={student_name:$("newStudentName").value.trim(),admission_no:$("newStudentAdmission").value.trim(),class_id:$("newStudentClass").value,parent_name:$("newStudentParent").value.trim()||null,parent_phone:$("newStudentPhone").value.trim()||null,parent_user_id:$("newStudentParentAccount")?.value||null,address:$("newStudentAddress").value.trim()||null,is_active:true};
  const {error}=await client.from("students").insert(payload);
  status.textContent=error?"विद्यार्थी सेव नहीं हुआ: "+error.message:"विद्यार्थी सेव हो गया।";
- if(!error){e.target.reset();loadClassAndStudentManagement();loadFeesAdmin()}
+ if(!error){e.target.reset();loadParentAccountOptions();loadClassAndStudentManagement();loadFeesAdmin()}
 });
 async function loadFeesAdmin(){
  if(!client)return;
