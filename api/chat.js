@@ -28,7 +28,7 @@ module.exports = async function handler(req,res){
    contents.push({role:"user",parts:[{text:voicePrompt},{inline_data:{mime_type:mimeType,data:audioBase64}}]});
   }
   // Primary model plus automatic fallback for temporary capacity errors.
-  const modelCandidates=["gemini-3.5-flash-lite","gemini-3.1-flash-lite","gemini-3.5-flash","gemini-3.6-flash","gemini-3.8-flash"];
+  const modelCandidates=["gemini-3.8-flash","gemini-3.5-flash-lite","gemini-3.1-flash-lite"];
   let response,data={},activeModel="";
   for(let modelIndex=0;modelIndex<modelCandidates.length;modelIndex++){
    const model=modelCandidates[modelIndex];
