@@ -312,7 +312,13 @@ moduleData.forEach(m=>{if(m.en){schoolHiToEn[m.title]=m.en;schoolEnToHi[m.en]=m.
 function renderModules(items){
  const grid=$("moduleGrid");grid.innerHTML="";
  const english=document.documentElement.lang==="en";
- items.forEach(m=>{const b=document.createElement("button");b.className="module-card";b.dataset.module=m.id;const img=document.createElement("img");img.src=m.img;img.alt=english?(m.en||m.title):m.title;img.loading="lazy";img.onerror=()=>img.style.display="none";const body=document.createElement("div");body.className="module-card-body";const h=document.createElement("h3");h.textContent=english?(m.en||m.title):m.title;const p=document.createElement("p");p.textContent=english?(schoolHiToEn[m.desc]||m.desc):m.desc;const status=document.createElement("span");status.className="module-status"+(m.ready?" ready":"");status.textContent=english?(m.ready?"Available: limited functions":"In development — not active yet"):(m.ready?"उपलब्ध: सीमित कार्य":"निर्माणाधीन — अभी सक्रिय नहीं");body.append(h,p,status);b.append(img,body);grid.append(b)})
+ const icons={overview:"🏠",users:"🛡️",classes:"🏫",students:"🎓",parents:"👨‍👩‍👧",homework:"📚",teacher:"👩‍🏫",timetable:"🗓️",fees:"💳",paymentinfo:"🏦",store:"🛍️",expenses:"🧾",salary:"💼",attendance:"✅",staffattendance:"🕘",results:"📊",notices:"📢",grievance:"💬",ads:"📣"};
+ items.forEach(m=>{
+  const b=document.createElement("button");b.type="button";b.className="module-card";b.dataset.module=m.id;
+  const icon=document.createElement("span");icon.className="module-app-icon";icon.setAttribute("aria-hidden","true");icon.textContent=icons[m.id]||"📱";
+  const h=document.createElement("strong");h.textContent=english?(m.en||m.title):m.title;
+  b.append(icon,h);grid.append(b);
+ });
 }
 function openModule(id){
  const m=moduleData.find(x=>x.id===id);if(!m)return;
@@ -321,13 +327,10 @@ function openModule(id){
  const english=document.documentElement.lang==="en";
  const title=document.createElement("h2");title.textContent=english?(m.en||m.title):m.title;
  const desc=document.createElement("p");desc.textContent=english?(schoolHiToEn[m.desc]||m.desc):m.desc;
- const img=document.createElement("img");img.className="detail-hero";img.src=m.img;img.alt=m.title;img.onerror=()=>img.style.display="none";
- const h=document.createElement("h3");h.textContent=english?"What can you do in this system?":"इस सिस्टम को खोलने से क्या होगा?";
+ const h=document.createElement("h3");h.textContent=english?"Open this section":"इस विभाग के विकल्प";
  const ul=document.createElement("ul");m.what.forEach(x=>{const li=document.createElement("li");li.textContent=english?(schoolHiToEn[x]||x):x;ul.append(li)});
- const status=document.createElement("p");status.textContent=(english?"Current status: ":"वर्तमान स्थिति: ")+(english?(schoolHiToEn[m.status]||m.status):m.status)+".";
- const note=document.createElement("p");note.textContent="यह पेज अभी मॉड्यूल की जानकारी दिखाता है। वास्तविक रिकॉर्ड जोड़ने/बदलने की सुविधा तैयार और टेस्ट होने के बाद ही सक्रिय होगी।";
- const close=document.createElement("button");close.className="outline";close.textContent="वापस जाएँ";close.addEventListener("click",closeModule);
- host.append(eyebrow,title,desc,img,h,ul,status,note,close);
+ const close=document.createElement("button");close.className="outline";close.textContent=english?"Back":"वापस जाएँ";close.addEventListener("click",closeModule);
+ host.append(eyebrow,title,desc,h,ul,close);
  if(m.id==="ads"){const open=document.createElement("button");open.className="primary";open.textContent="विज्ञापन प्रबंधन खोलें";open.style.marginLeft="10px";open.addEventListener("click",()=>{closeModule();openAdmin()});host.append(open)}
  $("moduleDetail").classList.remove("hidden")
 }
