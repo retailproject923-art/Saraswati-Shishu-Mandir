@@ -35,7 +35,7 @@ export default async function handler(req,res){
   const pr=await fetch(SUPABASE_URL+"/rest/v1/profiles?id=eq."+encodeURIComponent(caller.id)+"&select=role,is_active",{headers});
   const profiles=await pr.json().catch(()=>[]);
   const admin=profiles?.[0];
-  if(!admin?.is_active||!["owner","principal","management"].includes(admin.role))return json(res,403,{error:"केवल सक्रिय Management/Owner अकाउंट यह काम कर सकता है।"});
+  if(!admin?.is_active||!["owner","principal","management","accountant"].includes(admin.role))return json(res,403,{error:"केवल सक्रिय Management/Owner अकाउंट यह काम कर सकता है।"});
   const fullName=String(body.full_name||"").trim();
   const phone=String(body.phone||"").replace(/[\s()-]/g,"");
   const loginId=String(body.login_id||"").trim();
