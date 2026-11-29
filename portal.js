@@ -51,6 +51,8 @@ window.addEventListener("appinstalled",()=>{$("portalInstall").classList.add("hi
 /* Role-specific AI helper on standalone parent/teacher login pages. */
 (function initPortalAI(){
  const form=document.getElementById("portalAIForm"),input=document.getElementById("portalAIInput");
+ const panel=document.getElementById("portalAI"),toggle=document.getElementById("portalAIChatToggle");
+ if(panel&&toggle){toggle.addEventListener("click",()=>{const open=panel.hidden;panel.hidden=!open;toggle.setAttribute("aria-expanded",String(open));if(open)input?.focus();});}
  const list=document.getElementById("portalAIMessages"),status=document.getElementById("portalAIStatus"),send=document.getElementById("portalAISend");
  if(!form||!input||!list||!status||!send)return;
  const history=[];
