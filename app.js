@@ -128,12 +128,13 @@ $("salaryForm")?.addEventListener("submit",async e=>{
 const distributionRoleLinks={owner:"/management.html",principal:"/management.html",management:"/management.html",accountant:"/accountant.html",teacher:"/teacher.html",parent:"/parent.html",student:"/student.html",staff:"/staff.html"};
 let distributionProfiles=[];
 async function loadManagementDistributionAdmin(){
- const select=$("distributionUserSelect"),host=$("distributionPortalList");
+ const select=$("distributionUserSelect"),host=$("distributionPortalList"),section=$("managementDistributionSection");
  if(!select||!client)return;
  const {data:{session}}=await client.auth.getSession();
  if(!session){select.innerHTML='<option value="">Management लॉगिन जरूरी</option>';return}
  const {data:me,error:meError}=await client.from("profiles").select("role,is_active").eq("id",session.user.id).single();
- if(meError||!me||!me.is_active||!["owner","principal","management"].includes(me.role)){select.innerHTML='<option value="">Management अनुमति आवश्यक</option>';return}
+ if(meError||!me||!me.is_active||!["owner","principal","management"].includes(me.role)){if(section)section.classList.add("hidden");select.innerHTML='<option value="">Management अनुमति आवश्यक</option>';return}
+ if(section)section.classList.remove("hidden");
  const {data,error}=await client.from("profiles").select("id,full_name,phone,login_id,role,is_active").eq("is_active",true).order("full_name").limit(500);
  if(error){select.innerHTML='<option value="">यूजर सूची नहीं मिली</option>';host.textContent="यूजर सूची नहीं मिली: "+error.message;return}
  distributionProfiles=data||[];
