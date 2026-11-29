@@ -1,0 +1,70 @@
+name: Website quality checks
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check app.js
+          node --check india-map-widget.js
+          node --check api/chat.js
+          node --check api/school-users.js
+          node --check sw.js
+      - name: Validate SEO and PWA files
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const html = fs.readFileSync('index.html', 'utf8');
+          const sitemap = fs.readFileSync('sitemap.xml', 'utf8');
+          const robots = fs.readFileSync('robots.txt', 'utf8');
+          const manifest = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
+          const sw = fs.readFileSync('sw.js', 'utf8');
+          const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
+          assert.ok(canonical, 'canonical URL missing');
+          assert.ok(html.includes('name="google-site-verification"'), 'Google verification meta missing');
+          assert.ok(html.includes('name="description"'), 'SEO description missing');
+          assert.ok(sitemap.includes('<loc>' + canonical + '</loc>'), 'sitemap URL differs from canonical');
+          assert.ok(robots.includes('Sitemap: ' + canonical.replace(/\/$/, '') + '/sitemap.xml') || robots.includes('/sitemap.xml'), 'robots sitemap reference missing');
+          assert.ok(manifest.name && manifest.start_url === '/', 'PWA manifest invalid');
+          for (const asset of ['/','/index.html','/styles.css','/app.js','/manifest.json','/india-map.svg','/india-map-widget.js']) {
+            assert.ok(sw.includes(JSON.stringify(asset)), 'service worker cache list missing ' + asset);
+          }
+          console.log('SEO metadata, sitemap, robots, manifest and service-worker assets passed.');
+          NODE
+      - name: Production HTTP smoke test
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          const base = 'https://saraswati-shishu-mandir-retailproject923-6937.vercel.app';
+          const paths = ['/', '/index.html', '/styles.css', '/app.js', '/manifest.json', '/sitemap.xml', '/robots.txt', '/sw.js', '/india-map.svg', '/india-map-widget.js'];
+          for (const path of paths) {
+            let response;
+            for (let attempt = 0; attempt < 5; attempt++) {
+              try { response = await fetch(base + path, {redirect:'follow'}); if (response.ok) break; } catch {}
+              await new Promise(resolve => setTimeout(resolve, 3000));
+            }
+            assert.ok(response?.ok, path + ' returned ' + (response?.status ?? 'no response'));
+            console.log('PASS', path, response.status);
+          }
+          for (const path of ['/api/chat','/api/school-users']) {
+            const response = await fetch(base + path);
+            assert.equal(response.status, 405, path + ' should reject GET');
+            console.log('PASS', path, 'GET blocked with 405');
+          }
+          NODE
