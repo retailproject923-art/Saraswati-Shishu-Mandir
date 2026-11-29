@@ -713,6 +713,7 @@ function roleRecord(title,detail){
  return '<div class="admin-record"><b>'+escapeHtml(title||"—")+'</b><small>'+escapeHtml(detail||"")+'</small></div>';
 }
 async function renderRoleDashboard(session,profile){
+ let roleAssignments=[];
  const hostId="roleDashboardContent";
  let host=$(hostId);
  if(!host){host=document.createElement("div");host.id=hostId;$("roleDashboardRole").after(host);}
@@ -733,7 +734,7 @@ async function renderRoleDashboard(session,profile){
    client.from("homework").select("title,subject,due_date,class_id,created_at").eq("assigned_by",session.user.id).order("created_at",{ascending:false}).limit(20),
    client.from("teacher_attendance").select("attendance_date,check_in,check_out,verification_status").eq("teacher_id",session.user.id).order("attendance_date",{ascending:false}).limit(10)
   ]);
-  const assignments=assignRes.data||[];
+  const assignments=assignRes.data||[];roleAssignments=assignments;
   content+=roleList(english?"Assigned classes and subjects":"आपकी कक्षाएँ और विषय",assignments,a=>{
    const cl=a.classes?(a.classes.class_name+(a.classes.section?" · "+a.classes.section:"")):"Class";
    return roleRecord(cl,a.subjects?.subject_name||"");
@@ -742,14 +743,7 @@ async function renderRoleDashboard(session,profile){
   content+=roleList(english?"Your attendance":"आपकी उपस्थिति",attendanceRes.data||[],a=>roleRecord(roleDate(a.attendance_date),(a.check_in?new Date(a.check_in).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"—")+" · "+(a.check_out?new Date(a.check_out).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"—")+" · "+(a.verification_status||"")),english?"No attendance records.":"उपस्थिति रिकॉर्ड नहीं मिला।");
   if(assignments.length){
    content+='<section class="admin-section"><h3>'+(english?"Assign homework":"होमवर्क दें")+'</h3><form id="roleHomeworkForm" class="login"><label>'+(english?"Class and subject":"कक्षा और विषय")+'<select id="roleHomeworkAssignment" required><option value="">'+(english?"Choose assignment":"चुनें")+'</option>'+assignments.map((a,i)=>'<option value="'+i+'">'+escapeHtml((a.classes?.class_name||"Class")+(a.classes?.section?" - "+a.classes.section:"")+" · "+(a.subjects?.subject_name||"Subject"))+'</option>').join("")+'</select></label><label>'+(english?"Homework title":"होमवर्क का शीर्षक")+'<input id="roleHomeworkTitle" required maxlength="160"></label><label>'+(english?"Instructions":"निर्देश")+'<textarea id="roleHomeworkInstructions" rows="3" maxlength="2000"></textarea></label><label>'+(english?"Due date":"अंतिम तिथि")+'<input id="roleHomeworkDue" type="date"></label><button class="primary" type="submit">'+(english?"Assign homework":"होमवर्क सेव करें")+'</button><p id="roleHomeworkStatus" role="status"></p></form></section>';
-   $("roleHomeworkForm").addEventListener("submit",async e=>{
-    e.preventDefault();const status=$("roleHomeworkStatus");const selected=assignments[Number($("roleHomeworkAssignment").value)];
-    if(!selected){status.textContent=english?"Choose a class and subject.":"कक्षा और विषय चुनें।";return;}
-    status.textContent=english?"Saving…":"सेव हो रहा है…";
-    const {error}=await client.from("homework").insert({class_id:selected.class_id,subject:selected.subjects?.subject_name,title:$("roleHomeworkTitle").value.trim(),instructions:$("roleHomeworkInstructions").value.trim()||null,due_date:$("roleHomeworkDue").value||null,assigned_by:session.user.id});
-    status.textContent=error?((english?"Could not save: ":"सेव नहीं हुआ: ")+error.message):(english?"Homework assigned.":"होमवर्क सफलतापूर्वक दिया गया।");
-    if(!error){e.target.reset();renderRoleDashboard(session,profile);}
-   });
+   
   }
  }else if(profile.role==="student"||profile.role==="parent"){
   const relation=profile.role==="parent"?"parent_user_id":"student_user_id";
@@ -781,6 +775,16 @@ async function renderRoleDashboard(session,profile){
   content+='<section class="admin-section"><h3>'+(english?"Your school account":"आपका स्कूल खाता")+'</h3><p>'+(english?"Your account is active. Your role-specific data and available modules will appear here as they are enabled by management.":"आपका खाता सक्रिय है। प्रबंधन द्वारा आपके रोल के लिए उपलब्ध मॉड्यूल यहाँ दिखाई देंगे।")+'</p></section>';
  }
  host.innerHTML=content;
+ if($("roleHomeworkForm")){
+  $("roleHomeworkForm").addEventListener("submit",async e=>{
+   e.preventDefault();const status=$("roleHomeworkStatus");const selected=roleAssignments[Number($("roleHomeworkAssignment").value)];
+   if(!selected){status.textContent=english?"Choose a class and subject.":"कक्षा और विषय चुनें।";return;}
+   status.textContent=english?"Saving…":"सेव हो रहा है…";
+   const {error}=await client.from("homework").insert({class_id:selected.class_id,subject:selected.subjects?.subject_name,title:$("roleHomeworkTitle").value.trim(),instructions:$("roleHomeworkInstructions").value.trim()||null,due_date:$("roleHomeworkDue").value||null,assigned_by:session.user.id});
+   status.textContent=error?((english?"Could not save: ":"सेव नहीं हुआ: ")+error.message):(english?"Homework assigned.":"होमवर्क सफलतापूर्वक दिया गया।");
+   if(!error){e.target.reset();renderRoleDashboard(session,profile);}
+  });
+ }
  if($("roleOpenStore"))$("roleOpenStore").addEventListener("click",async()=>{await openStorePage();$("moduleDetail").classList.remove("hidden")});
  const refresh=document.createElement("button");refresh.type="button";refresh.className="outline";refresh.textContent=english?"Refresh dashboard":"डैशबोर्ड रीफ्रेश करें";refresh.addEventListener("click",()=>renderRoleDashboard(session,profile));host.prepend(refresh);
 }
