@@ -48,8 +48,8 @@ async function showAdmin(session){
  const {data:profile,error}=await client.from("profiles").select("full_name,role,is_active").eq("id",session.user.id).single();
  if(error||!profile||!profile.is_active){$("loginStatus").textContent=error?"प्रोफाइल जाँच नहीं हुई: "+error.message:"यह अकाउंट सक्रिय नहीं है।";await client.auth.signOut();if(!$("loginDialog").open)$("loginDialog").showModal();return}
  if(portalMode){
-  const expected=portalMode==="accountant"?"accountant":portalMode;
-  if(profile.role!==expected){await client.auth.signOut();location.replace("/"+(portalMode==="accountant"?"accountant":portalMode)+".html");return}
+  const allowedPortalRoles=portalMode==="management"?["owner","principal","management","accountant"]:[portalMode==="accountant"?"accountant":portalMode];
+  if(!allowedPortalRoles.includes(profile.role)){await client.auth.signOut();location.replace("/"+(portalMode==="accountant"?"accountant":portalMode)+".html");return}
   document.body.classList.add("role-portal-mode");document.body.dataset.portalMode=portalMode;
  }
  if(pendingLoginRole){const allowed=pendingLoginRole==="management"?["owner","principal","management","accountant"].includes(profile.role):profile.role===pendingLoginRole;if(!allowed){$("loginStatus").textContent="इस सेक्शन के लिए सही भूमिका वाला अकाउंट इस्तेमाल करें।";await client.auth.signOut();$("loginDialog").showModal();return}}
@@ -494,7 +494,7 @@ function openHelp(id){
  if(id==="chathelp"){const b=document.createElement("button");b.className="primary";b.textContent="Assistant खोलें";b.addEventListener("click",()=>{$("helpPortal").classList.add("hidden");$("assistant").classList.remove("hidden");$("assistant").scrollIntoView({behavior:"smooth"})});box.append(b)}
  box.classList.remove("hidden");box.scrollIntoView({behavior:"smooth",block:"nearest"})
 }
-document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>showPortal(b.dataset.page)));
+document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.page==="management"){location.assign("/management.html");return}showPortal(b.dataset.page)}));
 $("moduleGrid").addEventListener("click",e=>{const card=e.target.closest("[data-module]");if(card)openModule(card.dataset.module)});
 $("helpOptions").addEventListener("click",e=>{const card=e.target.closest("[data-help]");if(card)openHelp(card.dataset.help)});
 $("closeDetail").addEventListener("click",closeModule);
