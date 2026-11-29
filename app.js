@@ -413,20 +413,33 @@ openModule=function(id){
 /* School Store: catalogue, parent ordering, manual UPI verification */
 let editingProductId=null,storeCart=(()=>{try{return JSON.parse(localStorage.getItem("school_store_cart")||"[]")}catch{return []}})();
 function saveStoreCart(){try{localStorage.setItem("school_store_cart",JSON.stringify(storeCart))}catch{}}
-function resetProductForm(){editingProductId=null;["productName","productCategory","productDescription","productClass","productSize","productPrice","productStock","productImage"].forEach(id=>$(id).value="");$("productActive").checked=true}
+function resetProductForm(){editingProductId=null;["productName","productCategory","productDescription","productClass","productSize","productPrice","productStock"].forEach(id=>$(id).value="");$("productPhoto").value="";$("productPhotoPreview").innerHTML="";$("productActive").checked=true}
 async function loadProductsAdmin(){
  const {data,error}=await client.from("store_products").select("*").order("created_at",{ascending:false});
- $("productAdminList").innerHTML=error?escapeHtml(error.message):(data||[]).map(p=>`<div class="ad-row"><b>${escapeHtml(p.product_name)}</b> ₹${p.price} | स्टॉक: ${p.stock_quantity} | ${p.is_active?"Active":"Inactive"} <button class="outline" data-product-edit="${p.id}">बदलें</button><button class="outline" data-product-toggle="${p.id}" data-active="${p.is_active}">${p.is_active?"बंद करें":"चालू करें"}</button></div>`).join("");
+ $("productAdminList").innerHTML=error?escapeHtml(error.message):(data||[]).map(p=>`<div class="ad-row"><b>${escapeHtml(p.product_name)}</b> ₹${p.price} | स्टॉक: ${p.stock_quantity} | ${p.is_active?"Active":"Inactive"} ${p.image_path?'<img src="'+escapeAttr(p.image_path)+'" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:8px;vertical-align:middle">':""} <button class="outline" data-product-edit="${p.id}">बदलें</button><button class="outline" data-product-toggle="${p.id}" data-active="${p.is_active}">${p.is_active?"बंद करें":"चालू करें"}</button></div>`).join("");
 }
+$("productPhoto")?.addEventListener("change",e=>{const f=e.target.files?.[0],host=$("productPhotoPreview");if(!host)return;host.innerHTML="";if(!f)return;if(!/^image\\/(jpeg|png|webp)$/i.test(f.type)||f.size>5*1024*1024){e.target.value="";$("productStatus").textContent="केवल JPG, PNG या WEBP फोटो (5 MB तक) चुनें।";return}const img=document.createElement("img");img.alt="चुनी गई सामान की फोटो";img.style.cssText="max-width:180px;max-height:180px;object-fit:contain;border-radius:10px";img.src=URL.createObjectURL(f);host.append(img)});
 $("productForm").addEventListener("submit",async e=>{
- e.preventDefault();const payload={product_name:$("productName").value.trim(),category:$("productCategory").value.trim()||null,description:$("productDescription").value.trim()||null,class_applicable:$("productClass").value.trim()||null,size_label:$("productSize").value.trim()||null,price:Number($("productPrice").value),stock_quantity:Number($("productStock").value),image_path:$("productImage").value.trim()||null,is_active:$("productActive").checked};
+ e.preventDefault();const status=$("productStatus"),file=$("productPhoto").files?.[0];status.textContent="सामान सेव हो रहा है…";
+ const {data:{session}}=await client.auth.getSession();if(!session){status.textContent="पहले Management लॉगिन करें।";return}
+ if(!editingProductId&&!file){status.textContent="नया सामान जोड़ने के लिए उसकी फोटो खींचें या चुनें।";$("productPhoto").focus();return}
+ let imagePath=null;
+ if(file){
+  if(!/^image\\/(jpeg|png|webp)$/i.test(file.type)||file.size>5*1024*1024){status.textContent="केवल JPG, PNG या WEBP फोटो (5 MB तक) चुनें।";return}
+  const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+  const path=session.user.id+"/"+Date.now()+"-"+Math.random().toString(36).slice(2)+"."+ext;
+  const {error:uploadError}=await client.storage.from("school-store-products").upload(path,file,{contentType:file.type,upsert:false});
+  if(uploadError){status.textContent="फोटो अपलोड नहीं हुई: "+uploadError.message;return}
+  imagePath=client.storage.from("school-store-products").getPublicUrl(path).data.publicUrl;
+ }
+ const payload={product_name:$("productName").value.trim(),category:$("productCategory").value.trim()||null,description:$("productDescription").value.trim()||null,class_applicable:$("productClass").value.trim()||null,size_label:$("productSize").value.trim()||null,price:Number($("productPrice").value),stock_quantity:Number($("productStock").value),...(imagePath?{image_path:imagePath}:{}),is_active:$("productActive").checked};
  const q=editingProductId?client.from("store_products").update(payload).eq("id",editingProductId):client.from("store_products").insert(payload);
- const {error}=await q;$("productStatus").textContent=error?"सेव नहीं हुआ: "+error.message:"सामान सेव हो गया।";if(!error){resetProductForm();loadProductsAdmin()}
+ const {error}=await q;status.textContent=error?"सेव नहीं हुआ: "+error.message:"सामान और उसकी फोटो स्कूल स्टोर में सेव हो गए।";if(!error){resetProductForm();loadProductsAdmin()}
 });
 $("productReset").addEventListener("click",resetProductForm);
 $("productAdminList").addEventListener("click",async e=>{
  const id=e.target.dataset.productEdit||e.target.dataset.productToggle;if(!id)return;
- if(e.target.dataset.productEdit){const {data,error}=await client.from("store_products").select("*").eq("id",id).single();if(error||!data)return;editingProductId=id;$("productName").value=data.product_name;$("productCategory").value=data.category||"";$("productDescription").value=data.description||"";$("productClass").value=data.class_applicable||"";$("productSize").value=data.size_label||"";$("productPrice").value=data.price;$("productStock").value=data.stock_quantity;$("productImage").value=data.image_path||"";$("productActive").checked=data.is_active;$("productForm").scrollIntoView({behavior:"smooth"})}
+ if(e.target.dataset.productEdit){const {data,error}=await client.from("store_products").select("*").eq("id",id).single();if(error||!data)return;editingProductId=id;$("productName").value=data.product_name;$("productCategory").value=data.category||"";$("productDescription").value=data.description||"";$("productClass").value=data.class_applicable||"";$("productSize").value=data.size_label||"";$("productPrice").value=data.price;$("productStock").value=data.stock_quantity;$("productPhoto").value="";$("productPhotoPreview").innerHTML=data.image_path?'<img src="'+escapeAttr(data.image_path)+'" alt="वर्तमान फोटो" style="max-width:180px;max-height:180px;object-fit:contain;border-radius:10px">':"";$("productActive").checked=data.is_active;$("productForm").scrollIntoView({behavior:"smooth"})}
  else{const active=e.target.dataset.active==="true";const {error}=await client.from("store_products").update({is_active:!active}).eq("id",id);$("productStatus").textContent=error?error.message:"स्थिति अपडेट हुई।";loadProductsAdmin()}
 });
 async function loadStoreOrdersAdmin(){
