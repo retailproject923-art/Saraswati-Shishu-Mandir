@@ -554,8 +554,8 @@ function cleanAIAnswer(text){
   .replace(/_{1,2}([^_]+)_{1,2}/g,"$1")
   .replace(/[\*_\x60~]/g,"")
   .replace(/^[\s•▪◦*-]+/gm,"")
-  .replace(/\b([\p{L}\p{M}]+)(?:[\\s,;:]+\\1\\b)+/giu,"$1")
-  .replace(/([.!?।])(?:\\s*\\1)+/g,"$1")
+  .replace(/\b([\p{L}\p{M}]+)(?:[\s,;:]+\1\b)+/giu,"$1")
+  .replace(/([.!?।])(?:\s*\1)+/g,"$1")
   .replace(/\s{2,}/g," ")
   .trim();
 }
@@ -566,6 +566,7 @@ function speakSaraswatiAnswer(text){
  if(!spoken)return;
  const english=localStorage.getItem("school_ui_language")==="en";
  const voices=window.speechSynthesis.getVoices();
+ if(!voices.length){window.speechSynthesis.onvoiceschanged=()=>{window.speechSynthesis.onvoiceschanged=null;speakSaraswatiAnswer(text)};if(aiVoiceStatus)aiVoiceStatus.textContent="आवाज़ की भाषा लोड हो रही है…";return}
  const voice=english
   ? voices.find(v=>/^en-IN$/i.test(v.lang))||voices.find(v=>/^en-/i.test(v.lang))
   : voices.find(v=>/^hi-IN$/i.test(v.lang))||voices.find(v=>/^hi(?:-|$)/i.test(v.lang));
@@ -683,7 +684,7 @@ aiForm?.addEventListener("submit",async event=>{
  const question=aiInput?.value.trim();
  if(!question)return;
  const send=$("aiSend");
- const shoppingIntent=/(खरीद|खरीदना|खरीदनी|मंगाना|मंगवाना|ऑर्डर करना|ऑर्डर चाहिए|कहाँ से खरीद|दाम बताओ|कीमत बताओ|buy\\b|purchase\\b|shop\\b|order\\b|shopping\\b|where can i buy)/i.test(question);
+ const shoppingIntent=/(खरीद|खरीदना|खरीदनी|मंगाना|मंगवाना|ऑर्डर करना|ऑर्डर चाहिए|कहाँ से खरीद|दाम बताओ|कीमत बताओ|buy\b|purchase\b|shop\b|order\b|shopping\b|where can i buy)/i.test(question);
  if(shoppingIntent){
   addFloatingAIMessage("user",question);
   aiInput.value="";
