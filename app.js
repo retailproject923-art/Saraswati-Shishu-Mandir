@@ -554,6 +554,8 @@ function cleanAIAnswer(text){
   .replace(/_{1,2}([^_]+)_{1,2}/g,"$1")
   .replace(/[\*_\x60~]/g,"")
   .replace(/^[\s•▪◦*-]+/gm,"")
+  .replace(/\b([\p{L}\p{M}]+)(?:[\\s,;:]+\\1\\b)+/giu,"$1")
+  .replace(/([.!?।])(?:\\s*\\1)+/g,"$1")
   .replace(/\s{2,}/g," ")
   .trim();
 }
@@ -562,9 +564,20 @@ function speakSaraswatiAnswer(text){
  window.speechSynthesis.cancel();
  const spoken=cleanAIAnswer(text);
  if(!spoken)return;
+ const english=localStorage.getItem("school_ui_language")==="en";
+ const voices=window.speechSynthesis.getVoices();
+ const voice=english
+  ? voices.find(v=>/^en-IN$/i.test(v.lang))||voices.find(v=>/^en-/i.test(v.lang))
+  : voices.find(v=>/^hi-IN$/i.test(v.lang))||voices.find(v=>/^hi(?:-|$)/i.test(v.lang));
+ if(!voice){
+  if(aiVoiceStatus)aiVoiceStatus.textContent=english?"इस डिवाइस में English आवाज़ उपलब्ध नहीं है।":"इस डिवाइस में Hindi आवाज़ इंस्टॉल नहीं है। Android Settings में Hindi text-to-speech voice डाउनलोड करें।";
+  return;
+ }
  const utterance=new SpeechSynthesisUtterance(spoken);
- utterance.lang=localStorage.getItem("school_ui_language")==="en"?"en-IN":"hi-IN";
- utterance.rate=0.95;
+ utterance.lang=voice.lang;
+ utterance.voice=voice;
+ utterance.rate=0.92;
+ utterance.onerror=()=>{if(aiVoiceStatus)aiVoiceStatus.textContent="आवाज़ नहीं चल पाई। डिवाइस की भाषा/आवाज़ सेटिंग जाँचें।"};
  window.speechSynthesis.speak(utterance);
 }
 const aiVoiceStatus=$("aiVoiceStatus");
@@ -670,6 +683,27 @@ aiForm?.addEventListener("submit",async event=>{
  const question=aiInput?.value.trim();
  if(!question)return;
  const send=$("aiSend");
+ const shoppingIntent=/(खरीद|खरीदना|खरीदनी|मंगाना|मंगवाना|ऑर्डर करना|ऑर्डर चाहिए|कहाँ से खरीद|दाम बताओ|कीमत बताओ|buy\\b|purchase\\b|shop\\b|order\\b|shopping\\b|where can i buy)/i.test(question);
+ if(shoppingIntent){
+  addFloatingAIMessage("user",question);
+  aiInput.value="";
+  const result=addFloatingAIMessage("assistant","");
+  if(result){
+   const note=document.createElement("p");note.textContent="आपके सामान की खोज के लिए नीचे किसी भरोसेमंद शॉपिंग प्लेटफ़ॉर्म को चुनें। कीमत, साइज़, डिलीवरी और विक्रेता की रेटिंग खरीदने से पहले जाँचें।";result.appendChild(note);
+   const links=document.createElement("div");links.className="ai-shopping-links";
+   const q=question.trim();
+   const marketplaces=[
+    ["Google Shopping","https://www.google.com/search?tbm=shop&q="+encodeURIComponent(q)],
+    ["Amazon India","https://www.amazon.in/s?k="+encodeURIComponent(q)],
+    ["Flipkart","https://www.flipkart.com/search?q="+encodeURIComponent(q)],
+    ["Myntra","https://www.myntra.com/"+encodeURIComponent(q)]
+   ];
+   marketplaces.forEach(([label,url])=>{const a=document.createElement("a");a.className="primary";a.href=url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=label+" पर खोजें";links.appendChild(a)});
+   result.appendChild(links);
+  }
+  if(aiMessages)aiMessages.scrollTop=aiMessages.scrollHeight;
+  return;
+ }
  addFloatingAIMessage("user",question);
  aiInput.value="";
  aiInput.disabled=true;
