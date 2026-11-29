@@ -5,13 +5,14 @@ const $=id=>document.getElementById(id);
 function fixRishikaName(value){return String(value??"").replace(/रीवीसा|रीविसा|रीवीशा|रीवीका|रीविका|रिवीसा|रीसिका|ऋषिका|रिशिका/g,"ऋषिका").replace(/Reevisa|Reevika|Reevica|Reevisha|Revisa|Rivisa|Rivika|Risika|Rishika/gi,"Rishika");}
 
 $("year").textContent=new Date().getFullYear();
-let currentAds=[],adIndex=0,slideTimer=null,editingId=null;
+let currentAds=[],adIndex=0,slideTimer=null,editingId=null,pendingLoginRole=null;
 const cachedAds=()=>{try{return JSON.parse(localStorage.getItem("school_ads_cache")||"[]")}catch{return []}};
 function renderAds(ads){currentAds=ads||[];const section=$("adsSection"),slider=$("adSlider"),dots=$("adDots");if(!currentAds.length){section.classList.add("hidden");return}section.classList.remove("hidden");adIndex=0;showAd();dots.innerHTML=currentAds.map((_,i)=>`<span class="${i===0?"active":""}"></span>`).join("");}
 function showAd(){if(!currentAds.length)return;const a=currentAds[adIndex];$("adSlider").innerHTML=`<article class="ad-card"><img src="${escapeAttr(a.image_path)}" alt="${escapeAttr(a.title)}" loading="lazy"><div class="ad-copy"><h3>${escapeHtml(a.title)}</h3><p>${escapeHtml(a.message||"")}</p>${a.target_url?'<a class="primary" rel="noopener" target="_blank" href="'+escapeAttr(a.target_url)+'">अधिक जानें</a>':""}</div></article>`;[...$("adDots").children].forEach((d,i)=>d.classList.toggle("active",i===adIndex));clearTimeout(slideTimer);slideTimer=setTimeout(()=>{adIndex=(adIndex+1)%currentAds.length;showAd()},Math.max(3,Number(a.duration_seconds)||5)*1000);}
 function escapeHtml(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}const escapeAttr=escapeHtml;
 async function loadAds(){if(!client){renderAds(cachedAds());return}try{const {data,error}=await client.from("app_advertisements").select("id,title,message,image_path,target_url,display_order,duration_seconds,is_active,starts_at,ends_at").eq("is_active",true).order("display_order");if(error)throw error;const now=Date.now();const valid=(data||[]).filter(a=>(!a.starts_at||new Date(a.starts_at).getTime()<=now)&&(!a.ends_at||new Date(a.ends_at).getTime()>=now));localStorage.setItem("school_ads_cache",JSON.stringify(valid));renderAds(valid)}catch(e){console.warn("Ads offline/unavailable",e);renderAds(cachedAds())}}
-async function openAdmin(){if(!client){alert("लॉगिन सेवा अभी उपलब्ध नहीं है।");return}const {data:{session}}=await client.auth.getSession();if(!session){$("loginDialog").showModal();return}await showAdmin(session)}
+function openRoleLogin(role){pendingLoginRole=role;const title=$("loginDialogTitle");if(title)title.textContent=role==="teacher"?"शिक्षक लॉगिन":role==="student"?"विद्यार्थी लॉगिन":role==="parent"?"अभिभावक लॉगिन":"प्रबंधन लॉगिन";$("loginStatus").textContent="";$("loginDialog").showModal();}
+async function openAdmin(){pendingLoginRole="management";if(!client){alert("लॉगिन सेवा अभी उपलब्ध नहीं है।");return}const {data:{session}}=await client.auth.getSession();if(!session){openRoleLogin("management");return}await showAdmin(session)}
 function ensureManagementQuickActions(){
  const panel=$("adminPanel");if(!panel||$("managementQuickActions"))return;
  const bar=document.createElement("div");bar.id="managementQuickActions";bar.className="admin-quick-actions";
@@ -42,7 +43,7 @@ async function loadStudentAccountOptions(){
  if(error)return;
  select.innerHTML="<option value=\"\">Student Login जोड़ें (वैकल्पिक)</option>"+(data||[]).map(p=>'<option value="'+escapeAttr(p.id)+'">'+escapeHtml(p.full_name||p.login_id||"Student")+' — '+escapeHtml(p.login_id||p.phone||"")+'</option>').join("");
 }
-async function showAdmin(session){const {data:profile,error}=await client.from("profiles").select("full_name,role,is_active").eq("id",session.user.id).single();if(error||!profile||!profile.is_active){$("loginStatus").textContent="यह अकाउंट सक्रिय नहीं है।";await client.auth.signOut();return}if(!["owner","principal","management"].includes(profile.role)){await renderRoleDashboard(session,profile);return} $("adminPanel").classList.remove("hidden");ensureManagementQuickActions();$("adminPanel").scrollIntoView({behavior:"smooth"});loadAdminAds();loadPaymentAccountsAdmin();loadProductsAdmin();loadStoreOrdersAdmin();loadSchoolUsers();loadFeesAdmin();loadTeacherAttendanceAdmin()}
+async function showAdmin(session){const {data:profile,error}=await client.from("profiles").select("full_name,role,is_active").eq("id",session.user.id).single();if(error||!profile||!profile.is_active){$("loginStatus").textContent="यह अकाउंट सक्रिय नहीं है।";await client.auth.signOut();return}if(pendingLoginRole){const allowed=pendingLoginRole==="management"?["owner","principal","management"].includes(profile.role):profile.role===pendingLoginRole;if(!allowed){$("loginStatus").textContent="इस सेक्शन के लिए सही भूमिका वाला अकाउंट इस्तेमाल करें।";await client.auth.signOut();return}}pendingLoginRole=null;if(!["owner","principal","management"].includes(profile.role)){await renderRoleDashboard(session,profile);return} $("adminPanel").classList.remove("hidden");ensureManagementQuickActions();$("adminPanel").scrollIntoView({behavior:"smooth"});loadAdminAds();loadPaymentAccountsAdmin();loadProductsAdmin();loadStoreOrdersAdmin();loadSchoolUsers();loadFeesAdmin();loadTeacherAttendanceAdmin();loadSalaryAdmin()}
 
 async function loadTeacherAttendanceAdmin(){
  const host=$("teacherAttendanceAdminList");if(!host||!client)return;
@@ -60,6 +61,31 @@ async function loadTeacherAttendanceAdmin(){
  }));
  host.innerHTML=cards.join("")||"अभी शिक्षक उपस्थिति का रिकॉर्ड नहीं है।";
 }
+async function loadSalaryAdmin(){
+ const staff=$("salaryStaff");if(!staff||!client)return;
+ const [users,rows]=await Promise.all([
+  client.from("profiles").select("id,full_name,login_id,role").in("role",["teacher","staff"]).eq("is_active",true).order("full_name"),
+  client.from("staff_salary").select("id,staff_user_id,salary_month,gross_amount,deductions,paid_amount,status").order("salary_month",{ascending:false}).limit(150)
+ ]);
+ if(users.error){staff.innerHTML='<option value="">स्टाफ सूची नहीं खुली</option>';return}
+ staff.innerHTML='<option value="">टीचर / स्टाफ चुनें</option>'+(users.data||[]).map(u=>'<option value="'+u.id+'">'+escapeHtml(u.full_name||u.login_id||"Staff")+' — '+escapeHtml(u.role)+'</option>').join("");
+ const names=new Map((users.data||[]).map(u=>[u.id,u.full_name||u.login_id||"Staff"]));
+ const host=$("salaryAdminList");
+ if(rows.error){host.textContent="वेतन सूची नहीं खुली: "+rows.error.message;return}
+ host.innerHTML=(rows.data||[]).map(r=>'<div class="admin-record"><b>'+escapeHtml(names.get(r.staff_user_id)||"Staff")+'</b><small>'+escapeHtml(new Date(r.salary_month+"T00:00:00").toLocaleDateString("en-IN",{month:"long",year:"numeric"}))+' · वेतन ₹'+Number(r.gross_amount).toLocaleString("en-IN")+' · कटौती ₹'+Number(r.deductions).toLocaleString("en-IN")+' · भुगतान ₹'+Number(r.paid_amount).toLocaleString("en-IN")+' · '+escapeHtml(r.status)+'</small></div>').join("")||"अभी वेतन रिकॉर्ड नहीं है।";
+}
+$("salaryForm")?.addEventListener("submit",async e=>{
+ e.preventDefault();const status=$("salaryStatus");const gross=Number($("salaryGross").value),deductions=Number($("salaryDeductions").value)||0,paid=Number($("salaryPaid").value)||0;
+ if(!$("salaryStaff").value||!$("salaryMonth").value||gross<0||deductions<0||paid<0||deductions+paid>gross){status.textContent="कृपया सही वेतन, कटौती और भुगतान भरें।";return}
+ status.textContent="वेतन रिकॉर्ड सेव हो रहा है…";
+ const month=$("salaryMonth").value+"-01";
+ const {data:existing,error:findError}=await client.from("staff_salary").select("id").eq("staff_user_id",$("salaryStaff").value).eq("salary_month",month).maybeSingle();
+ if(findError){status.textContent="मौजूदा रिकॉर्ड जाँच नहीं हुआ: "+findError.message;return}
+ const payload={staff_user_id:$("salaryStaff").value,salary_month:month,gross_amount:gross,deductions,paid_amount:paid,status:paid>=gross-deductions?"paid":paid>0?"partial":"pending",paid_at:paid>0?new Date().toISOString():null};
+ const result=existing?await client.from("staff_salary").update(payload).eq("id",existing.id):await client.from("staff_salary").insert(payload);
+ status.textContent=result.error?"वेतन सेव नहीं हुआ: "+result.error.message:"मासिक वेतन रिकॉर्ड सेव हो गया।";
+ if(!result.error){e.target.reset();$("salaryMonth").value=new Date().toISOString().slice(0,7);loadSalaryAdmin()}
+});
 async function loadSchoolUsers(){
  const host=$("schoolUserList");if(!host||!client)return;
  const {data,error}=await client.from("profiles").select("id,full_name,phone,login_id,role,is_active,created_at").order("created_at",{ascending:false}).limit(150);
@@ -347,7 +373,7 @@ function openModule(id){
  const ul=document.createElement("ul");m.what.forEach(x=>{const li=document.createElement("li");li.textContent=english?(schoolHiToEn[x]||x):x;ul.append(li)});
  const close=document.createElement("button");close.className="outline";close.textContent=english?"Back":"वापस जाएँ";close.addEventListener("click",closeModule);
  host.append(eyebrow,title,desc,h,ul,close);
- if(m.id==="ads"){const open=document.createElement("button");open.className="primary";open.textContent="विज्ञापन प्रबंधन खोलें";open.style.marginLeft="10px";open.addEventListener("click",()=>{closeModule();openAdmin()});host.append(open)}
+ if(m.group==="management"||m.id==="salary"){const open=document.createElement("button");open.className="primary";open.textContent="मैनेजमेंट लॉगिन";open.style.margin="12px 8px 0 0";open.addEventListener("click",()=>openAdmin());host.append(open)}else if(m.group==="teachers"||m.id==="teacher"){const login=document.createElement("button");login.className="primary";login.textContent="शिक्षक लॉगिन";login.style.margin="12px 8px 0 0";login.addEventListener("click",()=>openRoleLogin("teacher"));host.append(login)}else if(m.id==="parents"){const login=document.createElement("button");login.className="primary";login.textContent="अभिभावक लॉगिन";login.style.margin="12px 8px 0 0";login.addEventListener("click",()=>openRoleLogin("parent"));host.append(login)}else if(m.group==="students"){const login=document.createElement("button");login.className="primary";login.textContent="विद्यार्थी लॉगिन";login.style.margin="12px 8px 0 0";login.addEventListener("click",()=>openRoleLogin("student"));host.append(login)}
  $("moduleDetail").classList.remove("hidden")
 }
 function closeModule(){$("moduleDetail").classList.add("hidden")}
@@ -475,7 +501,7 @@ async function openStorePage(){
  const intro=document.createElement("p");intro.textContent="किताबें, यूनिफॉर्म और विद्यालय का अन्य सामान यहाँ देखें। अपने बच्चे के लिए ऑर्डर करने हेतु Parent लॉगिन जरूरी है।";
  const grid=document.createElement("div");grid.id="storeCatalog";grid.className="store-grid";
  const status=document.createElement("p");status.id="storeStatus";status.className="store-note";status.textContent=session?"आप लॉगिन हैं। सामान चुनें और बच्चे के लिए ऑर्डर करें।":"ऑर्डर करने के लिए Parent ID और Password से लॉगिन करें।";
- const login=document.createElement("button");login.className="primary";login.textContent=session?"अकाउंट बदलें / लॉगआउट":"Parent Login";login.addEventListener("click",async()=>{if(session){await client.auth.signOut();openStorePage()}else $("loginDialog").showModal()});
+ const login=document.createElement("button");login.className="primary";login.textContent=session?"अकाउंट बदलें / लॉगआउट":"Parent Login";login.addEventListener("click",async()=>{if(session){await client.auth.signOut();openStorePage()}else openRoleLogin("parent")});
  const cart=document.createElement("div");cart.id="storeCart";cart.className="store-order";cart.innerHTML="<h3>आपका कार्ट</h3><div id='storeCartLines'>अभी कार्ट खाली है।</div>";
  host.append(heading,intro,status,login,grid,cart);
  if(session){const {data:profile}=await client.from("profiles").select("role,is_active").eq("id",session.user.id).single();if(profile?.role!=="parent"||!profile.is_active){status.textContent="स्टोर ऑर्डर के लिए सक्रिय Parent अकाउंट से लॉगिन करें।";}else{const {data:children}=await client.from("students").select("id,student_name,admission_no,class_id,section").eq("parent_user_id",session.user.id).eq("is_active",true);const select=document.createElement("select");select.id="storeChild";select.innerHTML="<option value=''>बच्चे का चयन करें</option>"+(children||[]).map(s=>`<option value="${s.id}">${escapeHtml(s.student_name)} — ${escapeHtml(s.admission_no||"")}</option>`).join("");cart.prepend(select);const ref=document.createElement("input");ref.id="storePaymentRef";ref.placeholder="UPI Transaction ID / UTR (भुगतान के बाद)";cart.append(ref);const checkout=document.createElement("button");checkout.className="primary";checkout.textContent="ऑर्डर भेजें";checkout.addEventListener("click",placeStoreOrder);cart.append(checkout);const payment=document.createElement("div");payment.id="storePaymentInfo";cart.append(payment);renderParentPaymentInfo(payment)}}
@@ -815,10 +841,11 @@ async function renderRoleDashboard(session,profile){
  const notices=noticeRes.data||[];
  content+=roleList(english?"School notices":"विद्यालय सूचनाएँ",notices,n=>roleRecord(n.title,roleDate(n.published_at)+" · "+String(n.body||"").slice(0,180)),english?"No published notices.":"अभी कोई प्रकाशित सूचना नहीं है।");
  if(profile.role==="teacher"){
-  const [assignRes,homeworkRes,attendanceRes]=await Promise.all([
+  const [assignRes,homeworkRes,attendanceRes,salaryRes]=await Promise.all([
    client.from("class_subjects").select("class_id,subject_id,classes(class_name,section),subjects(subject_name)").eq("teacher_id",session.user.id),
    client.from("homework").select("title,subject,due_date,class_id,created_at").eq("assigned_by",session.user.id).order("created_at",{ascending:false}).limit(20),
-   client.from("teacher_attendance").select("attendance_date,check_in,check_out,verification_status").eq("teacher_id",session.user.id).order("attendance_date",{ascending:false}).limit(10)
+   client.from("teacher_attendance").select("attendance_date,check_in,check_out,verification_status").eq("teacher_id",session.user.id).order("attendance_date",{ascending:false}).limit(1000),
+   client.from("staff_salary").select("salary_month,gross_amount,deductions,paid_amount,status,paid_at").eq("staff_user_id",session.user.id).order("salary_month",{ascending:false}).limit(24)
   ]);
   const assignments=assignRes.data||[];roleAssignments=assignments;
   content+=roleList(english?"Assigned classes and subjects":"आपकी कक्षाएँ और विषय",assignments,a=>{
@@ -826,7 +853,18 @@ async function renderRoleDashboard(session,profile){
    return roleRecord(cl,a.subjects?.subject_name||"");
   },english?"No class/subject assignment yet. Ask management to assign your class and subject.":"अभी कक्षा/विषय नहीं मिला है। प्रबंधन से कक्षा और विषय असाइन करवाएँ।");
   content+=roleList(english?"Your assigned homework":"आपके दिए हुए होमवर्क",homeworkRes.data||[],h=>roleRecord(h.title,(h.subject||"")+" · "+(english?"Due: ":"अंतिम तिथि: ")+roleDate(h.due_date)),english?"No homework assigned yet.":"अभी कोई होमवर्क नहीं दिया गया है।");
-  content+=roleList(english?"Your attendance":"आपकी उपस्थिति",attendanceRes.data||[],a=>roleRecord(roleDate(a.attendance_date),(a.check_in?new Date(a.check_in).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"—")+" · "+(a.check_out?new Date(a.check_out).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"—")+" · "+(a.verification_status||"")),english?"No attendance records.":"उपस्थिति रिकॉर्ड नहीं मिला।");
+  const teacherAttendanceRows=attendanceRes.data||[];
+   const attendanceDays=new Set(teacherAttendanceRows.map(a=>a.attendance_date)).size;
+   const thisMonth=new Date().toISOString().slice(0,7);
+   const monthDays=new Set(teacherAttendanceRows.filter(a=>String(a.attendance_date||"").startsWith(thisMonth)).map(a=>a.attendance_date)).size;
+   const approvedDays=teacherAttendanceRows.filter(a=>["approved","verified"].includes(String(a.verification_status||"").toLowerCase())).length;
+   content+='<section class="admin-section"><h3>आपकी ड्यूटी का सारांश</h3><div class="role-stats"><div class="admin-record"><b>'+attendanceDays+'</b><small>कुल उपस्थिति दिवस</small></div><div class="admin-record"><b>'+monthDays+'</b><small>इस महीने के दिन</small></div><div class="admin-record"><b>'+approvedDays+'</b><small>स्वीकृत उपस्थिति</small></div></div></section>';
+   content+=roleList("आपकी उपस्थिति",teacherAttendanceRows.slice(0,30),a=>roleRecord(roleDate(a.attendance_date),(a.check_in?new Date(a.check_in).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"—")+" · "+(a.check_out?new Date(a.check_out).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"चेक-आउट दर्ज नहीं")+" · "+(a.verification_status||"submitted")),"उपस्थिति रिकॉर्ड नहीं मिला।");
+   const payroll=salaryRes.data||[];
+   const sum=key=>payroll.reduce((n,r)=>n+Number(r[key]||0),0);
+   const grossTotal=sum("gross_amount"),deductionTotal=sum("deductions"),paidTotal=sum("paid_amount"),balanceTotal=Math.max(0,grossTotal-deductionTotal-paidTotal);
+   content+='<section class="admin-section"><h3>आपका वेतन और भुगतान</h3><div class="role-stats"><div class="admin-record"><b>₹'+grossTotal.toLocaleString("en-IN")+'</b><small>कुल वेतन बना</small></div><div class="admin-record"><b>₹'+deductionTotal.toLocaleString("en-IN")+'</b><small>कुल कटौती</small></div><div class="admin-record"><b>₹'+paidTotal.toLocaleString("en-IN")+'</b><small>भुगतान हो चुका</small></div><div class="admin-record"><b>₹'+balanceTotal.toLocaleString("en-IN")+'</b><small>बाकी भुगतान</small></div></div></section>';
+   content+=roleList("मासिक वेतन विवरण",payroll,r=>roleRecord(new Date(r.salary_month+"T00:00:00").toLocaleDateString("en-IN",{month:"long",year:"numeric"}),"बना ₹"+Number(r.gross_amount||0).toLocaleString("en-IN")+" · कटौती ₹"+Number(r.deductions||0).toLocaleString("en-IN")+" · मिला ₹"+Number(r.paid_amount||0).toLocaleString("en-IN")+" · बाकी ₹"+Math.max(0,Number(r.gross_amount||0)-Number(r.deductions||0)-Number(r.paid_amount||0)).toLocaleString("en-IN")+" · "+(r.status||"pending")),"अभी मैनेजमेंट ने वेतन रिकॉर्ड नहीं जोड़ा है।");
   content+='<section class="admin-section teacher-attendance-card"><h3>'+(english?"GPS + selfie attendance":"फोटो और GPS से ऑनलाइन उपस्थिति")+'</h3><p>'+(english?"Attendance is accepted only while you are within the school's configured radius.":"विद्यालय की तय सीमा के अंदर होने पर ही उपस्थिति दर्ज होगी।")+'</p><form id="teacherAttendanceForm" class="login teacher-attendance-form"><label>'+(english?"Take a live selfie":"अपनी लाइव फोटो खींचें")+'<input id="teacherAttendanceSelfie" type="file" accept="image/jpeg,image/png,image/webp" capture="user" required></label><small>'+(english?"Camera photo required. Location permission and internet are required.":"कैमरे से फोटो जरूरी है। लोकेशन की अनुमति और इंटरनेट चालू होना चाहिए।")+'</small><button class="primary" type="submit">'+(english?"Mark attendance":"मेरी उपस्थिति लगाएँ")+'</button><p id="teacherAttendanceStatus" role="status" aria-live="polite"></p></form></section>';
   if(assignments.length){
    content+='<section class="admin-section"><h3>'+(english?"Assign homework":"होमवर्क दें")+'</h3><form id="roleHomeworkForm" class="login"><label>'+(english?"Class and subject":"कक्षा और विषय")+'<select id="roleHomeworkAssignment" required><option value="">'+(english?"Choose assignment":"चुनें")+'</option>'+assignments.map((a,i)=>'<option value="'+i+'">'+escapeHtml((a.classes?.class_name||"Class")+(a.classes?.section?" - "+a.classes.section:"")+" · "+(a.subjects?.subject_name||"Subject"))+'</option>').join("")+'</select></label><label>'+(english?"Homework title":"होमवर्क का शीर्षक")+'<input id="roleHomeworkTitle" required maxlength="160"></label><label>'+(english?"Instructions":"निर्देश")+'<textarea id="roleHomeworkInstructions" rows="3" maxlength="2000"></textarea></label><label>'+(english?"Due date":"अंतिम तिथि")+'<input id="roleHomeworkDue" type="date"></label><button class="primary" type="submit">'+(english?"Assign homework":"होमवर्क सेव करें")+'</button><p id="roleHomeworkStatus" role="status"></p></form></section>';
