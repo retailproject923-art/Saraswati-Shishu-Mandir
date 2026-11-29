@@ -348,7 +348,8 @@ const helpItems=[
 ];
 function renderHelpOptions(){
  const box=$("helpOptions");box.innerHTML="";
- helpItems.forEach(h=>{const b=document.createElement("button");b.className="help-option";b.dataset.help=h.id;const strong=document.createElement("strong");strong.textContent=h.title+" / "+h.en;const span=document.createElement("span");span.textContent=h.desc;b.append(strong,span);box.append(b)});
+ const icons={manual:"📘",ownerhelp:"👑",teacherhelp:"👩‍🏫",studenthelp:"🎓",parenthelp:"👨‍👩‍👧",feeshelp:"💳",storehelp:"🛍️",chathelp:"🤖"};
+ helpItems.forEach(h=>{const b=document.createElement("button");b.className="help-option";b.dataset.help=h.id;const icon=document.createElement("span");icon.className="help-app-icon";icon.setAttribute("aria-hidden","true");icon.textContent=icons[h.id]||"❔";const strong=document.createElement("strong");strong.textContent=h.title+" / "+h.en;b.append(icon,strong);box.append(b)});
  $("helpDetail").classList.add("hidden");$("helpDetail").innerHTML=""
 }
 function openHelp(id){
