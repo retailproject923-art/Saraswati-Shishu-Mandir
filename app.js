@@ -33,7 +33,7 @@ async function loadParentAccountOptions(){
  if(error)return;
  select.innerHTML="<option value=\"\">Parent Login जोड़ें (वैकल्पिक)</option>"+(data||[]).map(p=>`<option value="${p.id}">${escapeHtml(p.full_name||p.login_id||"Parent")} — ${escapeHtml(p.login_id||p.phone||"")}</option>`).join("");
 }
-async function showAdmin(session){const {data:profile,error}=await client.from("profiles").select("full_name,role,is_active").eq("id",session.user.id).single();if(error||!profile||!profile.is_active){$("loginStatus").textContent="यह अकाउंट सक्रिय नहीं है।";await client.auth.signOut();return}if(profile.role==="parent"){await openStorePage();$("moduleDetail").classList.remove("hidden");return}if(!["owner","principal","management"].includes(profile.role)){$("roleDashboardTitle").textContent=profile.full_name||"विद्यालय यूजर";$("roleDashboardRole").textContent="आपकी भूमिका: "+profile.role;$("roleDashboard").classList.remove("hidden");$("roleDashboard").scrollIntoView({behavior:"smooth"});return} $("adminPanel").classList.remove("hidden");ensureManagementQuickActions();$("adminPanel").scrollIntoView({behavior:"smooth"});loadAdminAds();loadPaymentAccountsAdmin();loadProductsAdmin();loadStoreOrdersAdmin();loadSchoolUsers();loadFeesAdmin()}
+async function showAdmin(session){const {data:profile,error}=await client.from("profiles").select("full_name,role,is_active").eq("id",session.user.id).single();if(error||!profile||!profile.is_active){$("loginStatus").textContent="यह अकाउंट सक्रिय नहीं है।";await client.auth.signOut();return}if(!["owner","principal","management"].includes(profile.role)){await renderRoleDashboard(session,profile);return} $("adminPanel").classList.remove("hidden");ensureManagementQuickActions();$("adminPanel").scrollIntoView({behavior:"smooth"});loadAdminAds();loadPaymentAccountsAdmin();loadProductsAdmin();loadStoreOrdersAdmin();loadSchoolUsers();loadFeesAdmin()}
 
 async function loadSchoolUsers(){
  const host=$("schoolUserList");if(!host||!client)return;
@@ -694,3 +694,93 @@ aiForm?.addEventListener("submit",async event=>{
   if(aiMessages)aiMessages.scrollTop=aiMessages.scrollHeight;
  }
 });
+
+
+// Role-based school dashboard: read-only student/parent panels and teacher homework assignment.
+function roleDate(value){
+ if(!value)return "—";
+ const d=new Date(String(value).length===10?value+"T00:00:00":value);
+ if(Number.isNaN(d.getTime()))return escapeHtml(value);
+ return d.toLocaleDateString(document.documentElement.lang==="en"?"en-IN":"hi-IN");
+}
+function roleList(title,items,renderItem,emptyText){
+ let html='<section class="admin-section"><h3>'+escapeHtml(title)+'</h3><div class="admin-list">';
+ if(!items||!items.length)html+='<p class="muted">'+escapeHtml(emptyText||"No records yet.")+'</p>';
+ else html+=items.map(renderItem).join("");
+ return html+'</div></section>';
+}
+function roleRecord(title,detail){
+ return '<div class="admin-record"><b>'+escapeHtml(title||"—")+'</b><small>'+escapeHtml(detail||"")+'</small></div>';
+}
+async function renderRoleDashboard(session,profile){
+ const hostId="roleDashboardContent";
+ let host=$(hostId);
+ if(!host){host=document.createElement("div");host.id=hostId;$("roleDashboardRole").after(host);}
+ const english=document.documentElement.lang==="en";
+ const roleLabels={teacher:english?"Teacher":"शिक्षक",student:english?"Student":"विद्यार्थी",parent:english?"Parent":"अभिभावक",staff:english?"Staff":"कर्मचारी",accountant:english?"Accountant":"लेखाकार"};
+ $("roleDashboardTitle").textContent=profile.full_name|| (english?"School user":"विद्यालय यूजर");
+ $("roleDashboardRole").textContent=(english?"Your role: ":"आपकी भूमिका: ")+(roleLabels[profile.role]||profile.role);
+ host.innerHTML='<p class="muted">'+(english?"Loading your school information…":"आपकी स्कूल जानकारी लोड हो रही है…")+'</p>';
+ $("roleDashboard").classList.remove("hidden");
+ $("roleDashboard").scrollIntoView({behavior:"smooth",block:"start"});
+ const noticeRes=await client.from("notices").select("title,body,published_at").eq("is_published",true).order("published_at",{ascending:false}).limit(5);
+ let content="";
+ const notices=noticeRes.data||[];
+ content+=roleList(english?"School notices":"विद्यालय सूचनाएँ",notices,n=>roleRecord(n.title,roleDate(n.published_at)+" · "+String(n.body||"").slice(0,180)),english?"No published notices.":"अभी कोई प्रकाशित सूचना नहीं है।");
+ if(profile.role==="teacher"){
+  const [assignRes,homeworkRes,attendanceRes]=await Promise.all([
+   client.from("class_subjects").select("class_id,subject_id,classes(class_name,section),subjects(subject_name)").eq("teacher_id",session.user.id),
+   client.from("homework").select("title,subject,due_date,class_id,created_at").eq("assigned_by",session.user.id).order("created_at",{ascending:false}).limit(20),
+   client.from("teacher_attendance").select("attendance_date,check_in,check_out,verification_status").eq("teacher_id",session.user.id).order("attendance_date",{ascending:false}).limit(10)
+  ]);
+  const assignments=assignRes.data||[];
+  content+=roleList(english?"Assigned classes and subjects":"आपकी कक्षाएँ और विषय",assignments,a=>{
+   const cl=a.classes?(a.classes.class_name+(a.classes.section?" · "+a.classes.section:"")):"Class";
+   return roleRecord(cl,a.subjects?.subject_name||"");
+  },english?"No class/subject assignment yet. Ask management to assign your class and subject.":"अभी कक्षा/विषय नहीं मिला है। प्रबंधन से कक्षा और विषय असाइन करवाएँ।");
+  content+=roleList(english?"Your assigned homework":"आपके दिए हुए होमवर्क",homeworkRes.data||[],h=>roleRecord(h.title,(h.subject||"")+" · "+(english?"Due: ":"अंतिम तिथि: ")+roleDate(h.due_date)),english?"No homework assigned yet.":"अभी कोई होमवर्क नहीं दिया गया है।");
+  content+=roleList(english?"Your attendance":"आपकी उपस्थिति",attendanceRes.data||[],a=>roleRecord(roleDate(a.attendance_date),(a.check_in?new Date(a.check_in).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"—")+" · "+(a.check_out?new Date(a.check_out).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"—")+" · "+(a.verification_status||"")),english?"No attendance records.":"उपस्थिति रिकॉर्ड नहीं मिला।");
+  if(assignments.length){
+   content+='<section class="admin-section"><h3>'+(english?"Assign homework":"होमवर्क दें")+'</h3><form id="roleHomeworkForm" class="login"><label>'+(english?"Class and subject":"कक्षा और विषय")+'<select id="roleHomeworkAssignment" required><option value="">'+(english?"Choose assignment":"चुनें")+'</option>'+assignments.map((a,i)=>'<option value="'+i+'">'+escapeHtml((a.classes?.class_name||"Class")+(a.classes?.section?" - "+a.classes.section:"")+" · "+(a.subjects?.subject_name||"Subject"))+'</option>').join("")+'</select></label><label>'+(english?"Homework title":"होमवर्क का शीर्षक")+'<input id="roleHomeworkTitle" required maxlength="160"></label><label>'+(english?"Instructions":"निर्देश")+'<textarea id="roleHomeworkInstructions" rows="3" maxlength="2000"></textarea></label><label>'+(english?"Due date":"अंतिम तिथि")+'<input id="roleHomeworkDue" type="date"></label><button class="primary" type="submit">'+(english?"Assign homework":"होमवर्क सेव करें")+'</button><p id="roleHomeworkStatus" role="status"></p></form></section>';
+   $("roleHomeworkForm").addEventListener("submit",async e=>{
+    e.preventDefault();const status=$("roleHomeworkStatus");const selected=assignments[Number($("roleHomeworkAssignment").value)];
+    if(!selected){status.textContent=english?"Choose a class and subject.":"कक्षा और विषय चुनें।";return;}
+    status.textContent=english?"Saving…":"सेव हो रहा है…";
+    const {error}=await client.from("homework").insert({class_id:selected.class_id,subject:selected.subjects?.subject_name,title:$("roleHomeworkTitle").value.trim(),instructions:$("roleHomeworkInstructions").value.trim()||null,due_date:$("roleHomeworkDue").value||null,assigned_by:session.user.id});
+    status.textContent=error?((english?"Could not save: ":"सेव नहीं हुआ: ")+error.message):(english?"Homework assigned.":"होमवर्क सफलतापूर्वक दिया गया।");
+    if(!error){e.target.reset();renderRoleDashboard(session,profile);}
+   });
+  }
+ }else if(profile.role==="student"||profile.role==="parent"){
+  const relation=profile.role==="parent"?"parent_user_id":"student_user_id";
+  const studentRes=await client.from("students").select("id,student_name,admission_no,class_id,section,classes(class_name,section)").eq(relation,session.user.id).eq("is_active",true).order("student_name");
+  const children=studentRes.data||[];
+  if(studentRes.error)content+='<p class="error">'+escapeHtml(studentRes.error.message)+'</p>';
+  content+=roleList(english?"Linked student(s)":"जुड़े हुए विद्यार्थी",children,s=>{
+   const cls=s.classes?(s.classes.class_name+(s.classes.section?" · "+s.classes.section:"")):"Class not assigned";
+   return roleRecord(s.student_name,(english?"Admission: ":"प्रवेश संख्या: ")+(s.admission_no||"—")+" · "+cls);
+  },profile.role==="parent"?(english?"No child is linked to this parent account yet. Ask management to link the student.":"इस अभिभावक खाते से अभी विद्यार्थी नहीं जुड़ा है। प्रबंधन से विद्यार्थी लिंक करवाएँ।"):(english?"No student record is linked to this login yet. Ask management to link your student account.":"इस लॉगिन से अभी विद्यार्थी रिकॉर्ड नहीं जुड़ा है। प्रबंधन से विद्यार्थी लिंक करवाएँ।"));
+  const studentIds=children.map(s=>s.id);
+  const classIds=[...new Set(children.map(s=>s.class_id).filter(Boolean))];
+  const empty={data:[],error:null};
+  const [homeworkRes,timetableRes,feesRes,resultsRes,attendanceRes]=studentIds.length?await Promise.all([
+   client.from("homework").select("title,subject,instructions,due_date,class_id").in("class_id",classIds).order("due_date",{ascending:true}).limit(25),
+   client.from("class_timetable").select("weekday,period_no,starts_at,ends_at,room_label,class_id,subjects(subject_name),classes(class_name,section)").in("class_id",classIds).order("weekday").order("period_no"),
+   client.from("fee_invoices").select("invoice_no,fee_month,amount,due_date,status,description,student_id").in("student_id",studentIds).order("fee_month",{ascending:false}).limit(20),
+   client.from("results").select("exam_name,subject,marks_obtained,maximum_marks,remarks,student_id,published_at").in("student_id",studentIds).not("published_at","is",null).order("published_at",{ascending:false}).limit(20),
+   client.from("student_attendance").select("attendance_date,status,remarks,student_id").in("student_id",studentIds).order("attendance_date",{ascending:false}).limit(20)
+  ]):[empty,empty,empty,empty,empty];
+  const studentName=id=>{const s=children.find(x=>x.id===id);return s?.student_name||""};
+  content+=roleList(english?"Homework":"होमवर्क",homeworkRes.data||[],h=>roleRecord(h.title,(h.subject||"")+" · "+(english?"Due: ":"अंतिम तिथि: ")+roleDate(h.due_date)+(h.instructions?" · "+h.instructions.slice(0,140):"")),english?"No homework for your class.":"आपकी कक्षा के लिए होमवर्क नहीं मिला।");
+  content+=roleList(english?"Class timetable":"कक्षा की समय-सारणी",timetableRes.data||[],t=>roleRecord((english?"Period ":"पीरियड ")+t.period_no+" · "+(t.subjects?.subject_name||""),(english?"Day ":"दिन ")+t.weekday+" · "+(t.starts_at||"")+"–"+(t.ends_at||"")+(t.room_label?" · "+t.room_label:"")),english?"No timetable entries.":"समय-सारणी उपलब्ध नहीं है।");
+  content+=roleList(english?"Fee invoices":"फीस की रसीदें",feesRes.data||[],f=>roleRecord(f.invoice_no,(english?"Student: ":"विद्यार्थी: ")+studentName(f.student_id)+" · ₹"+f.amount+" · "+(f.status||"pending")+" · "+roleDate(f.fee_month)),english?"No fee invoices.":"फीस का रिकॉर्ड नहीं मिला।");
+  content+=roleList(english?"Published results":"प्रकाशित परिणाम",resultsRes.data||[],r=>roleRecord((r.exam_name||"")+" · "+(r.subject||""),(english?"Student: ":"विद्यार्थी: ")+studentName(r.student_id)+" · "+r.marks_obtained+"/"+r.maximum_marks+(r.remarks?" · "+r.remarks:"")),english?"No published results yet.":"अभी कोई प्रकाशित परिणाम नहीं है।");
+  content+=roleList(english?"Recent attendance":"हाल की उपस्थिति",attendanceRes.data||[],a=>roleRecord(roleDate(a.attendance_date),(studentName(a.student_id)+" · "+(a.status||"—")+(a.remarks?" · "+a.remarks:""))),english?"No attendance records.":"उपस्थिति रिकॉर्ड नहीं मिला।");
+  if(profile.role==="parent")content+='<section class="admin-section"><h3>'+(english?"School Store":"विद्यालय स्टोर")+'</h3><button id="roleOpenStore" class="primary" type="button">'+(english?"Open store / cart":"स्टोर / कार्ट खोलें")+'</button></section>';
+ }else{
+  content+='<section class="admin-section"><h3>'+(english?"Your school account":"आपका स्कूल खाता")+'</h3><p>'+(english?"Your account is active. Your role-specific data and available modules will appear here as they are enabled by management.":"आपका खाता सक्रिय है। प्रबंधन द्वारा आपके रोल के लिए उपलब्ध मॉड्यूल यहाँ दिखाई देंगे।")+'</p></section>';
+ }
+ host.innerHTML=content;
+ if($("roleOpenStore"))$("roleOpenStore").addEventListener("click",async()=>{await openStorePage();$("moduleDetail").classList.remove("hidden")});
+ const refresh=document.createElement("button");refresh.type="button";refresh.className="outline";refresh.textContent=english?"Refresh dashboard":"डैशबोर्ड रीफ्रेश करें";refresh.addEventListener("click",()=>renderRoleDashboard(session,profile));host.prepend(refresh);
+}
