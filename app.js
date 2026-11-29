@@ -133,7 +133,7 @@ async function loadManagementDistributionAdmin(){
  const {data:{session}}=await client.auth.getSession();
  if(!session){select.innerHTML='<option value="">Management लॉगिन जरूरी</option>';return}
  const {data:me,error:meError}=await client.from("profiles").select("role,is_active").eq("id",session.user.id).single();
- if(meError||!me||!me.is_active||!["owner","principal","management","accountant"].includes(me.role)){select.innerHTML='<option value="">Management अनुमति आवश्यक</option>';return}
+ if(meError||!me||!me.is_active||!["owner","principal","management"].includes(me.role)){select.innerHTML='<option value="">Management अनुमति आवश्यक</option>';return}
  const {data,error}=await client.from("profiles").select("id,full_name,phone,login_id,role,is_active").eq("is_active",true).order("full_name").limit(500);
  if(error){select.innerHTML='<option value="">यूजर सूची नहीं मिली</option>';host.textContent="यूजर सूची नहीं मिली: "+error.message;return}
  distributionProfiles=data||[];
@@ -150,7 +150,7 @@ function distributionSelected(){
 $("distributionUserSelect")?.addEventListener("change",distributionSelected);
 $("distributionOpenLink")?.addEventListener("click",()=>{const x=distributionSelected();if(x)window.open(x.url,"_blank","noopener")});
 $("distributionCopyLink")?.addEventListener("click",async()=>{const x=distributionSelected();if(!x)return;try{await navigator.clipboard.writeText(x.url);$("distributionStatus").textContent="लिंक कॉपी हो गया।"}catch{$("distributionStatus").textContent="कॉपी नहीं हो पाया। लिंक: "+x.url}});
-$("distributionSendSms")?.addEventListener("click",()=>{const x=distributionSelected();if(!x)return;const phone=String(x.user.phone||"").replace(/[^0-9+]/g,"");if(!phone){$("distributionStatus").textContent="मोबाइल नंबर उपलब्ध नहीं है।";return}const msg="Namaste "+(x.user.full_name||"")+" ji, Saraswati Shishu Mandir ka aapka authorized "+x.user.role+" portal link: "+x.url+". Apne issued User ID/password se login karein. Password share na karein."; $("distributionStatus").textContent="SMS ऐप खुल रहा है। संदेश जाँचकर Send दबाएँ।";location.href="sms:"+encodeURIComponent(phone)+"?body="+encodeURIComponent(msg)});
+$("distributionSendSms")?.addEventListener("click",()=>{const x=distributionSelected();if(!x)return;const phone=String(x.user.phone||"").replace(/[^0-9+]/g,"");if(!phone){$("distributionStatus").textContent="मोबाइल नंबर उपलब्ध नहीं है।";return}const msg="Namaste "+(x.user.full_name||"")+" ji, Saraswati Shishu Mandir ka aapka authorized "+x.user.role+" portal link: "+x.url+". Apne issued User ID/password se login karein. Password share na karein."; $("distributionStatus").textContent="SMS ऐप खुल रहा है। संदेश जाँचकर Send दबाएँ।";location.href="sms:"+phone+"?body="+encodeURIComponent(msg)});
 async function loadSchoolUsers(){
  const host=$("schoolUserList");if(!host||!client)return;
  const {data,error}=await client.from("profiles").select("id,full_name,phone,login_id,role,is_active,created_at").order("created_at",{ascending:false}).limit(150);
