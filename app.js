@@ -941,6 +941,9 @@ async function renderRoleDashboard(session,profile){
    say(english?"Location verified. Uploading selfie…":"लोकेशन सही मिली। फोटो अपलोड हो रही है…");
    const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
    const now=new Date(),date=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");
+   const duplicate=await client.from("teacher_attendance").select("id").eq("teacher_id",session.user.id).eq("attendance_date",date).limit(1).maybeSingle();
+   if(duplicate.error)throw duplicate.error;
+   if(duplicate.data)throw new Error(english?"Attendance is already submitted for today.":"आज की उपस्थिति पहले ही जमा हो चुकी है।");
    uploadedPath="teacher-attendance/"+session.user.id+"/"+date+"-"+Date.now()+"."+ext;
    const upload=await client.storage.from("school-private").upload(uploadedPath,file,{contentType:file.type,upsert:false});
    if(upload.error)throw upload.error;
