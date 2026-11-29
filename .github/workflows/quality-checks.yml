@@ -67,4 +67,24 @@ jobs:
             assert.equal(response.status, 405, path + ' should reject GET');
             console.log('PASS', path, 'GET blocked with 405');
           }
+          const ai = await fetch(base + '/api/chat', {
+            method:'POST', headers:{'content-type':'application/json'},
+            body:JSON.stringify({messages:[{role:'user',content:'Reply with the single word OK.'}],preferredLanguage:'en'})
+          });
+          if (ai.status === 503) console.log('BLOCKED: AI API secret is not configured in Vercel.');
+          else {
+            assert.equal(ai.status, 200, 'AI POST returned ' + ai.status);
+            const aiBody = await ai.json();
+            assert.ok(typeof aiBody.answer === 'string' && aiBody.answer.length > 0, 'AI response is empty');
+            console.log('PASS AI POST returned a non-empty answer.');
+          }
+          const login = await fetch(base + '/api/school-users', {
+            method:'POST', headers:{'content-type':'application/json'},
+            body:JSON.stringify({action:'login',login_id:'ci-test-account-that-does-not-exist',password:'CI-Only-Invalid-Password-2026'})
+          });
+          if (login.status === 503) console.log('BLOCKED: Supabase server secret is not configured in Vercel.');
+          else {
+            assert.ok([401,403].includes(login.status), 'Dummy login returned unexpected HTTP ' + login.status);
+            console.log('PASS dummy login rejected safely with', login.status);
+          }
           NODE
