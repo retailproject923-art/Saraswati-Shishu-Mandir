@@ -1,0 +1,24 @@
+{
+  "id": "/teacher.html",
+  "name": "Teacher App | Saraswati Shishu Mandir",
+  "short_name": "Teacher",
+  "lang": "hi",
+  "start_url": "/teacher.html",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "background_color": "#f7f3ed",
+  "theme_color": "#7b2d26",
+  "description": "शिक्षक ऐप — सरस्वती शिशु मंदिर",
+  "icons": [
+    {
+      "src": "/school-app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
