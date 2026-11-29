@@ -1,5 +1,5 @@
-const CACHE="ssm-shell-v41";
-const ASSETS=["/","/index.html","/styles.css","/app.js","/manifest.json","/india-map.svg","/india-map-widget.js"];
+const CACHE="ssm-shell-v42";
+const ASSETS=["/","/index.html","/styles.css","/app.js","/manifest.json","/india-map.svg","/india-map-widget.js","/teacher.html","/parent.html","/accountant.html","/portal.js","/school-app-icon.svg","/teacher-manifest.json","/parent-manifest.json","/accountant-manifest.json"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",event=>{
