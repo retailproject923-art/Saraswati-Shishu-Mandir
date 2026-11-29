@@ -1,0 +1,24 @@
+{
+  "id": "/parent.html",
+  "name": "Parent App | Saraswati Shishu Mandir",
+  "short_name": "Parent",
+  "lang": "hi",
+  "start_url": "/parent.html",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "background_color": "#f7f3ed",
+  "theme_color": "#7b2d26",
+  "description": "अभिभावक ऐप — सरस्वती शिशु मंदिर",
+  "icons": [
+    {
+      "src": "/school-app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
