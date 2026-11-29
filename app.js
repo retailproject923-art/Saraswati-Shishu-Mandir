@@ -54,11 +54,27 @@ async function showAdmin(session){
   return;
  }
  $("adminPanel").classList.remove("hidden");ensureManagementQuickActions();$("adminPanel").scrollIntoView({behavior:"smooth"});
- loadAdminAds();loadPaymentAccountsAdmin();loadProductsAdmin();loadStoreOrdersAdmin();loadSchoolUsers();loadFeesAdmin();loadTeacherAttendanceAdmin();loadSalaryAdmin();
+ loadAdminAds();loadPaymentAccountsAdmin();loadProductsAdmin();loadStoreOrdersAdmin();loadSchoolUsers();loadFeesAdmin();loadTeacherAttendanceAdmin();loadSalaryAdmin();loadSystemHealthAdmin();
  const targets={overview:"adminPanel",users:"userApprovalSection",classes:"classManagementForm",students:"studentManagementForm",parents:"userApprovalSection",fees:"feeManagementSection",paymentinfo:"paymentAccountForm",expenses:"feeManagementSection",salary:"salaryManagementSection",attendance:"teacherAttendanceSection",staffattendance:"teacherAttendanceSection",timetable:"classManagementForm",results:"feeManagementSection",notices:"adminPanel",grievance:"userApprovalSection",ads:"adForm",store:"productForm"};
  const target=$(targets[requestedModule]||"adminPanel");target?.scrollIntoView({behavior:"smooth",block:"start"});
 }
 
+async function loadSystemHealthAdmin(){
+ const host=$("systemHealthList");if(!host||!client)return;
+ host.textContent="सिस्टम रिकॉर्ड जाँचे जा रहे हैं…";
+ const checks=await Promise.all([
+  client.from("profiles").select("id",{count:"exact",head:true}).eq("role","teacher").eq("is_active",true),
+  client.from("classes").select("id",{count:"exact",head:true}),
+  client.from("students").select("id",{count:"exact",head:true}).eq("is_active",true),
+  client.from("class_subjects").select("id",{count:"exact",head:true}),
+  client.from("teacher_attendance").select("id",{count:"exact",head:true}),
+  client.from("staff_salary").select("id",{count:"exact",head:true})
+ ]);
+ const labels=["सक्रिय टीचर अकाउंट","कक्षाएँ","सक्रिय विद्यार्थी","टीचर-कक्षा-विषय असाइनमेंट","टीचर उपस्थिति रिकॉर्ड","मासिक वेतन रिकॉर्ड"];
+ const values=checks.map(x=>x.count??0);
+ const errors=checks.map((x,i)=>x.error?labels[i]+": "+x.error.message:null).filter(Boolean);
+ host.innerHTML='<div class="role-stats">'+labels.map((label,i)=>'<div class="admin-record"><b>'+values[i]+'</b><small>'+label+'</small></div>').join("")+'</div>'+(errors.length?'<p class="error">'+errors.map(escapeHtml).join("<br>")+'</p>':"")+(values[0]===0?'<p class="warning">अभी कोई सक्रिय टीचर अकाउंट नहीं है। पहले यूजर प्रबंधन में टीचर अकाउंट बनाएँ।</p>':"")+(values[3]===0?'<p class="warning">टीचर को कक्षा और विषय असाइन नहीं हैं। इसलिए टीचर डैशबोर्ड में कक्षा/विषय खाली रहेंगे।</p>':"")+(values[5]===0?'<p class="warning">अभी वेतन रिकॉर्ड नहीं है। मैनेजमेंट को हर महीने वेतन दर्ज करना होगा।</p>':"");
+}
 async function loadTeacherAttendanceAdmin(){
  const host=$("teacherAttendanceAdminList");if(!host||!client)return;
  host.textContent="शिक्षक उपस्थिति लोड हो रही है…";
