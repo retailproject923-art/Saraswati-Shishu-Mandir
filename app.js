@@ -482,6 +482,14 @@ function addFloatingAIMessage(role,text){
  aiMessages.scrollTop=aiMessages.scrollHeight;
  return node;
 }
+function appendAISources(container,sources){
+ const valid=(Array.isArray(sources)?sources:[]).filter(s=>s&&/^https:\/\//i.test(s.url));
+ if(!container||!valid.length)return;
+ const wrap=document.createElement("div");wrap.className="ai-sources";
+ const label=document.createElement("strong");label.textContent="स्रोत / Sources:";wrap.appendChild(label);
+ valid.slice(0,5).forEach(source=>{const a=document.createElement("a");a.href=source.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=source.title||new URL(source.url).hostname;wrap.appendChild(a)});
+ container.appendChild(wrap);
+}
 function renderAIAnswer(container,raw){
  if(!container)return;
  const answer=fixRishikaName(String(raw||"")),tick=String.fromCharCode(96).repeat(3);
@@ -599,7 +607,7 @@ async function sendVoiceToAI(blob){
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||"Voice AI अभी जवाब नहीं दे सका।");
   const answer=cleanAIAnswer(data.answer);if(!answer)throw new Error("आवाज़ का जवाब खाली मिला।");
-  if(pending){renderAIAnswer(pending,answer);const b=document.createElement("button");b.type="button";b.className="ai-speak-button";b.textContent="🔊 जवाब सुनें";b.addEventListener("click",()=>speakSaraswatiAnswer(answer));pending.append(document.createElement("br"),b)}
+  if(pending){renderAIAnswer(pending,answer);appendAISources(pending,data.sources);const b=document.createElement("button");b.type="button";b.className="ai-speak-button";b.textContent="🔊 जवाब सुनें";b.addEventListener("click",()=>speakSaraswatiAnswer(answer));pending.append(document.createElement("br"),b)}
   floatingAIHistory.push({role:"assistant",content:answer});
   if(aiVoiceStatus)aiVoiceStatus.textContent="जवाब मिल गया। नीचे 🔊 जवाब सुनें दबाएँ।";
  }catch(error){if(pending)pending.textContent="आवाज़ का जवाब नहीं मिला: "+(error.message||"फिर प्रयास करें।");if(aiVoiceStatus)aiVoiceStatus.textContent="आवाज़ भेजने में समस्या हुई।"}
@@ -684,7 +692,7 @@ aiForm?.addEventListener("submit",async event=>{
  const question=aiInput?.value.trim();
  if(!question)return;
  const send=$("aiSend");
- const shoppingIntent=/(खरीद|खरीदना|खरीदनी|मंगाना|मंगवाना|ऑर्डर करना|ऑर्डर चाहिए|कहाँ से खरीद|दाम बताओ|कीमत बताओ|buy\b|purchase\b|shop\b|order\b|shopping\b|where can i buy)/i.test(question);
+ const shoppingIntent=/(खरीद|खरीदना|खरीदनी|मंगाना|मंगवाना|ऑर्डर करना|ऑर्डर चाहिए|कहाँ से खरीद|दाम बताओ|कीमत बताओ|\bkharid\w*|\bmangwa\w*|\blena hai\b|\bbuy\b|\bpurchase\b|\bshop\b|\border\b|\bshopping\b|where can i buy|(?:dress|shirt|shoes|shoe|saree|mobile|phone|laptop|watch|bag|uniform|joota|joote|kapde|clothes|jeans|kurti|suit)\s+(?:chahiye|buy|purchase|lena|order))/i.test(question);
  if(shoppingIntent){
   addFloatingAIMessage("user",question);
   aiInput.value="";
@@ -697,7 +705,7 @@ aiForm?.addEventListener("submit",async event=>{
     ["Google Shopping","https://www.google.com/search?tbm=shop&q="+encodeURIComponent(q)],
     ["Amazon India","https://www.amazon.in/s?k="+encodeURIComponent(q)],
     ["Flipkart","https://www.flipkart.com/search?q="+encodeURIComponent(q)],
-    ["Myntra","https://www.myntra.com/"+encodeURIComponent(q)]
+    ["Myntra","https://www.myntra.com/search?q="+encodeURIComponent(q)]
    ];
    marketplaces.forEach(([label,url])=>{const a=document.createElement("a");a.className="primary";a.href=url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=label+" पर खोजें";links.appendChild(a)});
    result.appendChild(links);
@@ -720,6 +728,7 @@ aiForm?.addEventListener("submit",async event=>{
   if(!answer)throw new Error("AI से खाली जवाब मिला।");
   if(pending){
    renderAIAnswer(pending,answer);
+   appendAISources(pending,data.sources);
    const speakButton=document.createElement("button");
    speakButton.type="button";speakButton.className="ai-speak-button";speakButton.textContent="🔊 जवाब सुनें";
    speakButton.addEventListener("click",()=>speakSaraswatiAnswer(answer));
