@@ -1,0 +1,13 @@
+{
+  "id": "/staff.html",
+  "name": "Staff App | Saraswati Shishu Mandir",
+  "short_name": "Staff",
+  "lang": "hi",
+  "start_url": "/staff.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f3ed",
+  "theme_color": "#7b2d26",
+  "description": "कर्मचारी ऐप — सरस्वती शिशु मंदिर",
+  "icons": [{"src": "/school-app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]
+}
