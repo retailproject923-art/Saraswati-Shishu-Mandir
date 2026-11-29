@@ -482,11 +482,12 @@ function addFloatingAIMessage(role,text){
  aiMessages.scrollTop=aiMessages.scrollHeight;
  return node;
 }
-function appendAISources(container,sources){
+function appendAISources(container,sources,searchAttempted){
  const valid=(Array.isArray(sources)?sources:[]).filter(s=>s&&/^https:\/\//i.test(s.url));
- if(!container||!valid.length)return;
+ if(!container||(!valid.length&&!searchAttempted))return;
  const wrap=document.createElement("div");wrap.className="ai-sources";
  const label=document.createElement("strong");label.textContent="स्रोत / Sources:";wrap.appendChild(label);
+ if(!valid.length){const note=document.createElement("span");note.textContent="इस बार सत्यापित वेब स्रोत नहीं मिले; ताज़ा जानकारी की पुष्टि करें।";wrap.appendChild(note)}
  valid.slice(0,5).forEach(source=>{const a=document.createElement("a");a.href=source.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=source.title||new URL(source.url).hostname;wrap.appendChild(a)});
  container.appendChild(wrap);
 }
@@ -572,7 +573,7 @@ function speakSaraswatiAnswer(text){
  window.speechSynthesis.cancel();
  const spoken=cleanAIAnswer(text);
  if(!spoken)return;
- const english=localStorage.getItem("school_ui_language")==="en";
+ const english=!/[\u0900-\u097F]/.test(spoken);
  const voices=window.speechSynthesis.getVoices();
  if(!voices.length){window.speechSynthesis.onvoiceschanged=()=>{window.speechSynthesis.onvoiceschanged=null;speakSaraswatiAnswer(text)};if(aiVoiceStatus)aiVoiceStatus.textContent="आवाज़ की भाषा लोड हो रही है…";return}
  const voice=english
@@ -607,7 +608,7 @@ async function sendVoiceToAI(blob){
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||"Voice AI अभी जवाब नहीं दे सका।");
   const answer=cleanAIAnswer(data.answer);if(!answer)throw new Error("आवाज़ का जवाब खाली मिला।");
-  if(pending){renderAIAnswer(pending,answer);appendAISources(pending,data.sources);const b=document.createElement("button");b.type="button";b.className="ai-speak-button";b.textContent="🔊 जवाब सुनें";b.addEventListener("click",()=>speakSaraswatiAnswer(answer));pending.append(document.createElement("br"),b)}
+  if(pending){renderAIAnswer(pending,answer);appendAISources(pending,data.sources,data.searchAttempted);const b=document.createElement("button");b.type="button";b.className="ai-speak-button";b.textContent="🔊 जवाब सुनें";b.addEventListener("click",()=>speakSaraswatiAnswer(answer));pending.append(document.createElement("br"),b)}
   floatingAIHistory.push({role:"assistant",content:answer});
   if(aiVoiceStatus)aiVoiceStatus.textContent="जवाब मिल गया। नीचे 🔊 जवाब सुनें दबाएँ।";
  }catch(error){if(pending)pending.textContent="आवाज़ का जवाब नहीं मिला: "+(error.message||"फिर प्रयास करें।");if(aiVoiceStatus)aiVoiceStatus.textContent="आवाज़ भेजने में समस्या हुई।"}
