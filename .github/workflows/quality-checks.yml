@@ -21,6 +21,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check app.js
+          node --check api/chat.js
           node --check india-map-widget.js
           node --check api/chat.js
           node --check api/school-users.js
