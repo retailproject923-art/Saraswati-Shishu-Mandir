@@ -19,3 +19,5 @@
 /* Detailed locally hosted India map: no third-party image service or paid API. */
 .ai-india-map .india-map-asset{display:block;width:min(100%,320px);height:auto;max-height:none;margin:0 auto;object-fit:contain}
 .ai-india-map .india-map-credit{display:block;margin-top:8px;font-size:11px;line-height:1.45;color:#6b5b50;text-align:center}
+
+.ai-shopping-links{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.ai-shopping-links a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;padding:10px 13px;border-radius:10px;font-size:13px}
