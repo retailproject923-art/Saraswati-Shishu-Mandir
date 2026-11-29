@@ -766,13 +766,15 @@ async function renderRoleDashboard(session,profile){
   const studentIds=children.map(s=>s.id);
   const classIds=[...new Set(children.map(s=>s.class_id).filter(Boolean))];
   const empty={data:[],error:null};
-  const [homeworkRes,timetableRes,feesRes,resultsRes,attendanceRes]=studentIds.length?await Promise.all([
+  const [homeworkRes,timetableRes]=classIds.length?await Promise.all([
    client.from("homework").select("title,subject,instructions,due_date,class_id").in("class_id",classIds).order("due_date",{ascending:true}).limit(25),
-   client.from("class_timetable").select("weekday,period_no,starts_at,ends_at,room_label,class_id,subjects(subject_name),classes(class_name,section)").in("class_id",classIds).order("weekday").order("period_no"),
+   client.from("class_timetable").select("weekday,period_no,starts_at,ends_at,room_label,class_id,subjects(subject_name),classes(class_name,section)").in("class_id",classIds).order("weekday").order("period_no")
+  ]):[empty,empty];
+  const [feesRes,resultsRes,attendanceRes]=studentIds.length?await Promise.all([
    client.from("fee_invoices").select("invoice_no,fee_month,amount,due_date,status,description,student_id").in("student_id",studentIds).order("fee_month",{ascending:false}).limit(20),
    client.from("results").select("exam_name,subject,marks_obtained,maximum_marks,remarks,student_id,published_at").in("student_id",studentIds).not("published_at","is",null).order("published_at",{ascending:false}).limit(20),
    client.from("student_attendance").select("attendance_date,status,remarks,student_id").in("student_id",studentIds).order("attendance_date",{ascending:false}).limit(20)
-  ]):[empty,empty,empty,empty,empty];
+  ]):[empty,empty,empty];
   const studentName=id=>{const s=children.find(x=>x.id===id);return s?.student_name||""};
   content+=roleList(english?"Homework":"होमवर्क",homeworkRes.data||[],h=>roleRecord(h.title,(h.subject||"")+" · "+(english?"Due: ":"अंतिम तिथि: ")+roleDate(h.due_date)+(h.instructions?" · "+h.instructions.slice(0,140):"")),english?"No homework for your class.":"आपकी कक्षा के लिए होमवर्क नहीं मिला।");
   content+=roleList(english?"Class timetable":"कक्षा की समय-सारणी",timetableRes.data||[],t=>roleRecord((english?"Period ":"पीरियड ")+t.period_no+" · "+(t.subjects?.subject_name||""),(english?"Day ":"दिन ")+t.weekday+" · "+(t.starts_at||"")+"–"+(t.ends_at||"")+(t.room_label?" · "+t.room_label:"")),english?"No timetable entries.":"समय-सारणी उपलब्ध नहीं है।");
