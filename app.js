@@ -418,14 +418,14 @@ async function loadProductsAdmin(){
  const {data,error}=await client.from("store_products").select("*").order("created_at",{ascending:false});
  $("productAdminList").innerHTML=error?escapeHtml(error.message):(data||[]).map(p=>`<div class="ad-row"><b>${escapeHtml(p.product_name)}</b> ₹${p.price} | स्टॉक: ${p.stock_quantity} | ${p.is_active?"Active":"Inactive"} ${p.image_path?'<img src="'+escapeAttr(p.image_path)+'" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:8px;vertical-align:middle">':""} <button class="outline" data-product-edit="${p.id}">बदलें</button><button class="outline" data-product-toggle="${p.id}" data-active="${p.is_active}">${p.is_active?"बंद करें":"चालू करें"}</button></div>`).join("");
 }
-$("productPhoto")?.addEventListener("change",e=>{const f=e.target.files?.[0],host=$("productPhotoPreview");if(!host)return;host.innerHTML="";if(!f)return;if(!/^image\\/(jpeg|png|webp)$/i.test(f.type)||f.size>5*1024*1024){e.target.value="";$("productStatus").textContent="केवल JPG, PNG या WEBP फोटो (5 MB तक) चुनें।";return}const img=document.createElement("img");img.alt="चुनी गई सामान की फोटो";img.style.cssText="max-width:180px;max-height:180px;object-fit:contain;border-radius:10px";img.src=URL.createObjectURL(f);host.append(img)});
+$("productPhoto")?.addEventListener("change",e=>{const f=e.target.files?.[0],host=$("productPhotoPreview");if(!host)return;host.innerHTML="";if(!f)return;if(!/^image\/(jpeg|png|webp)$/i.test(f.type)||f.size>5*1024*1024){e.target.value="";$("productStatus").textContent="केवल JPG, PNG या WEBP फोटो (5 MB तक) चुनें।";return}const img=document.createElement("img");img.alt="चुनी गई सामान की फोटो";img.style.cssText="max-width:180px;max-height:180px;object-fit:contain;border-radius:10px";img.src=URL.createObjectURL(f);host.append(img)});
 $("productForm").addEventListener("submit",async e=>{
  e.preventDefault();const status=$("productStatus"),file=$("productPhoto").files?.[0];status.textContent="सामान सेव हो रहा है…";
  const {data:{session}}=await client.auth.getSession();if(!session){status.textContent="पहले Management लॉगिन करें।";return}
  if(!editingProductId&&!file){status.textContent="नया सामान जोड़ने के लिए उसकी फोटो खींचें या चुनें।";$("productPhoto").focus();return}
  let imagePath=null;
  if(file){
-  if(!/^image\\/(jpeg|png|webp)$/i.test(file.type)||file.size>5*1024*1024){status.textContent="केवल JPG, PNG या WEBP फोटो (5 MB तक) चुनें।";return}
+  if(!/^image\/(jpeg|png|webp)$/i.test(file.type)||file.size>5*1024*1024){status.textContent="केवल JPG, PNG या WEBP फोटो (5 MB तक) चुनें।";return}
   const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
   const path=session.user.id+"/"+Date.now()+"-"+Math.random().toString(36).slice(2)+"."+ext;
   const {error:uploadError}=await client.storage.from("school-store-products").upload(path,file,{contentType:file.type,upsert:false});
