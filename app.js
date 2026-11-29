@@ -25,13 +25,22 @@ function ensureParentLinkField(){
  const form=$("studentManagementForm");if(!form||$("newStudentParentAccount"))return;
  const select=document.createElement("select");select.id="newStudentParentAccount";select.innerHTML="<option value=\"\">Parent Login जोड़ें (वैकल्पिक)</option>";
  const phone=$("newStudentPhone");if(phone)phone.after(select);else form.prepend(select);
+ const studentSelect=document.createElement("select");studentSelect.id="newStudentStudentAccount";studentSelect.innerHTML="<option value=\"\">Student Login जोड़ें (वैकल्पिक)</option>";
+ select.after(studentSelect);
  loadParentAccountOptions();
 }
 async function loadParentAccountOptions(){
  const select=$("newStudentParentAccount");if(!select||!client)return;
  const {data,error}=await client.from("profiles").select("id,full_name,phone,login_id").eq("role","parent").eq("is_active",true).order("full_name");
  if(error)return;
- select.innerHTML="<option value=\"\">Parent Login जोड़ें (वैकल्पिक)</option>"+(data||[]).map(p=>`<option value="${p.id}">${escapeHtml(p.full_name||p.login_id||"Parent")} — ${escapeHtml(p.login_id||p.phone||"")}</option>`).join("");
+ select.innerHTML="<option value=\"\">Parent Login जोड़ें (वैकल्पिक)</option>"+(data||[]).map(p=>'<option value="'+escapeAttr(p.id)+'">'+escapeHtml(p.full_name||p.login_id||"Parent")+' — '+escapeHtml(p.login_id||p.phone||"")+'</option>').join("");
+ loadStudentAccountOptions();
+}
+async function loadStudentAccountOptions(){
+ const select=$("newStudentStudentAccount");if(!select||!client)return;
+ const {data,error}=await client.from("profiles").select("id,full_name,login_id,phone").eq("role","student").eq("is_active",true).order("full_name");
+ if(error)return;
+ select.innerHTML="<option value=\"\">Student Login जोड़ें (वैकल्पिक)</option>"+(data||[]).map(p=>'<option value="'+escapeAttr(p.id)+'">'+escapeHtml(p.full_name||p.login_id||"Student")+' — '+escapeHtml(p.login_id||p.phone||"")+'</option>').join("");
 }
 async function showAdmin(session){const {data:profile,error}=await client.from("profiles").select("full_name,role,is_active").eq("id",session.user.id).single();if(error||!profile||!profile.is_active){$("loginStatus").textContent="यह अकाउंट सक्रिय नहीं है।";await client.auth.signOut();return}if(!["owner","principal","management"].includes(profile.role)){await renderRoleDashboard(session,profile);return} $("adminPanel").classList.remove("hidden");ensureManagementQuickActions();$("adminPanel").scrollIntoView({behavior:"smooth"});loadAdminAds();loadPaymentAccountsAdmin();loadProductsAdmin();loadStoreOrdersAdmin();loadSchoolUsers();loadFeesAdmin()}
 
@@ -78,10 +87,10 @@ $("classManagementForm")?.addEventListener("submit",async e=>{
 });
 $("studentManagementForm")?.addEventListener("submit",async e=>{
  e.preventDefault();const status=$("studentManagementStatus");status.textContent="विद्यार्थी सेव हो रहा है…";
- const payload={student_name:$("newStudentName").value.trim(),admission_no:$("newStudentAdmission").value.trim(),class_id:$("newStudentClass").value,parent_name:$("newStudentParent").value.trim()||null,parent_phone:$("newStudentPhone").value.trim()||null,parent_user_id:$("newStudentParentAccount")?.value||null,address:$("newStudentAddress").value.trim()||null,is_active:true};
+ const payload={student_name:$("newStudentName").value.trim(),admission_no:$("newStudentAdmission").value.trim(),class_id:$("newStudentClass").value,parent_name:$("newStudentParent").value.trim()||null,parent_phone:$("newStudentPhone").value.trim()||null,parent_user_id:$("newStudentParentAccount")?.value||null,student_user_id:$("newStudentStudentAccount")?.value||null,address:$("newStudentAddress").value.trim()||null,is_active:true};
  const {error}=await client.from("students").insert(payload);
  status.textContent=error?"विद्यार्थी सेव नहीं हुआ: "+error.message:"विद्यार्थी सेव हो गया।";
- if(!error){e.target.reset();loadParentAccountOptions();loadClassAndStudentManagement();loadFeesAdmin()}
+ if(!error){e.target.reset();loadParentAccountOptions();loadStudentAccountOptions();loadClassAndStudentManagement();loadFeesAdmin()}
 });
 async function loadFeesAdmin(){
  if(!client)return;
