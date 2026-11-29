@@ -30,15 +30,15 @@ module.exports = async function handler(req,res){
    const voicePrompt=aiVoiceLanguagePrompt(body.voiceLanguage);
    contents.push({role:"user",parts:[{text:voicePrompt},{inline_data:{mime_type:mimeType,data:audioBase64}}]});
   }
-  // Primary model plus automatic fallback for temporary capacity errors.
-  const modelCandidates=["gemini-3.5-flash-lite","gemini-3.8-flash","gemini-4-hydrogen"];
+  // Free-tier, low-latency Flash-Lite models only; fallback if the first model is busy or quota-limited.
+  const modelCandidates=["gemini-2.5-flash-lite","gemini-3.1-flash-lite"];
   let response,data={},activeModel="";
   for(let modelIndex=0;modelIndex<modelCandidates.length;modelIndex++){
    const model=modelCandidates[modelIndex];
    activeModel=model;
    const url="https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent";
    try{
-    response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":process.env.GEMINI_API_KEY},body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents,...(needsSearch?{tools:[{googleSearch:{}}]}:{}),generationConfig:{temperature:needsSearch?1:0.25,maxOutputTokens:500}}),signal:AbortSignal.timeout(10000)});
+    response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":process.env.GEMINI_API_KEY},body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents,...(needsSearch?{tools:[{googleSearch:{}}]}:{}),generationConfig:{temperature:needsSearch?0.7:0.2,maxOutputTokens:300}}),signal:AbortSignal.timeout(7000)});
     data=await response.json().catch(()=>({}));
     if(response.ok){console.info("Gemini response received",model,response.status);break;}
     const status=response.status;
