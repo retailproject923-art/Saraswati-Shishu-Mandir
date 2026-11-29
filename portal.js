@@ -52,7 +52,7 @@ window.addEventListener("appinstalled",()=>{$("portalInstall").classList.add("hi
 (function initPortalAI(){
  const form=document.getElementById("portalAIForm"),input=document.getElementById("portalAIInput");
  const panel=document.getElementById("portalAI"),toggle=document.getElementById("portalAIChatToggle");
- if(panel&&toggle){toggle.addEventListener("click",()=>{const open=panel.hidden;panel.hidden=!open;toggle.setAttribute("aria-expanded",String(open));if(open)input?.focus();});}
+ if(panel&&toggle){const setOpen=open=>{panel.hidden=!open;toggle.setAttribute("aria-expanded",String(open));if(open)input?.focus();};toggle.addEventListener("click",()=>setOpen(panel.hidden));document.getElementById("portalAIMinimize")?.addEventListener("click",()=>setOpen(false));document.querySelectorAll("[data-portal-ai-prompt]").forEach(button=>button.addEventListener("click",()=>{if(input){input.value=button.dataset.portalAiPrompt||"";form?.requestSubmit();}}));}
  const list=document.getElementById("portalAIMessages"),status=document.getElementById("portalAIStatus"),send=document.getElementById("portalAISend");
  if(!form||!input||!list||!status||!send)return;
  const history=[];
