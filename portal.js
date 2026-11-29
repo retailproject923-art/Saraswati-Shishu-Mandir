@@ -8,7 +8,8 @@ const redirectToApp=()=>location.replace("/?portal="+encodeURIComponent(ROLE));
 async function checkSession(session){
  if(!session||!client)return false;
  const {data,error}=await client.from("profiles").select("full_name,role,is_active").eq("id",session.user.id).single();
- if(error||!data||!data.is_active||data.role!==ROLE){
+ const allowedRole=ROLE==="management"?["owner","principal","management","accountant"].includes(data?.role):data?.role===ROLE;
+ if(error||!data||!data.is_active||!allowedRole){
   await client.auth.signOut();
   $("portalStatus").textContent=error?"प्रोफाइल जाँच नहीं हुई: "+error.message:"यह लॉगिन इस पोर्टल की भूमिका के लिए नहीं है। सही रोल वाला अकाउंट इस्तेमाल करें।";
   return false;
