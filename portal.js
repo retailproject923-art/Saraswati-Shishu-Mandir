@@ -15,7 +15,8 @@ async function checkSession(session){
  }
  redirectToApp();return true;
 }
-$("portalTitle").textContent=labels[ROLE]||"विद्यालय पोर्टल";\nif(ROLE==="student"){$(".features").innerHTML="<b>इस ऐप में</b><ul><li>अपनी उपस्थिति</li><li>होमवर्क और कॉपी/किताब की सूचना</li><li>अपना रिपोर्ट कार्ड</li><li>विद्यालय सूचना</li></ul>"}else if(ROLE==="staff"){$(".features").innerHTML="<b>इस ऐप में</b><ul><li>Management द्वारा अधिकृत कर्मचारी सुविधा</li><li>विद्यालय सूचना</li><li>अपनी ड्यूटी जानकारी</li></ul>"}
+$("portalTitle").textContent=labels[ROLE]||"विद्यालय पोर्टल";
+if(ROLE==="student"){document.querySelector(".features").innerHTML="<b>इस ऐप में</b><ul><li>अपनी उपस्थिति</li><li>होमवर्क और कॉपी/किताब की सूचना</li><li>अपना रिपोर्ट कार्ड</li><li>विद्यालय सूचना</li></ul>"}else if(ROLE==="staff"){$(".features").innerHTML="<b>इस ऐप में</b><ul><li>Management द्वारा अधिकृत कर्मचारी सुविधा</li><li>विद्यालय सूचना</li><li>अपनी ड्यूटी जानकारी</li></ul>"}
 $("portalRoleHint").textContent=ROLE==="teacher"?"अपनी उपस्थिति, कक्षा/विषय, होमवर्क अपलोड और केवल अधिकृत विद्यार्थी रिकॉर्ड।":ROLE==="parent"?"स्कूल स्टोर, दान और अपने बच्चे की फीस, उपस्थिति व रिपोर्ट।":ROLE==="student"?"अपनी उपस्थिति, होमवर्क, रिपोर्ट कार्ड और स्कूल सूचना।":ROLE==="staff"?"Management द्वारा अधिकृत कर्मचारी सेवाएँ और विद्यालय सूचना।":"लेखाकार लॉगिन से स्कूल के सभी मैनेजमेंट मॉड्यूल और खाते।";
 $("portalLoginForm").addEventListener("submit",async e=>{
  e.preventDefault();const login=$("portalLoginId").value.trim(),password=$("portalPassword").value;
