@@ -21,3 +21,5 @@
 .ai-india-map .india-map-credit{display:block;margin-top:8px;font-size:11px;line-height:1.45;color:#6b5b50;text-align:center}
 
 .ai-shopping-links{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.ai-shopping-links a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;padding:10px 13px;border-radius:10px;font-size:13px}
+
+.ai-sources{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0;padding-top:8px;border-top:1px solid #eee5dd;font-size:12px}.ai-sources a{color:#155e9b;text-decoration:underline;overflow-wrap:anywhere}
