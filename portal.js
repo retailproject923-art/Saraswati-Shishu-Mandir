@@ -47,3 +47,23 @@ $("portalInstall").addEventListener("click",async()=>{
  else $("portalStatus").textContent="Chrome के ऊपर ⋮ मेन्यू खोलें और 'Install app' या 'Add to Home screen' चुनें।";
 });
 window.addEventListener("appinstalled",()=>{$("portalInstall").classList.add("hidden");$("portalStatus").textContent="ऐप इंस्टॉल हो गया।"});
+
+/* Role-specific AI helper on standalone parent/teacher login pages. */
+(function initPortalAI(){
+ const form=document.getElementById("portalAIForm"),input=document.getElementById("portalAIInput");
+ const list=document.getElementById("portalAIMessages"),status=document.getElementById("portalAIStatus"),send=document.getElementById("portalAISend");
+ if(!form||!input||!list||!status||!send)return;
+ const history=[];
+ const addMessage=(role,text)=>{const node=document.createElement("div");node.className="ai-help-message"+(role==="user"?" user":"");node.textContent=text;list.appendChild(node);list.scrollTop=list.scrollHeight;return node};
+ form.addEventListener("submit",async event=>{
+  event.preventDefault();const text=input.value.trim();if(!text)return;
+  addMessage("user",text);history.push({role:"user",content:text});input.value="";send.disabled=true;status.textContent="ऋषिका AI जवाब तैयार कर रही है…";
+  const waiting=addMessage("assistant","सोच रही हूँ…");
+  try{
+   const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:history.slice(-8),pageContext:{page:ROLE==="parent"?"Parent Portal / अभिभावक पोर्टल":"Teacher Portal / शिक्षक पोर्टल",visiblePageContent:ROLE==="parent"?"Parent login, child fees, attendance, report card, school store and donation information.":"Teacher login, attendance, homework upload, authorised student records, duty and salary information."},preferredLanguage:"hi"})});
+   const data=await response.json();if(!response.ok)throw new Error(data.error||"AI सेवा अभी उपलब्ध नहीं है।");
+   const answer=String(data.answer||"अभी जवाब नहीं मिला।");waiting.textContent=answer;history.push({role:"assistant",content:answer});status.textContent=data.grounded?"जवाब के साथ स्रोत उपलब्ध हैं।":"AI उत्तर गलत हो सकता है; स्कूल की आधिकारिक जानकारी Management से पुष्टि करें।";
+  }catch(error){waiting.textContent=error.message||"AI सेवा में समस्या है।";status.textContent="कृपया कुछ देर बाद फिर प्रयास करें।"}
+  finally{send.disabled=false;input.focus();list.scrollTop=list.scrollHeight}
+ });
+})();
