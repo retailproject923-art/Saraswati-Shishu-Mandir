@@ -58,3 +58,13 @@
 .attendance-admin-record{display:flex;align-items:center;justify-content:space-between;gap:14px}
 .attendance-selfie-preview{width:76px;height:76px;object-fit:cover;border-radius:12px;border:1px solid #e4d6c8}
 @media(max-width:520px){.attendance-admin-record{align-items:flex-start}.attendance-selfie-preview{width:64px;height:64px}}
+
+
+/* Role-specific installed portal views */
+body.role-portal-mode .main-nav,body.role-portal-mode .top-actions,body.role-portal-mode main>.hero,body.role-portal-mode main>section:not(#roleDashboard):not(#adminPanel):not(#moduleDetail):not(#donationPage){display:none!important}
+body.role-portal-mode #roleDashboard:not(.hidden){display:block!important}
+body.role-portal-mode #adminPanel:not(.hidden){display:block!important}
+body.role-portal-mode[data-portal-mode="accountant"] #roleDashboard{display:none!important}
+body.role-portal-mode[data-portal-mode="teacher"] #adminPanel{display:none!important}
+body.role-portal-mode[data-portal-mode="parent"] #adminPanel{display:none!important}
+body.role-portal-mode #moduleDetail:not(.hidden),body.role-portal-mode #donationPage:not(.hidden){display:block!important}
