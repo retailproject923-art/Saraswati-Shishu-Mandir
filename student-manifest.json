@@ -1,0 +1,24 @@
+{
+  "id": "/student.html",
+  "name": "Student App | Saraswati Shishu Mandir",
+  "short_name": "Student",
+  "lang": "hi",
+  "start_url": "/student.html",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "background_color": "#f7f3ed",
+  "theme_color": "#7b2d26",
+  "description": "विद्यार्थी ऐप — सरस्वती शिशु मंदिर",
+  "icons": [
+    {
+      "src": "/school-app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
