@@ -1,6 +1,6 @@
 const SUPABASE_URL="https://gnyhushvxqquvxepkinw.supabase.co";
 const SUPABASE_KEY="sb_publishable_lrP4onruHeKnZwgkeBjUPg_Yk3ik6-7";
-const client=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY);
+const client=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id);
 function fixRishikaName(value){return String(value??"").replace(/रीवीसा|रीविसा|रीवीशा|रीवीका|रीविका|रिवीसा|रीसिका|ऋषिका|रिशिका/g,"ऋषिका").replace(/Reevisa|Reevika|Reevica|Reevisha|Revisa|Rivisa|Rivika|Risika|Rishika/gi,"Rishika");}
 
@@ -12,7 +12,7 @@ function showAd(){if(!currentAds.length)return;const a=currentAds[adIndex];$("ad
 function escapeHtml(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}const escapeAttr=escapeHtml;
 async function loadAds(){if(!client){renderAds(cachedAds());return}try{const {data,error}=await client.from("app_advertisements").select("id,title,message,image_path,target_url,display_order,duration_seconds,is_active,starts_at,ends_at").eq("is_active",true).order("display_order");if(error)throw error;const now=Date.now();const valid=(data||[]).filter(a=>(!a.starts_at||new Date(a.starts_at).getTime()<=now)&&(!a.ends_at||new Date(a.ends_at).getTime()>=now));localStorage.setItem("school_ads_cache",JSON.stringify(valid));renderAds(valid)}catch(e){console.warn("Ads offline/unavailable",e);renderAds(cachedAds())}}
 async function openAdmin(){if(!client){alert("लॉगिन सेवा अभी उपलब्ध नहीं है।");return}const {data:{session}}=await client.auth.getSession();if(!session){$("loginDialog").showModal();return}await showAdmin(session)}
-async function showAdmin(session){const {data:profile,error}=await client.from("profiles").select("full_name,role,is_active").eq("id",session.user.id).single();if(error||!profile||!profile.is_active){$("loginStatus").textContent="यह अकाउंट सक्रिय नहीं है।";await client.auth.signOut();return}if(profile.role==="parent"){await openStorePage();return}if(!["owner","principal","management"].includes(profile.role)){$("roleDashboardTitle").textContent=profile.full_name||"विद्यालय यूजर";$("roleDashboardRole").textContent="आपकी भूमिका: "+profile.role;$("roleDashboard").classList.remove("hidden");$("roleDashboard").scrollIntoView({behavior:"smooth"});return} $("adminPanel").classList.remove("hidden");$("adminPanel").scrollIntoView({behavior:"smooth"});loadAdminAds();loadPaymentAccountsAdmin();loadProductsAdmin();loadStoreOrdersAdmin();loadSchoolUsers();loadFeesAdmin()}
+async function showAdmin(session){const {data:profile,error}=await client.from("profiles").select("full_name,role,is_active").eq("id",session.user.id).single();if(error||!profile||!profile.is_active){$("loginStatus").textContent="यह अकाउंट सक्रिय नहीं है।";await client.auth.signOut();return}if(profile.role==="parent"){await openStorePage();$("moduleDetail").classList.remove("hidden");return}if(!["owner","principal","management"].includes(profile.role)){$("roleDashboardTitle").textContent=profile.full_name||"विद्यालय यूजर";$("roleDashboardRole").textContent="आपकी भूमिका: "+profile.role;$("roleDashboard").classList.remove("hidden");$("roleDashboard").scrollIntoView({behavior:"smooth"});return} $("adminPanel").classList.remove("hidden");$("adminPanel").scrollIntoView({behavior:"smooth"});loadAdminAds();loadPaymentAccountsAdmin();loadProductsAdmin();loadStoreOrdersAdmin();loadSchoolUsers();loadFeesAdmin()}
 
 async function loadSchoolUsers(){
  const host=$("schoolUserList");if(!host||!client)return;
@@ -123,7 +123,7 @@ $("adForm").addEventListener("submit",async e=>{e.preventDefault();const payload
 $("loginOpen").addEventListener("click",openAdmin);$("closeLogin").addEventListener("click",()=>$("loginDialog").close());
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginStatus").textContent="जाँच हो रही है…";const login=$("loginEmail").value.trim(),password=$("loginPassword").value;let session=null;if(login.includes("@")){const {data,error}=await client.auth.signInWithPassword({email:login,password});if(error){$("loginStatus").textContent="लॉगिन नहीं हुआ: "+error.message;return}session=data.session}else{try{const r=await fetch("/api/school-users",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"login",login_id:login,password})});const d=await r.json();if(!r.ok)throw new Error(d.error||"लॉगिन नहीं हुआ।");const {data,error}=await client.auth.setSession(d.session);if(error)throw error;session=data.session}catch(error){$("loginStatus").textContent="लॉगिन नहीं हुआ: "+error.message;return}}$("loginDialog").close();await showAdmin(session)});
 $("forgotPasswordBtn").addEventListener("click",async()=>{const email=$("loginEmail").value.trim();if(!email){$("loginStatus").textContent="पहले अपना Owner ईमेल लिखें।";$("loginEmail").focus();return}if(!client){$("loginStatus").textContent="लॉगिन सेवा उपलब्ध नहीं है।";return}$("loginStatus").textContent="रीसेट लिंक भेजा जा रहा है…";const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:"https://saraswati-shishu-mandir-retailproject923-6937.vercel.app"});$("loginStatus").textContent=error?("लिंक नहीं भेजा गया: "+error.message):"यदि यह ईमेल पंजीकृत है, तो उस पर पासवर्ड रीसेट लिंक भेज दिया गया है। Gmail का Inbox/Spam देखें।"});
-client?.auth.onAuthStateChange((event)=>{if(event==="PASSWORD_RECOVERY"){$("resetDialog").showModal();$("resetStatus").textContent="सुरक्षित लिंक सत्यापित है। नया पासवर्ड बनाएँ।"}});
+client?.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){$("resetDialog").showModal();$("resetStatus").textContent="सुरक्षित लिंक सत्यापित है। नया पासवर्ड बनाएँ。"}if(event==="INITIAL_SESSION"&&session){setTimeout(()=>showAdmin(session),250)}});
 $("resetForm").addEventListener("submit",async e=>{e.preventDefault();const p=$("newPassword").value;if(p!==$("confirmPassword").value){$("resetStatus").textContent="दोनों पासवर्ड एक जैसे नहीं हैं।";return}if(p.length<8){$("resetStatus").textContent="कम-से-कम 8 अक्षर का पासवर्ड रखें।";return}$("resetStatus").textContent="पासवर्ड सेव हो रहा है…";const {error}=await client.auth.updateUser({password:p});if(error){$("resetStatus").textContent="पासवर्ड सेव नहीं हुआ: "+error.message;return}$("resetDialog").close();$("loginDialog").showModal();$("loginStatus").textContent="नया पासवर्ड सेव हो गया। अब नए पासवर्ड से लॉगिन करें।";$("loginPassword").value="";$("newPassword").value="";$("confirmPassword").value="";await client.auth.signOut()});
 $("logoutBtn").addEventListener("click",async()=>{await client.auth.signOut();$("adminPanel").classList.add("hidden")});
 $("roleLogoutBtn")?.addEventListener("click",async()=>{await client.auth.signOut();$("roleDashboard").classList.add("hidden")});
@@ -381,7 +381,8 @@ openModule=function(id){
 };
 
 /* School Store: catalogue, parent ordering, manual UPI verification */
-let editingProductId=null,storeCart=[];
+let editingProductId=null,storeCart=(()=>{try{return JSON.parse(localStorage.getItem("school_store_cart")||"[]")}catch{return []}})();
+function saveStoreCart(){try{localStorage.setItem("school_store_cart",JSON.stringify(storeCart))}catch{}}
 function resetProductForm(){editingProductId=null;["productName","productCategory","productDescription","productClass","productSize","productPrice","productStock","productImage"].forEach(id=>$(id).value="");$("productActive").checked=true}
 async function loadProductsAdmin(){
  const {data,error}=await client.from("store_products").select("*").order("created_at",{ascending:false});
@@ -418,10 +419,10 @@ async function openStorePage(){
  const {data:products,error}=await client.from("store_products").select("*").eq("is_active",true).order("product_name");
  if(error){grid.textContent="स्टोर लोड नहीं हुआ: "+error.message;return}
  grid.innerHTML=(products||[]).map(p=>`<article class="store-card">${p.image_path?`<img src="${escapeAttr(p.image_path)}" alt="${escapeAttr(p.product_name)}" loading="lazy">`:""}<div class="store-card-body"><h3>${escapeHtml(p.product_name)}</h3><p>${escapeHtml(p.description||p.category||"विद्यालय स्टोर")}</p><p class="store-price">₹${Number(p.price).toFixed(2)}</p><small>स्टॉक: ${p.stock_quantity}</small><div class="store-controls"><input type="number" min="1" max="${p.stock_quantity}" value="1" id="qty-${p.id}" aria-label="Quantity"><button class="primary" data-add-cart="${p.id}" ${p.stock_quantity<=0?"disabled":""}>कार्ट में जोड़ें</button></div></div></article>`).join("")||"अभी स्टोर में कोई सामान उपलब्ध नहीं है।";
- grid.addEventListener("click",e=>{const id=e.target.dataset.addCart;if(!id)return;const p=products.find(x=>x.id===id);const qty=Math.max(1,Math.min(p.stock_quantity,Number($("qty-"+id).value)||1));const old=storeCart.find(x=>x.id===id);if(old)old.qty=Math.min(p.stock_quantity,old.qty+qty);else storeCart.push({id,name:p.product_name,price:Number(p.price),qty,stock:p.stock_quantity});renderStoreCart()});
+ grid.addEventListener("click",e=>{const id=e.target.dataset.addCart;if(!id)return;const p=products.find(x=>x.id===id);const qty=Math.max(1,Math.min(p.stock_quantity,Number($("qty-"+id).value)||1));const old=storeCart.find(x=>x.id===id);if(old)old.qty=Math.min(p.stock_quantity,old.qty+qty);else storeCart.push({id,name:p.product_name,price:Number(p.price),qty,stock:p.stock_quantity});saveStoreCart();renderStoreCart()});
  renderStoreCart();
 }
-function renderStoreCart(){const lines=$("storeCartLines");if(!lines)return;const total=storeCart.reduce((s,x)=>s+x.price*x.qty,0);lines.innerHTML=storeCart.map(x=>`<p>${escapeHtml(x.name)} × ${x.qty} = ₹${(x.price*x.qty).toFixed(2)} <button class="outline" data-remove-cart="${x.id}">हटाएँ</button></p>`).join("")+`<b>कुल: ₹${total.toFixed(2)}</b>`;lines.onclick=e=>{const id=e.target.dataset.removeCart;if(id){storeCart=storeCart.filter(x=>x.id!==id);renderStoreCart()}}}
+function renderStoreCart(){const lines=$("storeCartLines");if(!lines)return;const total=storeCart.reduce((s,x)=>s+x.price*x.qty,0);lines.innerHTML=storeCart.map(x=>`<p>${escapeHtml(x.name)} × ${x.qty} = ₹${(x.price*x.qty).toFixed(2)} <button class="outline" data-remove-cart="${x.id}">हटाएँ</button></p>`).join("")+`<b>कुल: ₹${total.toFixed(2)}</b>`;lines.onclick=e=>{const id=e.target.dataset.removeCart;if(id){storeCart=storeCart.filter(x=>x.id!==id);saveStoreCart();renderStoreCart()}}}
 async function placeStoreOrder(){
  const {data:{session}}=await client.auth.getSession();if(!session){$("loginDialog").showModal();return}
  const studentId=$("storeChild")?.value;if(!studentId){$("storeStatus").textContent="कृपया बच्चे का चयन करें।";return}
@@ -430,7 +431,7 @@ async function placeStoreOrder(){
  const {data:orderId,error}=await client.rpc("place_school_store_order",{p_student_id:studentId,p_items:items,p_payment_reference:$("storePaymentRef")?.value.trim()||null});
  if(error){$("storeStatus").textContent="ऑर्डर नहीं बना: "+error.message;return}
  $("storeStatus").textContent="ऑर्डर #"+String(orderId).slice(0,8)+" भेज दिया गया। स्टॉक अपडेट हो गया है। भुगतान स्कूल के QR/UPI से करें और Transaction ID ऑफिस को दें। ऑफिस सत्यापन के बाद Paid स्थिति करेगा।";
- storeCart=[];renderStoreCart();
+ storeCart=[];saveStoreCart();renderStoreCart();
 }
 
 const priorOpenModule=openModule;
