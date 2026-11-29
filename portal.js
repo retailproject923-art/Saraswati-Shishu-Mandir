@@ -3,7 +3,7 @@ const SUPABASE_URL="https://gnyhushvxqquvxepkinw.supabase.co";
 const SUPABASE_KEY="sb_publishable_lrP4onruHeKnZwgkeBjUPg_Yk3ik6-7";
 const client=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id);
-const labels={teacher:"शिक्षक पोर्टल",parent:"अभिभावक पोर्टल",accountant:"लेखाकार पोर्टल"};
+const labels={teacher:"शिक्षक पोर्टल",parent:"अभिभावक पोर्टल",student:"विद्यार्थी पोर्टल",staff:"कर्मचारी पोर्टल",accountant:"लेखाकार पोर्टल"};
 const redirectToApp=()=>location.replace("/?portal="+encodeURIComponent(ROLE));
 async function checkSession(session){
  if(!session||!client)return false;
@@ -15,8 +15,8 @@ async function checkSession(session){
  }
  redirectToApp();return true;
 }
-$("portalTitle").textContent=labels[ROLE]||"विद्यालय पोर्टल";
-$("portalRoleHint").textContent=ROLE==="teacher"?"अपनी उपस्थिति, कक्षा/विषय, होमवर्क अपलोड और अनुमति वाले विद्यार्थी रिकॉर्ड।":ROLE==="parent"?"स्कूल स्टोर, दान और अपने बच्चे की फीस, उपस्थिति व रिपोर्ट।":"लेखाकार लॉगिन से स्कूल के सभी मैनेजमेंट मॉड्यूल और खाते।";
+$("portalTitle").textContent=labels[ROLE]||"विद्यालय पोर्टल";\nif(ROLE==="student"){$(".features").innerHTML="<b>इस ऐप में</b><ul><li>अपनी उपस्थिति</li><li>होमवर्क और कॉपी/किताब की सूचना</li><li>अपना रिपोर्ट कार्ड</li><li>विद्यालय सूचना</li></ul>"}else if(ROLE==="staff"){$(".features").innerHTML="<b>इस ऐप में</b><ul><li>Management द्वारा अधिकृत कर्मचारी सुविधा</li><li>विद्यालय सूचना</li><li>अपनी ड्यूटी जानकारी</li></ul>"}
+$("portalRoleHint").textContent=ROLE==="teacher"?"अपनी उपस्थिति, कक्षा/विषय, होमवर्क अपलोड और केवल अधिकृत विद्यार्थी रिकॉर्ड।":ROLE==="parent"?"स्कूल स्टोर, दान और अपने बच्चे की फीस, उपस्थिति व रिपोर्ट।":ROLE==="student"?"अपनी उपस्थिति, होमवर्क, रिपोर्ट कार्ड और स्कूल सूचना।":ROLE==="staff"?"Management द्वारा अधिकृत कर्मचारी सेवाएँ और विद्यालय सूचना।":"लेखाकार लॉगिन से स्कूल के सभी मैनेजमेंट मॉड्यूल और खाते।";
 $("portalLoginForm").addEventListener("submit",async e=>{
  e.preventDefault();const login=$("portalLoginId").value.trim(),password=$("portalPassword").value;
  if(!client){$("portalStatus").textContent="लॉगिन सेवा उपलब्ध नहीं है। पेज रीफ्रेश करें।";return}
