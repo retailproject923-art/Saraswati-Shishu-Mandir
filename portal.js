@@ -1,0 +1,47 @@
+const ROLE=document.body.dataset.role;
+const SUPABASE_URL="https://gnyhushvxqquvxepkinw.supabase.co";
+const SUPABASE_KEY="sb_publishable_lrP4onruHeKnZwgkeBjUPg_Yk3ik6-7";
+const client=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const $=id=>document.getElementById(id);
+const labels={teacher:"शिक्षक पोर्टल",parent:"अभिभावक पोर्टल",accountant:"लेखाकार पोर्टल"};
+const redirectToApp=()=>location.replace("/?portal="+encodeURIComponent(ROLE));
+async function checkSession(session){
+ if(!session||!client)return false;
+ const {data,error}=await client.from("profiles").select("full_name,role,is_active").eq("id",session.user.id).single();
+ if(error||!data||!data.is_active||data.role!==ROLE){
+  await client.auth.signOut();
+  $("portalStatus").textContent=error?"प्रोफाइल जाँच नहीं हुई: "+error.message:"यह लॉगिन इस पोर्टल की भूमिका के लिए नहीं है। सही रोल वाला अकाउंट इस्तेमाल करें।";
+  return false;
+ }
+ redirectToApp();return true;
+}
+$("portalTitle").textContent=labels[ROLE]||"विद्यालय पोर्टल";
+$("portalRoleHint").textContent=ROLE==="teacher"?"अपनी उपस्थिति, कक्षा/विषय, होमवर्क अपलोड और अनुमति वाले विद्यार्थी रिकॉर्ड।":ROLE==="parent"?"स्कूल स्टोर, दान और अपने बच्चे की फीस, उपस्थिति व रिपोर्ट।":"लेखाकार लॉगिन से स्कूल के सभी मैनेजमेंट मॉड्यूल और खाते।";
+$("portalLoginForm").addEventListener("submit",async e=>{
+ e.preventDefault();const login=$("portalLoginId").value.trim(),password=$("portalPassword").value;
+ if(!client){$("portalStatus").textContent="लॉगिन सेवा उपलब्ध नहीं है। पेज रीफ्रेश करें।";return}
+ if(!login||!password){$("portalStatus").textContent="User ID / मोबाइल / ईमेल और पासवर्ड भरें।";return}
+ $("portalStatus").textContent="लॉगिन जाँचा जा रहा है…";$("portalSubmit").disabled=true;
+ try{
+  let session=null;
+  if(login.includes("@")){
+   const {data,error}=await client.auth.signInWithPassword({email:login,password});
+   if(error)throw error;session=data.session;
+  }else{
+   const response=await fetch("/api/school-users",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"login",login_id:login,password})});
+   const data=await response.json();if(!response.ok)throw new Error(data.error||"लॉगिन नहीं हुआ।");
+   const {data:sessionData,error}=await client.auth.setSession(data.session);if(error)throw error;session=sessionData.session;
+  }
+  if(!await checkSession(session))return;
+ }catch(error){$("portalStatus").textContent="लॉगिन नहीं हुआ: "+(error.message||"जानकारी जाँचें।")}
+ finally{$("portalSubmit").disabled=false}
+});
+$("portalLogout").addEventListener("click",async()=>{await client?.auth.signOut();$("portalLoginForm").reset();$("portalStatus").textContent="लॉगआउट हो गया।"});
+client?.auth.getSession().then(({data})=>{if(data.session)checkSession(data.session)});
+let installPrompt=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("portalInstall").classList.remove("hidden")});
+$("portalInstall").addEventListener("click",async()=>{
+ if(installPrompt){installPrompt.prompt();await installPrompt.userChoice;installPrompt=null}
+ else $("portalStatus").textContent="Chrome के ऊपर ⋮ मेन्यू खोलें और 'Install app' या 'Add to Home screen' चुनें।";
+});
+window.addEventListener("appinstalled",()=>{$("portalInstall").classList.add("hidden");$("portalStatus").textContent="ऐप इंस्टॉल हो गया।"});
