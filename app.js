@@ -16,7 +16,7 @@ async function openAdmin(moduleId=null){closeModule();pendingLoginRole="manageme
 function ensureManagementQuickActions(){
  const panel=$("adminPanel");if(!panel||$("managementQuickActions"))return;
  const bar=document.createElement("div");bar.id="managementQuickActions";bar.className="admin-quick-actions";
- const en=document.documentElement.lang==="en";bar.style.cssText="display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 18px";const actions=[["schoolUserForm",en?"＋ Add User / Login":"＋ यूजर जोड़ें / लॉगिन"],["parent",en?"＋ Add Parent":"＋ अभिभावक जोड़ें"],["studentManagementForm",en?"＋ Add Student":"＋ विद्यार्थी जोड़ें"],["productForm",en?"＋ Add Store Item":"＋ स्टोर सामान जोड़ें"],["store",en?"Open Store / Cart":"स्टोर / कार्ट खोलें"]];
+ const en=document.documentElement.lang==="en";bar.style.cssText="display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 18px";const actions=[["schoolUserForm",en?"＋ Add User / Login":"＋ यूजर जोड़ें / लॉगिन"],["parent",en?"＋ Add Parent":"＋ अभिभावक जोड़ें"],["studentManagementForm",en?"＋ Add Student":"＋ विद्यार्थी जोड़ें"],["productForm",en?"＋ Add Store Item":"＋ स्टोर सामान जोड़ें"],["managementAccessSection",en?"＋ Access Permission":"＋ एक्सेस अनुमति"],["store",en?"Open Store / Cart":"स्टोर / कार्ट खोलें"]];
  actions.forEach(([target,label])=>{const b=document.createElement("button");b.type="button";b.className="primary";b.textContent=label;b.dataset.quickAdmin=target;bar.appendChild(b)});
  const head=panel.querySelector(".section-head");if(head)head.after(bar);else panel.prepend(bar);
  bar.addEventListener("click",e=>{const target=e.target.dataset.quickAdmin;if(!target)return;if(target==="store"){openStorePage();$("moduleDetail").classList.remove("hidden");return}if(target==="parent"){$("newUserRole").value="parent";$("newUserName").focus()}$(target==="parent"?"schoolUserForm":target)?.scrollIntoView({behavior:"smooth",block:"start"})});
@@ -54,7 +54,7 @@ async function showAdmin(session){
   return;
  }
  $("adminPanel").classList.remove("hidden");ensureManagementQuickActions();$("adminPanel").scrollIntoView({behavior:"smooth"});
- loadAdminAds();loadPaymentAccountsAdmin();loadProductsAdmin();loadStoreOrdersAdmin();loadSchoolUsers();loadFeesAdmin();loadTeacherAttendanceAdmin();loadSalaryAdmin();loadSystemHealthAdmin();
+ loadAdminAds();loadPaymentAccountsAdmin();loadProductsAdmin();loadStoreOrdersAdmin();loadSchoolUsers();loadFeesAdmin();loadTeacherAttendanceAdmin();loadSalaryAdmin();loadSystemHealthAdmin();loadManagementAccessAdmin();
  const targets={overview:"adminPanel",users:"userApprovalSection",classes:"classManagementForm",students:"studentManagementForm",parents:"userApprovalSection",fees:"feeManagementSection",paymentinfo:"paymentAccountForm",expenses:"adminPanel",salary:"salaryManagementSection",attendance:"teacherAttendanceSection",staffattendance:"teacherAttendanceSection",timetable:"adminPanel",results:"adminPanel",notices:"adminPanel",grievance:"adminPanel",ads:"adForm",store:"productForm"};
  const target=$(targets[requestedModule]||"adminPanel");target?.scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -919,7 +919,7 @@ async function renderRoleDashboard(session,profile){
    const totalEarned=payrollRows.reduce((n,r)=>n+r.earned_amount,0),totalDeductions=payrollRows.reduce((n,r)=>n+Number(r.deductions||0),0),totalPaid=payrollRows.reduce((n,r)=>n+Number(r.paid_amount||0),0),totalBalance=payrollRows.reduce((n,r)=>n+r.balance,0);
    content+='<section class="admin-section"><h3>आपका ड्यूटी के हिसाब से बना वेतन</h3><div class="role-stats"><div class="admin-record"><b>₹'+totalEarned.toLocaleString("en-IN",{maximumFractionDigits:2})+'</b><small>ड्यूटी से अर्जित वेतन</small></div><div class="admin-record"><b>₹'+totalDeductions.toLocaleString("en-IN",{maximumFractionDigits:2})+'</b><small>कटौती</small></div><div class="admin-record"><b>₹'+totalPaid.toLocaleString("en-IN",{maximumFractionDigits:2})+'</b><small>भुगतान हो चुका</small></div><div class="admin-record"><b>₹'+totalBalance.toLocaleString("en-IN",{maximumFractionDigits:2})+'</b><small>बाकी भुगतान</small></div></div><small>वेतन की गणना: मासिक वेतन ÷ तय कार्य-दिन × स्वीकृत उपस्थिति-दिन।</small></section>';
    content+=roleList("मासिक वेतन विवरण",payrollRows,r=>roleRecord(new Date(r.salary_month+"T00:00:00").toLocaleDateString("en-IN",{month:"long",year:"numeric"}),"स्वीकृत दिन "+r.approved_days+"/"+r.working_days+" · अर्जित ₹"+r.earned_amount.toLocaleString("en-IN",{maximumFractionDigits:2})+" · कटौती ₹"+Number(r.deductions||0).toLocaleString("en-IN")+" · मिला ₹"+Number(r.paid_amount||0).toLocaleString("en-IN")+" · बाकी ₹"+r.balance.toLocaleString("en-IN",{maximumFractionDigits:2})),"अभी मैनेजमेंट ने वेतन रिकॉर्ड नहीं जोड़ा है।");
-  content+='<section class="admin-section teacher-attendance-card"><h3>'+(english?"GPS + selfie attendance":"फोटो और GPS से ऑनलाइन उपस्थिति")+'</h3><p>'+(english?"Attendance is accepted only while you are within the school's configured radius.":"विद्यालय की तय सीमा के अंदर होने पर ही उपस्थिति दर्ज होगी।")+'</p><form id="teacherAttendanceForm" class="login teacher-attendance-form"><label>'+(english?"Take a live selfie":"अपनी लाइव फोटो खींचें")+'<input id="teacherAttendanceSelfie" type="file" accept="image/jpeg,image/png,image/webp" capture="user" required></label><small>'+(english?"Camera photo required. Location permission and internet are required.":"कैमरे से फोटो जरूरी है। लोकेशन की अनुमति और इंटरनेट चालू होना चाहिए।")+'</small><button class="primary" type="submit">'+(english?"Mark attendance":"मेरी उपस्थिति लगाएँ")+'</button><p id="teacherAttendanceStatus" role="status" aria-live="polite"></p></form></section>';
+  content+=await buildTeacherGrantedAccessSection(session,english);content+='<section class="admin-section teacher-attendance-card"><h3>'+(english?"GPS + selfie attendance":"फोटो और GPS से ऑनलाइन उपस्थिति")+'</h3><p>'+(english?"Attendance is accepted only while you are within the school's configured radius.":"विद्यालय की तय सीमा के अंदर होने पर ही उपस्थिति दर्ज होगी।")+'</p><form id="teacherAttendanceForm" class="login teacher-attendance-form"><label>'+(english?"Take a live selfie":"अपनी लाइव फोटो खींचें")+'<input id="teacherAttendanceSelfie" type="file" accept="image/jpeg,image/png,image/webp" capture="user" required></label><small>'+(english?"Camera photo required. Location permission and internet are required.":"कैमरे से फोटो जरूरी है। लोकेशन की अनुमति और इंटरनेट चालू होना चाहिए।")+'</small><button class="primary" type="submit">'+(english?"Mark attendance":"मेरी उपस्थिति लगाएँ")+'</button><p id="teacherAttendanceStatus" role="status" aria-live="polite"></p></form></section>';
   if(assignments.length){
    content+='<section class="admin-section"><h3>'+(english?"Assign homework":"होमवर्क दें")+'</h3><form id="roleHomeworkForm" class="login"><label>'+(english?"Class and subject":"कक्षा और विषय")+'<select id="roleHomeworkAssignment" required><option value="">'+(english?"Choose assignment":"चुनें")+'</option>'+assignments.map((a,i)=>'<option value="'+i+'">'+escapeHtml((a.classes?.class_name||"Class")+(a.classes?.section?" - "+a.classes.section:"")+" · "+(a.subjects?.subject_name||"Subject"))+'</option>').join("")+'</select></label><label>'+(english?"Homework title":"होमवर्क का शीर्षक")+'<input id="roleHomeworkTitle" required maxlength="160"></label><label>'+(english?"Instructions":"निर्देश")+'<textarea id="roleHomeworkInstructions" rows="3" maxlength="2000"></textarea></label><label>'+(english?"Due date":"अंतिम तिथि")+'<input id="roleHomeworkDue" type="date"></label><button class="primary" type="submit">'+(english?"Assign homework":"होमवर्क सेव करें")+'</button><p id="roleHomeworkStatus" role="status"></p></form></section>';
    
@@ -1010,4 +1010,85 @@ async function renderRoleDashboard(session,profile){
  });
  if($("roleOpenStore"))$("roleOpenStore").addEventListener("click",async()=>{await openStorePage();$("moduleDetail").classList.remove("hidden")});
  const refresh=document.createElement("button");refresh.type="button";refresh.className="outline";refresh.textContent=english?"Refresh dashboard":"डैशबोर्ड रीफ्रेश करें";refresh.addEventListener("click",()=>renderRoleDashboard(session,profile));host.prepend(refresh);
+}
+
+let managementAccessProfiles=[];
+let managementAccessStudents=[];
+function normalizeAccessPhone(value){const digits=String(value||"").replace(/\\D/g,"");return digits.length>=10?digits.slice(-10):digits}
+function accessPermissionLabel(code,english=false){const labels={student_attendance:english?"Student attendance":"विद्यार्थी उपस्थिति",homework_submissions:english?"Homework submissions":"होमवर्क / जमा की गई कॉपी",books_copies:english?"Books / notebooks record":"किताब / कॉपी का रिकॉर्ड",results:english?"Exams / results":"परीक्षा / परिणाम"};return labels[code]||code}
+async function loadManagementAccessAdmin(){
+ const list=$("managementAccessGrantList"),studentSelect=$("accessStudentSelect");
+ if(!client||!list)return;
+ list.textContent="एक्सेस रिकॉर्ड लोड हो रहे हैं…";
+ const [profilesRes,studentsRes,grantsRes]=await Promise.all([
+  client.from("profiles").select("id,full_name,phone,role,is_active").eq("is_active",true),
+  client.from("students").select("id,student_name,admission_no,is_active").eq("is_active",true).order("student_name"),
+  client.from("management_access_grants").select("id,recipient_user_id,student_id,student_name_snapshot,admission_no_snapshot,permission_code,purpose,access_location,starts_at,expires_at,is_active,revoked_at,created_at").order("created_at",{ascending:false}).limit(100)
+ ]);
+ if(profilesRes.error||studentsRes.error||grantsRes.error){list.textContent="अनुमति रिकॉर्ड लोड नहीं हुए: "+(grantsRes.error?.message||profilesRes.error?.message||studentsRes.error?.message);return}
+ managementAccessProfiles=profilesRes.data||[];managementAccessStudents=studentsRes.data||[];
+ if(studentSelect)studentSelect.innerHTML='<option value="">विद्यार्थी चुनें</option>'+managementAccessStudents.map(s=>'<option value="'+escapeAttr(s.id)+'">'+escapeHtml(s.student_name)+' — '+escapeHtml(s.admission_no||"Admission No. नहीं")+'</option>').join("");
+ const profileMap=new Map(managementAccessProfiles.map(p=>[p.id,p]));
+ const studentMap=new Map(managementAccessStudents.map(s=>[s.id,s]));
+ const grants=grantsRes.data||[];
+ list.innerHTML=grants.map(g=>{
+  const p=profileMap.get(g.recipient_user_id),s=studentMap.get(g.student_id);
+  const active=g.is_active&&!g.revoked_at&&new Date(g.starts_at)<=new Date()&&new Date(g.expires_at)>new Date();
+  return '<div class="admin-record"><b>'+escapeHtml(p?.full_name||"शिक्षक अकाउंट")+' · '+escapeHtml(normalizeAccessPhone(p?.phone)||"फोन उपलब्ध नहीं")+'</b><small>विद्यार्थी: '+escapeHtml(g.student_name_snapshot||s?.student_name||"")+' ('+escapeHtml(g.admission_no_snapshot||s?.admission_no||"")+')<br>विभाग: '+escapeHtml(accessPermissionLabel(g.permission_code))+'<br>कारण: '+escapeHtml(g.purpose)+'<br>कहाँ: '+escapeHtml(g.access_location)+'<br>समय: '+escapeHtml(new Date(g.starts_at).toLocaleString("en-IN"))+' से '+escapeHtml(new Date(g.expires_at).toLocaleString("en-IN"))+'<br>स्थिति: '+(active?"सक्रिय":"बंद / समय समाप्त")+'</small>'+(g.is_active&&!g.revoked_at?'<div class="record-actions"><button type="button" class="outline" data-revoke-access="'+escapeAttr(g.id)+'">एक्सेस बंद करें</button></div>':'')+'</div>';
+ }).join("")||"अभी कोई एक्सेस अनुमति जारी नहीं की गई है।";
+}
+function findAccessTeacherByPhone(phone){const normalized=normalizeAccessPhone(phone);if(normalized.length!==10)return null;return managementAccessProfiles.find(p=>p.role==="teacher"&&p.is_active&&normalizeAccessPhone(p.phone)===normalized)||null}
+$("accessRecipientPhone")?.addEventListener("input",()=>{
+ const status=$("accessRecipientLookupStatus"),phone=$("accessRecipientPhone").value;
+ const teacher=findAccessTeacherByPhone(phone);
+ status.textContent=teacher?("शिक्षक मिला: "+teacher.full_name+" — एक्सेस देने के लिए यही अकाउंट चुना जाएगा।"):(normalizeAccessPhone(phone).length===10?"इस मोबाइल नंबर से सक्रिय Teacher अकाउंट नहीं मिला। पहले User Approval में शिक्षक अकाउंट बनाएं।":"मोबाइल नंबर डालकर शिक्षक अकाउंट खोजें।");
+});
+$("managementAccessForm")?.addEventListener("submit",async e=>{
+ e.preventDefault();const status=$("managementAccessStatus");status.textContent="अनुमति सेव हो रही है…";
+ const {data:{session}}=await client.auth.getSession();if(!session){status.textContent="पहले Management लॉगिन करें।";return}
+ const teacher=findAccessTeacherByPhone($("accessRecipientPhone").value);
+ if(!teacher){status.textContent="इस नंबर से सक्रिय Teacher अकाउंट नहीं मिला।";return}
+ const student=managementAccessStudents.find(s=>s.id===$("accessStudentSelect").value);
+ if(!student){status.textContent="विद्यार्थी चुनें।";return}
+ const startValue=$("accessStartsAt").value,endValue=$("accessExpiresAt").value;
+ const start=new Date(startValue),end=new Date(endValue);
+ if(!startValue||!endValue||!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime())||end<=start){status.textContent="एक्सेस का सही प्रारंभ और समाप्ति समय चुनें।";return}
+ const payload={recipient_user_id:teacher.id,student_id:student.id,student_name_snapshot:student.student_name,admission_no_snapshot:student.admission_no||null,permission_code:$("accessPermissionCode").value,purpose:$("accessPurpose").value.trim(),access_location:$("accessLocation").value.trim(),starts_at:start.toISOString(),expires_at:end.toISOString(),is_active:true,created_by:session.user.id};
+ const {error}=await client.from("management_access_grants").insert(payload);
+ if(error){status.textContent="अनुमति सेव नहीं हुई: "+error.message;return}
+ status.textContent="अनुमति सफलतापूर्वक जारी हो गई। शिक्षक को केवल चुने गए विद्यार्थी और विभाग का एक्सेस मिलेगा।";
+ e.target.reset();const now=new Date(),later=new Date(now.getTime()+24*60*60*1000);$("accessStartsAt").value=toLocalDateTimeInput(now);$("accessExpiresAt").value=toLocalDateTimeInput(later);loadManagementAccessAdmin();
+});
+function toLocalDateTimeInput(date){const pad=n=>String(n).padStart(2,"0");return date.getFullYear()+"-"+pad(date.getMonth()+1)+"-"+pad(date.getDate())+"T"+pad(date.getHours())+":"+pad(date.getMinutes())}
+$("managementAccessGrantList")?.addEventListener("click",async e=>{
+ const id=e.target?.dataset?.revokeAccess;if(!id)return;
+ if(!confirm("क्या इस शिक्षक का एक्सेस तुरंत बंद करना है?"))return;
+ const {error}=await client.from("management_access_grants").update({is_active:false,revoked_at:new Date().toISOString()}).eq("id",id);
+ $("managementAccessStatus").textContent=error?"एक्सेस बंद नहीं हुआ: "+error.message:"एक्सेस बंद कर दिया गया।";
+ loadManagementAccessAdmin();
+});
+async function buildTeacherGrantedAccessSection(session,english){
+ const now=new Date().toISOString();
+ const {data,error}=await client.from("management_access_grants").select("id,student_id,student_name_snapshot,admission_no_snapshot,permission_code,purpose,access_location,starts_at,expires_at").eq("recipient_user_id",session.user.id).eq("is_active",true).is("revoked_at",null).lte("starts_at",now).gt("expires_at",now).order("expires_at",{ascending:true});
+ if(error)return '<section class="admin-section"><h3>मैनेजमेंट की विशेष अनुमति</h3><p>अनुमति सूची लोड नहीं हुई।</p></section>';
+ const grants=data||[];
+ if(!grants.length)return '<section class="admin-section"><h3>मैनेजमेंट की विशेष अनुमति</h3><p>अभी किसी विद्यार्थी का अतिरिक्त एक्सेस जारी नहीं है।</p></section>';
+ const studentLabel=new Map(grants.map(g=>[g.student_id,g.student_name_snapshot||"विद्यार्थी"]));
+ let out='<section class="admin-section"><h3>मैनेजमेंट द्वारा दी गई विशेष अनुमति</h3><p>आप केवल नीचे दिखाए गए विद्यार्थी और विभाग का रिकॉर्ड देख सकते हैं। अनुमति समय समाप्त होने या मैनेजमेंट द्वारा बंद करने पर पहुँच रुक जाएगी।</p>';
+ out+=grants.map(g=>'<div class="admin-record"><b>'+escapeHtml(g.student_name_snapshot||"विद्यार्थी")+' · '+escapeHtml(g.admission_no_snapshot||"")+'</b><small>'+escapeHtml(accessPermissionLabel(g.permission_code,english))+'<br>'+escapeHtml(g.purpose)+'<br>'+escapeHtml(g.access_location)+'<br>'+ (english?"Until: ":"समाप्ति: ")+escapeHtml(new Date(g.expires_at).toLocaleString("en-IN"))+'</small></div>').join("");
+ const ids=[...new Set(grants.map(g=>g.student_id))];
+ const codes=new Set(grants.map(g=>g.permission_code));
+ if(codes.has("student_attendance")){
+  const r=await client.from("student_attendance").select("student_id,attendance_date,status,remarks").in("student_id",ids).order("attendance_date",{ascending:false}).limit(100);
+  if(!r.error)out+='<h4>विद्यार्थी उपस्थिति</h4>'+(r.data||[]).map(x=>'<div class="admin-record"><b>'+escapeHtml(studentLabel.get(x.student_id)||"विद्यार्थी")+' · '+escapeHtml(x.attendance_date||"")+'</b><small>'+escapeHtml(x.status||"")+' '+escapeHtml(x.remarks||"")+'</small></div>').join("")||'<p>इस अनुमति के लिए उपस्थिति रिकॉर्ड नहीं मिला।</p>';
+ }
+ if(codes.has("homework_submissions")||codes.has("books_copies")){
+  const r=await client.from("homework_submissions").select("student_id,remarks,marks,submitted_at,attachment_path").in("student_id",ids).order("submitted_at",{ascending:false}).limit(100);
+  if(!r.error)out+='<h4>होमवर्क / कॉपी</h4>'+(r.data||[]).map(x=>'<div class="admin-record"><b>'+escapeHtml(studentLabel.get(x.student_id)||"विद्यार्थी")+' · '+escapeHtml(x.submitted_at?new Date(x.submitted_at).toLocaleString("en-IN"):"")+'</b><small>'+escapeHtml(x.remarks||"जमा किया गया कार्य")+(x.marks!==null?" · अंक: "+escapeHtml(String(x.marks)):"")+(x.attachment_path?" · फाइल संलग्न":"")+'</small></div>').join("")||'<p>अभी कॉपी/होमवर्क जमा नहीं है।</p>';
+ }
+ if(codes.has("results")){
+  const r=await client.from("results").select("student_id,exam_name,subject,marks_obtained,maximum_marks,remarks,published_at").in("student_id",ids).order("created_at",{ascending:false}).limit(100);
+  if(!r.error)out+='<h4>परीक्षा / परिणाम</h4>'+(r.data||[]).map(x=>'<div class="admin-record"><b>'+escapeHtml(studentLabel.get(x.student_id)||"विद्यार्थी")+' · '+escapeHtml(x.exam_name||"")+'</b><small>'+escapeHtml(x.subject||"")+' · '+escapeHtml(String(x.marks_obtained))+'/'+escapeHtml(String(x.maximum_marks))+' '+escapeHtml(x.remarks||"")+'</small></div>').join("")||'<p>परिणाम रिकॉर्ड नहीं मिला।</p>';
+ }
+ out+='</section>';return out;
 }
