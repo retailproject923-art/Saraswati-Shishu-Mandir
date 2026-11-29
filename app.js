@@ -499,20 +499,45 @@ $("closeDetail").addEventListener("click",closeModule);
 $("moduleDetail").addEventListener("click",e=>{if(e.target===$("moduleDetail"))closeModule()});
 showPortal("home");
 
-/* School bank account and QR management */
+/* School bank account and QR management — direct camera/gallery upload */
 let editingPaymentId=null;
-function resetPaymentForm(){editingPaymentId=null;["payHolder","payBank","payNumber","payIfsc","payUpi","payQr","payInstructions"].forEach(id=>$(id).value="");$("payActive").checked=true}
-async function loadPaymentAccountsAdmin(){
+let editingPaymentQrUrl=null;
+function resetPaymentForm(){
+ editingPaymentId=null;editingPaymentQrUrl=null;
+ ["payHolder","payBank","payNumber","payIfsc","payUpi","payInstructions"].forEach(id=>$(id).value="");
+ const input=$("payQrFile");if(input)input.value="";
+ const preview=$("payQrPreview");if(preview)preview.innerHTML="";
+ $("payActive").checked=true;
+}
+$("payQrFile")?.addEventListener("change",e=>{
+ const file=e.target.files?.[0],host=$("payQrPreview");if(!host)return;host.innerHTML="";
+ if(!file)return;
+ if(!/^image\/(jpeg|png|webp)$/i.test(file.type)||file.size>5*1024*1024){e.target.value="";$("paymentAdminStatus").textContent="केवल JPG, PNG या WEBP फोटो (5 MB तक) चुनें।";return}
+ const img=document.createElement("img");img.alt="चुने गए QR की फोटो";img.style.cssText="max-width:180px;max-height:180px;object-fit:contain;border-radius:10px";img.src=URL.createObjectURL(file);host.append(img);
+});
+function loadPaymentAccountsAdmin(){
  if(!client)return;
- const {data,error}=await client.from("school_payment_accounts").select("*").order("updated_at",{ascending:false});
- $("paymentAccountList").innerHTML=error?"अकाउंट सूची लोड नहीं हुई: "+escapeHtml(error.message):(data||[]).map(a=>`<div class="ad-row"><b>${escapeHtml(a.account_holder)}</b> — ${escapeHtml(a.bank_name)} — ${a.is_active?"Active":"Inactive"} <button class="outline" data-pay-edit="${a.id}">बदलें</button> <button class="outline" data-pay-toggle="${a.id}" data-active="${a.is_active}">${a.is_active?"बंद करें":"चालू करें"}</button></div>`).join("");
+ const {data,error}=client.from("school_payment_accounts").select("*").order("updated_at",{ascending:false});
+ $("paymentAccountList").innerHTML=error?"अकाउंट सूची लोड नहीं हुई: "+escapeHtml(error.message):(data||[]).map(a=>`<div class="ad-row"><b>${escapeHtml(a.account_holder)}</b> — ${escapeHtml(a.bank_name)} — ${a.is_active?"Active":"Inactive"} ${a.qr_image_url?" · QR फोटो अपलोड है":" · QR फोटो नहीं"} <button class="outline" data-pay-edit="${a.id}">बदलें</button> <button class="outline" data-pay-toggle="${a.id}" data-active="${a.is_active}">${a.is_active?"बंद करें":"चालू करें"}</button></div>`).join("");
 }
 $("paymentAccountForm").addEventListener("submit",async e=>{
  e.preventDefault();
- const payload={account_holder:$("payHolder").value.trim(),bank_name:$("payBank").value.trim(),account_number:$("payNumber").value.trim(),ifsc_code:$("payIfsc").value.trim()||null,upi_id:$("payUpi").value.trim()||null,qr_image_url:$("payQr").value.trim()||null,payment_instructions:$("payInstructions").value.trim()||null,is_active:$("payActive").checked,created_by:(await client.auth.getUser()).data.user?.id};
+ const status=$("paymentAdminStatus"),file=$("payQrFile")?.files?.[0];
+ const {data:{session}}=await client.auth.getSession();
+ if(!session){status.textContent="पहले Management लॉगिन करें।";return}
+ let qrUrl=editingPaymentQrUrl;
+ if(file){
+  if(!/^image\/(jpeg|png|webp)$/i.test(file.type)||file.size>5*1024*1024){status.textContent="केवल JPG, PNG या WEBP फोटो (5 MB तक) चुनें।";return}
+  const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+  const path="payment-qr/"+session.user.id+"/"+Date.now()+"-"+crypto.randomUUID()+"."+ext;
+  const {error:uploadError}=await client.storage.from("school-store-products").upload(path,file,{contentType:file.type,upsert:false});
+  if(uploadError){status.textContent="QR फोटो अपलोड नहीं हुई: "+uploadError.message;return}
+  qrUrl=client.storage.from("school-store-products").getPublicUrl(path).data.publicUrl;
+ }
+ const payload={account_holder:$("payHolder").value.trim(),bank_name:$("payBank").value.trim(),account_number:$("payNumber").value.trim(),ifsc_code:$("payIfsc").value.trim()||null,upi_id:$("payUpi").value.trim()||null,qr_image_url:qrUrl||null,payment_instructions:$("payInstructions").value.trim()||null,is_active:$("payActive").checked,created_by:session.user.id};
  const q=editingPaymentId?client.from("school_payment_accounts").update(payload).eq("id",editingPaymentId):client.from("school_payment_accounts").insert(payload);
  const {error}=await q;
- $("paymentAdminStatus").textContent=error?"सेव नहीं हुआ: "+error.message:"बैंक अकाउंट विवरण सेव हो गया।";
+ status.textContent=error?"सेव नहीं हुआ: "+error.message:"बैंक अकाउंट और QR विवरण सेव हो गए।";
  if(!error){resetPaymentForm();await loadPaymentAccountsAdmin()}
 });
 $("payReset").addEventListener("click",resetPaymentForm);
@@ -521,7 +546,9 @@ $("paymentAccountList").addEventListener("click",async e=>{
  if(e.target.dataset.payEdit){
   const {data,error}=await client.from("school_payment_accounts").select("*").eq("id",id).single();
   if(error||!data){$("paymentAdminStatus").textContent="रिकॉर्ड नहीं खुला।";return}
-  editingPaymentId=id;$("payHolder").value=data.account_holder;$("payBank").value=data.bank_name;$("payNumber").value=data.account_number;$("payIfsc").value=data.ifsc_code||"";$("payUpi").value=data.upi_id||"";$("payQr").value=data.qr_image_url||"";$("payInstructions").value=data.payment_instructions||"";$("payActive").checked=data.is_active;
+  resetPaymentForm();editingPaymentId=id;editingPaymentQrUrl=data.qr_image_url||null;
+  $("payHolder").value=data.account_holder;$("payBank").value=data.bank_name;$("payNumber").value=data.account_number;$("payIfsc").value=data.ifsc_code||"";$("payUpi").value=data.upi_id||"";$("payInstructions").value=data.payment_instructions||"";$("payActive").checked=data.is_active;
+  if(editingPaymentQrUrl){const img=document.createElement("img");img.alt="मौजूदा QR फोटो";img.style.cssText="max-width:180px;max-height:180px;object-fit:contain;border-radius:10px";img.src=editingPaymentQrUrl;$("payQrPreview").append(img);const note=document.createElement("p");note.textContent="मौजूदा QR रखा रहेगा। नया QR चुनें तो फोटो बदल जाएगी।";$("payQrPreview").append(note)}
   $("paymentAccountForm").scrollIntoView({behavior:"smooth"});
  }else{
   const active=e.target.dataset.active==="true";
@@ -964,7 +991,7 @@ async function renderRoleDashboard(session,profile){
   content+='<section class="admin-section"><h3>'+(english?"Submit a complaint / request":"शिकायत / अनुरोध दर्ज करें")+'</h3><form id="teacherGrievanceForm" class="login"><label>'+(english?"Category":"विभाग")+'<select id="teacherGrievanceCategory" required><option value="salary">वेतन</option><option value="attendance">उपस्थिति</option><option value="student">विद्यार्थी</option><option value="infrastructure">विद्यालय सुविधा</option><option value="other">अन्य</option></select></label><label>'+(english?"Subject":"विषय")+'<input id="teacherGrievanceSubject" maxlength="180" required></label><label>'+(english?"Details":"विवरण")+'<textarea id="teacherGrievanceDescription" rows="4" maxlength="3000" required></textarea></label><button class="primary" type="submit">'+(english?"Send to management":"मैनेजमेंट को भेजें")+'</button><p id="teacherGrievanceStatus" role="status"></p></form></section>';
   content+='<section class="admin-section teacher-attendance-card"><h3>'+(english?"GPS + selfie attendance":"फोटो और GPS से ऑनलाइन उपस्थिति")+'</h3><p>'+(english?"Attendance is accepted only while you are within the school's configured radius.":"विद्यालय की तय सीमा के अंदर होने पर ही उपस्थिति दर्ज होगी।")+'</p><form id="teacherAttendanceForm" class="login teacher-attendance-form"><label>'+(english?"Take a live selfie":"अपनी लाइव फोटो खींचें")+'<input id="teacherAttendanceSelfie" type="file" accept="image/jpeg,image/png,image/webp" capture="user" required></label><small>'+(english?"Camera photo required. Location permission and internet are required.":"कैमरे से फोटो जरूरी है। लोकेशन की अनुमति और इंटरनेट चालू होना चाहिए।")+'</small><button class="primary" type="submit">'+(english?"Mark attendance":"मेरी उपस्थिति लगाएँ")+'</button><p id="teacherAttendanceStatus" role="status" aria-live="polite"></p></form></section>';
   if(assignments.length){
-   content+='<section class="admin-section"><h3>'+(english?"Assign homework":"होमवर्क दें")+'</h3><form id="roleHomeworkForm" class="login"><label>'+(english?"Class and subject":"कक्षा और विषय")+'<select id="roleHomeworkAssignment" required><option value="">'+(english?"Choose assignment":"चुनें")+'</option>'+assignments.map((a,i)=>'<option value="'+i+'">'+escapeHtml((a.classes?.class_name||"Class")+(a.classes?.section?" - "+a.classes.section:"")+" · "+(a.subjects?.subject_name||"Subject"))+'</option>').join("")+'</select></label><label>'+(english?"Homework title":"होमवर्क का शीर्षक")+'<input id="roleHomeworkTitle" required maxlength="160"></label><label>'+(english?"Instructions":"निर्देश")+'<textarea id="roleHomeworkInstructions" rows="3" maxlength="2000"></textarea></label><label>'+(english?"Due date":"अंतिम तिथि")+'<input id="roleHomeworkDue" type="date"></label><label>'+(english?"Attach homework (PDF/image/document, max 10 MB)":"होमवर्क फाइल जोड़ें (PDF/फोटो/डॉक्यूमेंट, अधिकतम 10 MB)")+'<input id="roleHomeworkFile" type="file" accept="application/pdf,image/jpeg,image/png,image/webp,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label><button class="primary" type="submit">'+(english?"Assign homework":"होमवर्क सेव करें")+'</button><p id="roleHomeworkStatus" role="status"></p></form></section>';
+   content+='<section class="admin-section"><h3>'+(english?"Assign homework":"होमवर्क दें")+'</h3><form id="roleHomeworkForm" class="login"><label>'+(english?"Class and subject":"कक्षा और विषय")+'<select id="roleHomeworkAssignment" required><option value="">'+(english?"Choose assignment":"चुनें")+'</option>'+assignments.map((a,i)=>'<option value="'+i+'">'+escapeHtml((a.classes?.class_name||"Class")+(a.classes?.section?" - "+a.classes.section:"")+" · "+(a.subjects?.subject_name||"Subject"))+'</option>').join("")+'</select></label><label>'+(english?"Homework title":"होमवर्क का शीर्षक")+'<input id="roleHomeworkTitle" required maxlength="160"></label><label>'+(english?"Instructions":"निर्देश")+'<textarea id="roleHomeworkInstructions" rows="3" maxlength="2000"></textarea></label><label>'+(english?"Due date":"अंतिम तिथि")+'<input id="roleHomeworkDue" type="date"></label><label>'+(english?"Attach homework (PDF/image/document, max 10 MB)":"होमवर्क फाइल जोड़ें (PDF/फोटो/डॉक्यूमेंट, अधिकतम 10 MB)")+'<input id="roleHomeworkFile" type="file" accept="application/pdf,image/jpeg,image/png,image/webp,application/vnd.openxmlformats-officedocument.wordprocessingml.document" capture="environment"></label><button class="primary" type="submit">'+(english?"Assign homework":"होमवर्क सेव करें")+'</button><p id="roleHomeworkStatus" role="status"></p></form></section>';
    
   }
  }else if(profile.role==="student"||profile.role==="parent"){
