@@ -2,6 +2,7 @@ const SUPABASE_URL="https://gnyhushvxqquvxepkinw.supabase.co";
 const SUPABASE_KEY="sb_publishable_lrP4onruHeKnZwgkeBjUPg_Yk3ik6-7";
 const client=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id);
+const portalMode=new URLSearchParams(location.search).get("portal");
 function fixRishikaName(value){return String(value??"").replace(/रीवीसा|रीविसा|रीवीशा|रीवीका|रीविका|रिवीसा|रीसिका|ऋषिका|रिशिका/g,"ऋषिका").replace(/Reevisa|Reevika|Reevica|Reevisha|Revisa|Rivisa|Rivika|Risika|Rishika/gi,"Rishika");}
 
 $("year").textContent=new Date().getFullYear();
@@ -46,9 +47,14 @@ async function loadStudentAccountOptions(){
 async function showAdmin(session){
  const {data:profile,error}=await client.from("profiles").select("full_name,role,is_active").eq("id",session.user.id).single();
  if(error||!profile||!profile.is_active){$("loginStatus").textContent=error?"प्रोफाइल जाँच नहीं हुई: "+error.message:"यह अकाउंट सक्रिय नहीं है।";await client.auth.signOut();if(!$("loginDialog").open)$("loginDialog").showModal();return}
- if(pendingLoginRole){const allowed=pendingLoginRole==="management"?["owner","principal","management"].includes(profile.role):profile.role===pendingLoginRole;if(!allowed){$("loginStatus").textContent="इस सेक्शन के लिए सही भूमिका वाला अकाउंट इस्तेमाल करें।";await client.auth.signOut();$("loginDialog").showModal();return}}
+ if(portalMode){
+  const expected=portalMode==="accountant"?"accountant":portalMode;
+  if(profile.role!==expected){await client.auth.signOut();location.replace("/"+(portalMode==="accountant"?"accountant":portalMode)+".html");return}
+  document.body.classList.add("role-portal-mode");document.body.dataset.portalMode=portalMode;
+ }
+ if(pendingLoginRole){const allowed=pendingLoginRole==="management"?["owner","principal","management","accountant"].includes(profile.role):profile.role===pendingLoginRole;if(!allowed){$("loginStatus").textContent="इस सेक्शन के लिए सही भूमिका वाला अकाउंट इस्तेमाल करें।";await client.auth.signOut();$("loginDialog").showModal();return}}
  const requestedModule=pendingModuleId;pendingLoginRole=null;pendingModuleId=null;
- if(!["owner","principal","management"].includes(profile.role)){
+ if(!["owner","principal","management","accountant"].includes(profile.role)){
   await renderRoleDashboard(session,profile);
   $("roleDashboard").scrollIntoView({behavior:"smooth",block:"start"});
   return;
@@ -122,7 +128,12 @@ async function loadSchoolUsers(){
  const host=$("schoolUserList");if(!host||!client)return;
  const {data,error}=await client.from("profiles").select("id,full_name,phone,login_id,role,is_active,created_at").order("created_at",{ascending:false}).limit(150);
  if(error){host.textContent="यूजर सूची नहीं खुली: "+error.message;return}
- host.innerHTML=(data||[]).map(u=>'<div class="admin-record"><b>'+escapeHtml(u.full_name||"नाम नहीं")+'</b> — '+escapeHtml(u.role)+'<small>User ID: '+escapeHtml(u.login_id||"—")+' | फोन: '+escapeHtml(u.phone||"—")+' | स्थिति: '+(u.is_active?"Active":"Pending/Blocked")+'</small>'+((["owner","principal"].includes(u.role))?"":'<div class="record-actions"><button class="outline" data-user-toggle="'+u.id+'" data-active="'+u.is_active+'">'+(u.is_active?"लॉगिन बंद करें":"अप्रूव / चालू करें")+'</button></div>')+'</div>').join("")||"अभी कोई यूजर रिकॉर्ड नहीं है।";
+ const portalUrls={teacher:"/teacher.html",parent:"/parent.html",accountant:"/accountant.html"};
+ host.innerHTML=(data||[]).map(u=>{
+  const url=portalUrls[u.role];
+  const link=url?'<div class="record-actions"><a class="outline" href="'+url+'" target="_blank" rel="noopener">इस रोल का अलग ऐप / URL खोलें</a></div>':"";
+  return '<div class="admin-record"><b>'+escapeHtml(u.full_name||"नाम नहीं")+'</b> — '+escapeHtml(u.role)+'<small>User ID: '+escapeHtml(u.login_id||"—")+' | फोन: '+escapeHtml(u.phone||"—")+' | स्थिति: '+(u.is_active?"Active":"Pending/Blocked")+'</small>'+link+((["owner","principal"].includes(u.role))?"":'<div class="record-actions"><button class="outline" data-user-toggle="'+u.id+'" data-active="'+u.is_active+'">'+(u.is_active?"लॉगिन बंद करें":"अप्रूव / चालू करें")+'</button></div>')+'</div>';
+ }).join("")||"अभी कोई यूजर रिकॉर्ड नहीं है।";
 }
 $("schoolUserList")?.addEventListener("click",async e=>{
  const id=e.target.dataset.userToggle;if(!id)return;
@@ -921,7 +932,7 @@ async function renderRoleDashboard(session,profile){
    content+=roleList("मासिक वेतन विवरण",payrollRows,r=>roleRecord(new Date(r.salary_month+"T00:00:00").toLocaleDateString("en-IN",{month:"long",year:"numeric"}),"स्वीकृत दिन "+r.approved_days+"/"+r.working_days+" · अर्जित ₹"+r.earned_amount.toLocaleString("en-IN",{maximumFractionDigits:2})+" · कटौती ₹"+Number(r.deductions||0).toLocaleString("en-IN")+" · मिला ₹"+Number(r.paid_amount||0).toLocaleString("en-IN")+" · बाकी ₹"+r.balance.toLocaleString("en-IN",{maximumFractionDigits:2})),"अभी मैनेजमेंट ने वेतन रिकॉर्ड नहीं जोड़ा है।");
   content+=await buildTeacherGrantedAccessSection(session,english);content+='<section class="admin-section teacher-attendance-card"><h3>'+(english?"GPS + selfie attendance":"फोटो और GPS से ऑनलाइन उपस्थिति")+'</h3><p>'+(english?"Attendance is accepted only while you are within the school's configured radius.":"विद्यालय की तय सीमा के अंदर होने पर ही उपस्थिति दर्ज होगी।")+'</p><form id="teacherAttendanceForm" class="login teacher-attendance-form"><label>'+(english?"Take a live selfie":"अपनी लाइव फोटो खींचें")+'<input id="teacherAttendanceSelfie" type="file" accept="image/jpeg,image/png,image/webp" capture="user" required></label><small>'+(english?"Camera photo required. Location permission and internet are required.":"कैमरे से फोटो जरूरी है। लोकेशन की अनुमति और इंटरनेट चालू होना चाहिए।")+'</small><button class="primary" type="submit">'+(english?"Mark attendance":"मेरी उपस्थिति लगाएँ")+'</button><p id="teacherAttendanceStatus" role="status" aria-live="polite"></p></form></section>';
   if(assignments.length){
-   content+='<section class="admin-section"><h3>'+(english?"Assign homework":"होमवर्क दें")+'</h3><form id="roleHomeworkForm" class="login"><label>'+(english?"Class and subject":"कक्षा और विषय")+'<select id="roleHomeworkAssignment" required><option value="">'+(english?"Choose assignment":"चुनें")+'</option>'+assignments.map((a,i)=>'<option value="'+i+'">'+escapeHtml((a.classes?.class_name||"Class")+(a.classes?.section?" - "+a.classes.section:"")+" · "+(a.subjects?.subject_name||"Subject"))+'</option>').join("")+'</select></label><label>'+(english?"Homework title":"होमवर्क का शीर्षक")+'<input id="roleHomeworkTitle" required maxlength="160"></label><label>'+(english?"Instructions":"निर्देश")+'<textarea id="roleHomeworkInstructions" rows="3" maxlength="2000"></textarea></label><label>'+(english?"Due date":"अंतिम तिथि")+'<input id="roleHomeworkDue" type="date"></label><button class="primary" type="submit">'+(english?"Assign homework":"होमवर्क सेव करें")+'</button><p id="roleHomeworkStatus" role="status"></p></form></section>';
+   content+='<section class="admin-section"><h3>'+(english?"Assign homework":"होमवर्क दें")+'</h3><form id="roleHomeworkForm" class="login"><label>'+(english?"Class and subject":"कक्षा और विषय")+'<select id="roleHomeworkAssignment" required><option value="">'+(english?"Choose assignment":"चुनें")+'</option>'+assignments.map((a,i)=>'<option value="'+i+'">'+escapeHtml((a.classes?.class_name||"Class")+(a.classes?.section?" - "+a.classes.section:"")+" · "+(a.subjects?.subject_name||"Subject"))+'</option>').join("")+'</select></label><label>'+(english?"Homework title":"होमवर्क का शीर्षक")+'<input id="roleHomeworkTitle" required maxlength="160"></label><label>'+(english?"Instructions":"निर्देश")+'<textarea id="roleHomeworkInstructions" rows="3" maxlength="2000"></textarea></label><label>'+(english?"Due date":"अंतिम तिथि")+'<input id="roleHomeworkDue" type="date"></label><label>'+(english?"Attach homework (PDF/image/document, max 10 MB)":"होमवर्क फाइल जोड़ें (PDF/फोटो/डॉक्यूमेंट, अधिकतम 10 MB)")+'<input id="roleHomeworkFile" type="file" accept="application/pdf,image/jpeg,image/png,image/webp,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label><button class="primary" type="submit">'+(english?"Assign homework":"होमवर्क सेव करें")+'</button><p id="roleHomeworkStatus" role="status"></p></form></section>';
    
   }
  }else if(profile.role==="student"||profile.role==="parent"){
@@ -951,7 +962,7 @@ async function renderRoleDashboard(session,profile){
   content+=roleList(english?"Fee invoices":"फीस की रसीदें",feesRes.data||[],f=>roleRecord(f.invoice_no,(english?"Student: ":"विद्यार्थी: ")+studentName(f.student_id)+" · ₹"+f.amount+" · "+(f.status||"pending")+" · "+roleDate(f.fee_month)),english?"No fee invoices.":"फीस का रिकॉर्ड नहीं मिला।");
   content+=roleList(english?"Published results":"प्रकाशित परिणाम",resultsRes.data||[],r=>roleRecord((r.exam_name||"")+" · "+(r.subject||""),(english?"Student: ":"विद्यार्थी: ")+studentName(r.student_id)+" · "+r.marks_obtained+"/"+r.maximum_marks+(r.remarks?" · "+r.remarks:"")),english?"No published results yet.":"अभी कोई प्रकाशित परिणाम नहीं है।");
   content+=roleList(english?"Recent attendance":"हाल की उपस्थिति",attendanceRes.data||[],a=>roleRecord(roleDate(a.attendance_date),(studentName(a.student_id)+" · "+(a.status||"—")+(a.remarks?" · "+a.remarks:""))),english?"No attendance records.":"उपस्थिति रिकॉर्ड नहीं मिला।");
-  if(profile.role==="parent")content+='<section class="admin-section"><h3>'+(english?"School Store":"विद्यालय स्टोर")+'</h3><button id="roleOpenStore" class="primary" type="button">'+(english?"Open store / cart":"स्टोर / कार्ट खोलें")+'</button></section>';
+  if(profile.role==="parent")content+='<section class="admin-section"><h3>'+(english?"School Store":"विद्यालय स्टोर")+'</h3><button id="roleOpenStore" class="primary" type="button">'+(english?"Open store / cart":"स्टोर / कार्ट खोलें")+'</button> <button id="roleOpenDonation" class="outline" type="button">'+(english?"School Donation":"विद्यालय दान")+'</button><p>केवल आपके खाते से जुड़े बच्चे का रिकॉर्ड दिखेगा।</p></section>';
  }else{
   content+='<section class="admin-section"><h3>'+(english?"Your school account":"आपका स्कूल खाता")+'</h3><p>'+(english?"Your account is active. Your role-specific data and available modules will appear here as they are enabled by management.":"आपका खाता सक्रिय है। प्रबंधन द्वारा आपके रोल के लिए उपलब्ध मॉड्यूल यहाँ दिखाई देंगे।")+'</p></section>';
  }
@@ -961,9 +972,19 @@ async function renderRoleDashboard(session,profile){
    e.preventDefault();const status=$("roleHomeworkStatus");const selected=roleAssignments[Number($("roleHomeworkAssignment").value)];
    if(!selected){status.textContent=english?"Choose a class and subject.":"कक्षा और विषय चुनें।";return;}
    status.textContent=english?"Saving…":"सेव हो रहा है…";
-   const {error}=await client.from("homework").insert({class_id:selected.class_id,subject:selected.subjects?.subject_name,title:$("roleHomeworkTitle").value.trim(),instructions:$("roleHomeworkInstructions").value.trim()||null,due_date:$("roleHomeworkDue").value||null,assigned_by:session.user.id});
-   status.textContent=error?((english?"Could not save: ":"सेव नहीं हुआ: ")+error.message):(english?"Homework assigned.":"होमवर्क सफलतापूर्वक दिया गया।");
-   if(!error){e.target.reset();renderRoleDashboard(session,profile);}
+   const file=$("roleHomeworkFile")?.files?.[0];
+   if(file&&(!["application/pdf","image/jpeg","image/png","image/webp","application/vnd.openxmlformats-officedocument.wordprocessingml.document"].includes(file.type)||file.size>10*1024*1024)){status.textContent=english?"Use PDF, JPG, PNG, WEBP or DOCX up to 10 MB.":"PDF, JPG, PNG, WEBP या DOCX फाइल 10 MB तक चुनें।";return}
+   const homeworkId=crypto.randomUUID();let attachmentPath=null;
+   if(file){
+    const safeName=file.name.replace(/[^A-Za-z0-9._-]/g,"_").slice(-100)||"homework-file";
+    attachmentPath="homework/"+session.user.id+"/"+homeworkId+"/"+safeName;
+    const upload=await client.storage.from("school-private").upload(attachmentPath,file,{contentType:file.type,upsert:false});
+    if(upload.error){status.textContent=(english?"Upload failed: ":"फाइल अपलोड नहीं हुई: ")+upload.error.message;return}
+   }
+   const saved=await client.from("homework").insert({id:homeworkId,class_id:selected.class_id,subject:selected.subjects?.subject_name,title:$("roleHomeworkTitle").value.trim(),instructions:$("roleHomeworkInstructions").value.trim()||null,due_date:$("roleHomeworkDue").value||null,assigned_by:session.user.id,attachment_path:attachmentPath}).select("id").single();
+   if(saved.error&&attachmentPath)await client.storage.from("school-private").remove([attachmentPath]);
+   status.textContent=saved.error?((english?"Could not save: ":"सेव नहीं हुआ: ")+saved.error.message):(english?"Homework assigned"+(file?" with file.":"."):"होमवर्क सफलतापूर्वक दिया गया"+(file?" और फाइल जोड़ दी गई।":"।"));
+   if(!saved.error){e.target.reset();renderRoleDashboard(session,profile);}
   });
  }
  if($("teacherAttendanceForm"))$("teacherAttendanceForm").addEventListener("submit",async e=>{
@@ -1009,6 +1030,7 @@ async function renderRoleDashboard(session,profile){
   }finally{btn.disabled=false}
  });
  if($("roleOpenStore"))$("roleOpenStore").addEventListener("click",async()=>{await openStorePage();$("moduleDetail").classList.remove("hidden")});
+ if($("roleOpenDonation"))$("roleOpenDonation").addEventListener("click",()=>{const donation=$("donationPage");if(donation){donation.classList.remove("hidden");donation.scrollIntoView({behavior:"smooth",block:"start"})}});
  const refresh=document.createElement("button");refresh.type="button";refresh.className="outline";refresh.textContent=english?"Refresh dashboard":"डैशबोर्ड रीफ्रेश करें";refresh.addEventListener("click",()=>renderRoleDashboard(session,profile));host.prepend(refresh);
 }
 
