@@ -1026,7 +1026,7 @@ async function loadManagementAccessAdmin(){
   client.from("management_access_grants").select("id,recipient_user_id,student_id,student_name_snapshot,admission_no_snapshot,permission_code,purpose,access_location,starts_at,expires_at,is_active,revoked_at,created_at").order("created_at",{ascending:false}).limit(100)
  ]);
  if(profilesRes.error||studentsRes.error||grantsRes.error){list.textContent="अनुमति रिकॉर्ड लोड नहीं हुए: "+(grantsRes.error?.message||profilesRes.error?.message||studentsRes.error?.message);return}
- managementAccessProfiles=profilesRes.data||[];managementAccessStudents=studentsRes.data||[];
+ managementAccessProfiles=profilesRes.data||[];managementAccessStudents=studentsRes.data||[];const startInput=$("accessStartsAt"),endInput=$("accessExpiresAt");if(startInput&&!startInput.value)startInput.value=toLocalDateTimeInput(new Date());if(endInput&&!endInput.value)endInput.value=toLocalDateTimeInput(new Date(Date.now()+24*60*60*1000));
  if(studentSelect)studentSelect.innerHTML='<option value="">विद्यार्थी चुनें</option>'+managementAccessStudents.map(s=>'<option value="'+escapeAttr(s.id)+'">'+escapeHtml(s.student_name)+' — '+escapeHtml(s.admission_no||"Admission No. नहीं")+'</option>').join("");
  const profileMap=new Map(managementAccessProfiles.map(p=>[p.id,p]));
  const studentMap=new Map(managementAccessStudents.map(s=>[s.id,s]));
