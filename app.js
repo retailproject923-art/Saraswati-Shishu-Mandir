@@ -42,8 +42,24 @@ async function loadStudentAccountOptions(){
  if(error)return;
  select.innerHTML="<option value=\"\">Student Login जोड़ें (वैकल्पिक)</option>"+(data||[]).map(p=>'<option value="'+escapeAttr(p.id)+'">'+escapeHtml(p.full_name||p.login_id||"Student")+' — '+escapeHtml(p.login_id||p.phone||"")+'</option>').join("");
 }
-async function showAdmin(session){const {data:profile,error}=await client.from("profiles").select("full_name,role,is_active").eq("id",session.user.id).single();if(error||!profile||!profile.is_active){$("loginStatus").textContent="यह अकाउंट सक्रिय नहीं है।";await client.auth.signOut();return}if(!["owner","principal","management"].includes(profile.role)){await renderRoleDashboard(session,profile);return} $("adminPanel").classList.remove("hidden");ensureManagementQuickActions();$("adminPanel").scrollIntoView({behavior:"smooth"});loadAdminAds();loadPaymentAccountsAdmin();loadProductsAdmin();loadStoreOrdersAdmin();loadSchoolUsers();loadFeesAdmin()}
+async function showAdmin(session){const {data:profile,error}=await client.from("profiles").select("full_name,role,is_active").eq("id",session.user.id).single();if(error||!profile||!profile.is_active){$("loginStatus").textContent="यह अकाउंट सक्रिय नहीं है।";await client.auth.signOut();return}if(!["owner","principal","management"].includes(profile.role)){await renderRoleDashboard(session,profile);return} $("adminPanel").classList.remove("hidden");ensureManagementQuickActions();$("adminPanel").scrollIntoView({behavior:"smooth"});loadAdminAds();loadPaymentAccountsAdmin();loadProductsAdmin();loadStoreOrdersAdmin();loadSchoolUsers();loadFeesAdmin();loadTeacherAttendanceAdmin()}
 
+async function loadTeacherAttendanceAdmin(){
+ const host=$("teacherAttendanceAdminList");if(!host||!client)return;
+ host.textContent="शिक्षक उपस्थिति लोड हो रही है…";
+ const {data,error}=await client.from("teacher_attendance").select("id,teacher_id,attendance_date,check_in,check_out,latitude,longitude,selfie_path,verification_status,distance_meters,location_accuracy_meters,selfie_verified").order("attendance_date",{ascending:false}).order("check_in",{ascending:false}).limit(100);
+ if(error){host.textContent="उपस्थिति सूची नहीं खुली: "+error.message;return}
+ const ids=[...new Set((data||[]).map(x=>x.teacher_id))];
+ const users=ids.length?await client.from("profiles").select("id,full_name,login_id").in("id",ids):{data:[]};
+ const names=new Map((users.data||[]).map(x=>[x.id,x.full_name||x.login_id||"Teacher"]));
+ const cards=await Promise.all((data||[]).map(async row=>{
+  let photo="";
+  if(row.selfie_path){const signed=await client.storage.from("school-private").createSignedUrl(row.selfie_path,3600);if(!signed.error&&signed.data?.signedUrl)photo='<a href="'+escapeAttr(signed.data.signedUrl)+'" target="_blank" rel="noopener"><img class="attendance-selfie-preview" src="'+escapeAttr(signed.data.signedUrl)+'" alt="Teacher attendance selfie"></a>'}
+  const time=row.check_in?new Date(row.check_in).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}):"—";
+  return '<article class="admin-record attendance-admin-record"><div><b>'+escapeHtml(names.get(row.teacher_id)||"Teacher")+'</b><small>'+escapeHtml(roleDate(row.attendance_date))+' · '+escapeHtml(time)+' · '+escapeHtml(row.verification_status||"submitted")+'</small><small>स्कूल से दूरी: '+escapeHtml(row.distance_meters==null?"—":Math.round(Number(row.distance_meters))+" m")+' · GPS accuracy: '+escapeHtml(row.location_accuracy_meters==null?"—":Math.round(Number(row.location_accuracy_meters))+" m")+'</small></div>'+photo+'</article>';
+ }));
+ host.innerHTML=cards.join("")||"अभी शिक्षक उपस्थिति का रिकॉर्ड नहीं है।";
+}
 async function loadSchoolUsers(){
  const host=$("schoolUserList");if(!host||!client)return;
  const {data,error}=await client.from("profiles").select("id,full_name,phone,login_id,role,is_active,created_at").order("created_at",{ascending:false}).limit(150);
@@ -811,6 +827,7 @@ async function renderRoleDashboard(session,profile){
   },english?"No class/subject assignment yet. Ask management to assign your class and subject.":"अभी कक्षा/विषय नहीं मिला है। प्रबंधन से कक्षा और विषय असाइन करवाएँ।");
   content+=roleList(english?"Your assigned homework":"आपके दिए हुए होमवर्क",homeworkRes.data||[],h=>roleRecord(h.title,(h.subject||"")+" · "+(english?"Due: ":"अंतिम तिथि: ")+roleDate(h.due_date)),english?"No homework assigned yet.":"अभी कोई होमवर्क नहीं दिया गया है।");
   content+=roleList(english?"Your attendance":"आपकी उपस्थिति",attendanceRes.data||[],a=>roleRecord(roleDate(a.attendance_date),(a.check_in?new Date(a.check_in).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"—")+" · "+(a.check_out?new Date(a.check_out).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"—")+" · "+(a.verification_status||"")),english?"No attendance records.":"उपस्थिति रिकॉर्ड नहीं मिला।");
+  content+='<section class="admin-section teacher-attendance-card"><h3>'+(english?"GPS + selfie attendance":"फोटो और GPS से ऑनलाइन उपस्थिति")+'</h3><p>'+(english?"Attendance is accepted only while you are within the school's configured radius.":"विद्यालय की तय सीमा के अंदर होने पर ही उपस्थिति दर्ज होगी।")+'</p><form id="teacherAttendanceForm" class="login teacher-attendance-form"><label>'+(english?"Take a live selfie":"अपनी लाइव फोटो खींचें")+'<input id="teacherAttendanceSelfie" type="file" accept="image/jpeg,image/png,image/webp" capture="user" required></label><small>'+(english?"Camera photo required. Location permission and internet are required.":"कैमरे से फोटो जरूरी है। लोकेशन की अनुमति और इंटरनेट चालू होना चाहिए।")+'</small><button class="primary" type="submit">'+(english?"Mark attendance":"मेरी उपस्थिति लगाएँ")+'</button><p id="teacherAttendanceStatus" role="status" aria-live="polite"></p></form></section>';
   if(assignments.length){
    content+='<section class="admin-section"><h3>'+(english?"Assign homework":"होमवर्क दें")+'</h3><form id="roleHomeworkForm" class="login"><label>'+(english?"Class and subject":"कक्षा और विषय")+'<select id="roleHomeworkAssignment" required><option value="">'+(english?"Choose assignment":"चुनें")+'</option>'+assignments.map((a,i)=>'<option value="'+i+'">'+escapeHtml((a.classes?.class_name||"Class")+(a.classes?.section?" - "+a.classes.section:"")+" · "+(a.subjects?.subject_name||"Subject"))+'</option>').join("")+'</select></label><label>'+(english?"Homework title":"होमवर्क का शीर्षक")+'<input id="roleHomeworkTitle" required maxlength="160"></label><label>'+(english?"Instructions":"निर्देश")+'<textarea id="roleHomeworkInstructions" rows="3" maxlength="2000"></textarea></label><label>'+(english?"Due date":"अंतिम तिथि")+'<input id="roleHomeworkDue" type="date"></label><button class="primary" type="submit">'+(english?"Assign homework":"होमवर्क सेव करें")+'</button><p id="roleHomeworkStatus" role="status"></p></form></section>';
    
@@ -857,6 +874,45 @@ async function renderRoleDashboard(session,profile){
    if(!error){e.target.reset();renderRoleDashboard(session,profile);}
   });
  }
+ if($("teacherAttendanceForm"))$("teacherAttendanceForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const status=$("teacherAttendanceStatus"),file=$("teacherAttendanceSelfie")?.files?.[0];
+  const btn=e.target.querySelector('button[type="submit"]');
+  const say=message=>{status.textContent=message};
+  if(!navigator.onLine){say(english?"Internet connection is required to submit attendance.":"उपस्थिति भेजने के लिए इंटरनेट चालू करें।");return}
+  if(!file){say(english?"Take a selfie first.":"पहले अपनी फोटो खींचें।");return}
+  if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){say(english?"Use a JPG, PNG or WEBP photo up to 5 MB.":"JPG, PNG या WEBP फोटो चुनें, अधिकतम 5 MB।");return}
+  if(!navigator.geolocation){say(english?"This device does not provide GPS location.":"इस डिवाइस में GPS लोकेशन उपलब्ध नहीं है।");return}
+  btn.disabled=true;say(english?"Checking your location…":"आपकी लोकेशन जाँची जा रही है…");
+  let uploadedPath=null;
+  try{
+   const {data:settings,error:settingsError}=await client.from("school_settings").select("school_latitude,school_longitude,attendance_radius_meters").eq("id",1).single();
+   if(settingsError||settings?.school_latitude==null||settings?.school_longitude==null)throw new Error(english?"School location is not configured. Contact management.":"स्कूल की लोकेशन सेट नहीं है। मैनेजमेंट से संपर्क करें।");
+   const position=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,error=>reject(new Error(error.code===1?(english?"Allow location permission in phone settings.":"फोन में Location की अनुमति दें।"):error.code===2?(english?"GPS location is unavailable.":"GPS लोकेशन नहीं मिल रही है।"):(english?"Location timed out. Try again outdoors.":"लोकेशन मिलने में समय लगा। खुले स्थान पर फिर कोशिश करें।"))),{enableHighAccuracy:true,timeout:20000,maximumAge:0}));
+   const {latitude,longitude,accuracy}=position.coords;
+   if(!Number.isFinite(accuracy)||accuracy>60)throw new Error(english?"GPS accuracy is too low. Turn on precise location and try again.":"GPS सटीक नहीं है। Precise Location चालू करके फिर कोशिश करें।");
+   const rad=v=>v*Math.PI/180,earth=6371000;
+   const dLat=rad(latitude-Number(settings.school_latitude)),dLon=rad(longitude-Number(settings.school_longitude));
+   const q=Math.sin(dLat/2)**2+Math.cos(rad(Number(settings.school_latitude)))*Math.cos(rad(latitude))*Math.sin(dLon/2)**2;
+   const distance=2*earth*Math.atan2(Math.sqrt(q),Math.sqrt(1-q));
+   const radius=Math.max(10,Number(settings.attendance_radius_meters)||50);
+   if(distance>radius)throw new Error((english?"You are outside the school attendance area. Distance: ":"आप विद्यालय की अटेंडेंस सीमा से बाहर हैं। दूरी: ")+Math.round(distance)+" m; "+(english?"allowed":"अनुमति")+" "+radius+" m.");
+   say(english?"Location verified. Uploading selfie…":"लोकेशन सही मिली। फोटो अपलोड हो रही है…");
+   const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+   const now=new Date(),date=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");
+   uploadedPath="teacher-attendance/"+session.user.id+"/"+date+"-"+Date.now()+"."+ext;
+   const upload=await client.storage.from("school-private").upload(uploadedPath,file,{contentType:file.type,upsert:false});
+   if(upload.error)throw upload.error;
+   const saved=await client.from("teacher_attendance").insert({teacher_id:session.user.id,attendance_date:date,check_in:now.toISOString(),latitude,longitude,selfie_path:uploadedPath,verification_status:"submitted",distance_meters:Math.round(distance*100)/100,location_accuracy_meters:Math.round(accuracy*100)/100});
+   if(saved.error)throw saved.error;
+   say(english?"Attendance submitted with selfie and GPS. Waiting for management review.":"फोटो और GPS के साथ उपस्थिति जमा हो गई। मैनेजमेंट की जाँच के लिए भेज दी गई है।");
+   $("teacherAttendanceForm").reset();
+   renderRoleDashboard(session,profile);
+  }catch(error){
+   if(uploadedPath)await client.storage.from("school-private").remove([uploadedPath]).catch(()=>{});
+   say((english?"Could not mark attendance: ":"उपस्थिति नहीं लगी: ")+(error.message||"Please try again."));
+  }finally{btn.disabled=false}
+ });
  if($("roleOpenStore"))$("roleOpenStore").addEventListener("click",async()=>{await openStorePage();$("moduleDetail").classList.remove("hidden")});
  const refresh=document.createElement("button");refresh.type="button";refresh.className="outline";refresh.textContent=english?"Refresh dashboard":"डैशबोर्ड रीफ्रेश करें";refresh.addEventListener("click",()=>renderRoleDashboard(session,profile));host.prepend(refresh);
 }
