@@ -15,7 +15,7 @@ async function openAdmin(){if(!client){alert("लॉगिन सेवा अ�
 function ensureManagementQuickActions(){
  const panel=$("adminPanel");if(!panel||$("managementQuickActions"))return;
  const bar=document.createElement("div");bar.id="managementQuickActions";bar.className="admin-quick-actions";
- const actions=[["schoolUserForm","＋ Add User / Login"],["parent","＋ Add Parent"],["studentManagementForm","＋ Add Student"],["productForm","＋ Add Store Item"],["store","Open Store / Cart"]];
+ const en=document.documentElement.lang==="en";bar.style.cssText="display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 18px";const actions=[["schoolUserForm",en?"＋ Add User / Login":"＋ यूजर जोड़ें / लॉगिन"],["parent",en?"＋ Add Parent":"＋ अभिभावक जोड़ें"],["studentManagementForm",en?"＋ Add Student":"＋ विद्यार्थी जोड़ें"],["productForm",en?"＋ Add Store Item":"＋ स्टोर सामान जोड़ें"],["store",en?"Open Store / Cart":"स्टोर / कार्ट खोलें"]];
  actions.forEach(([target,label])=>{const b=document.createElement("button");b.type="button";b.className="primary";b.textContent=label;b.dataset.quickAdmin=target;bar.appendChild(b)});
  const head=panel.querySelector(".section-head");if(head)head.after(bar);else panel.prepend(bar);
  bar.addEventListener("click",e=>{const target=e.target.dataset.quickAdmin;if(!target)return;if(target==="store"){openStorePage();$("moduleDetail").classList.remove("hidden");return}if(target==="parent"){$("newUserRole").value="parent";$("newUserName").focus()}$(target==="parent"?"schoolUserForm":target)?.scrollIntoView({behavior:"smooth",block:"start"})});
