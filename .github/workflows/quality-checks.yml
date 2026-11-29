@@ -87,4 +87,26 @@ jobs:
             assert.ok([401,403].includes(login.status), 'Dummy login returned unexpected HTTP ' + login.status);
             console.log('PASS dummy login rejected safely with', login.status);
           }
+          const create = await fetch(base + '/api/school-users', {
+            method:'POST', headers:{'content-type':'application/json'},
+            body:JSON.stringify({action:'create',full_name:'CI Unauthorized Test',phone:'+919999999999',login_id:'ci-unauthorized-test',password:'CI-Only-Invalid-Password-2026',role:'student'})
+          });
+          assert.equal(create.status, 401, 'unauthenticated account creation must be rejected');
+          console.log('PASS unauthenticated account creation rejected with 401');
+
+          const source = await (await fetch('https://raw.githubusercontent.com/retailproject923-art/Saraswati-Shishu-Mandir/main/app.js')).text();
+          const supabaseUrl = source.match(/const SUPABASE_URL="([^"]+)"/)?.[1];
+          const publishableKey = source.match(/const SUPABASE_KEY="([^"]+)"/)?.[1];
+          assert.ok(supabaseUrl && publishableKey, 'Supabase public client configuration missing');
+          const headers = {apikey:publishableKey};
+          for (const table of ['app_advertisements','store_products']) {
+            const response = await fetch(supabaseUrl + '/rest/v1/' + table + '?select=id&limit=1', {headers});
+            assert.equal(response.status, 200, 'public read for ' + table + ' returned ' + response.status);
+            console.log('PASS public read policy', table);
+          }
+          for (const table of ['profiles','students','fee_invoices']) {
+            const response = await fetch(supabaseUrl + '/rest/v1/' + table + '?select=id&limit=1', {headers});
+            assert.ok([401,403].includes(response.status), 'private table ' + table + ' unexpectedly exposed: ' + response.status);
+            console.log('PASS private table blocked', table, response.status);
+          }
           NODE
