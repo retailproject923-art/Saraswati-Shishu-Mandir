@@ -68,3 +68,9 @@ body.role-portal-mode[data-portal-mode="accountant"] #roleDashboard{display:none
 body.role-portal-mode[data-portal-mode="teacher"] #adminPanel{display:none!important}
 body.role-portal-mode[data-portal-mode="parent"] #adminPanel{display:none!important}
 body.role-portal-mode #moduleDetail:not(.hidden),body.role-portal-mode #donationPage:not(.hidden){display:block!important}
+
+/* School logo displayed at the top of the signed-in profile */
+.role-school-brand{display:flex;flex-direction:column;align-items:center;gap:6px;margin:0 auto 18px;text-align:center}
+.role-school-brand img{display:block;width:76px;height:76px;object-fit:contain;border-radius:18px;background:#fff9ef;border:1px solid rgba(123,45,38,.18);padding:5px;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.role-school-brand span{font-weight:800;color:var(--text,#2b211f);font-size:1rem}
+.role-school-brand small{color:var(--muted,#746b67);font-size:.85rem}
