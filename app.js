@@ -60,7 +60,7 @@ async function showAdmin(session){
   return;
  }
  $("adminPanel").classList.remove("hidden");ensureManagementQuickActions();$("adminPanel").scrollIntoView({behavior:"smooth"});
- loadAdminAds();loadPaymentAccountsAdmin();loadProductsAdmin();loadStoreOrdersAdmin();loadSchoolUsers();loadFeesAdmin();loadTeacherAttendanceAdmin();loadSalaryAdmin();loadSystemHealthAdmin();loadManagementAccessAdmin();
+ loadAdminAds();loadPaymentAccountsAdmin();loadProductsAdmin();loadStoreOrdersAdmin();loadSchoolUsers();loadManagementDistributionAdmin();loadFeesAdmin();loadTeacherAttendanceAdmin();loadSalaryAdmin();loadSystemHealthAdmin();loadManagementAccessAdmin();
  const targets={overview:"adminPanel",users:"userApprovalSection",classes:"classManagementForm",students:"studentManagementForm",parents:"userApprovalSection",fees:"feeManagementSection",paymentinfo:"paymentAccountForm",expenses:"adminPanel",salary:"salaryManagementSection",attendance:"teacherAttendanceSection",staffattendance:"teacherAttendanceSection",timetable:"adminPanel",results:"adminPanel",notices:"adminPanel",grievance:"adminPanel",ads:"adForm",store:"productForm"};
  const target=$(targets[requestedModule]||"adminPanel");target?.scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -124,11 +124,38 @@ $("salaryForm")?.addEventListener("submit",async e=>{
  status.textContent=result.error?"वेतन सेव नहीं हुआ: "+result.error.message:"मासिक वेतन रिकॉर्ड सेव हो गया।";
  if(!result.error){e.target.reset();$("salaryMonth").value=new Date().toISOString().slice(0,7);loadSalaryAdmin()}
 });
+
+const distributionRoleLinks={owner:"/management.html",principal:"/management.html",management:"/management.html",accountant:"/accountant.html",teacher:"/teacher.html",parent:"/parent.html",student:"/student.html",staff:"/staff.html"};
+let distributionProfiles=[];
+async function loadManagementDistributionAdmin(){
+ const select=$("distributionUserSelect"),host=$("distributionPortalList");
+ if(!select||!client)return;
+ const {data:{session}}=await client.auth.getSession();
+ if(!session){select.innerHTML='<option value="">Management लॉगिन जरूरी</option>';return}
+ const {data:me,error:meError}=await client.from("profiles").select("role,is_active").eq("id",session.user.id).single();
+ if(meError||!me||!me.is_active||!["owner","principal","management","accountant"].includes(me.role)){select.innerHTML='<option value="">Management अनुमति आवश्यक</option>';return}
+ const {data,error}=await client.from("profiles").select("id,full_name,phone,login_id,role,is_active").eq("is_active",true).order("full_name").limit(500);
+ if(error){select.innerHTML='<option value="">यूजर सूची नहीं मिली</option>';host.textContent="यूजर सूची नहीं मिली: "+error.message;return}
+ distributionProfiles=data||[];
+ select.innerHTML='<option value="">यूजर चुनें…</option>'+distributionProfiles.map(u=>'<option value="'+escapeAttr(u.id)+'">'+escapeHtml(u.full_name||"नाम नहीं")+' · '+escapeHtml(u.role)+' · '+escapeHtml(u.phone||"फोन नहीं")+'</option>').join("");
+ host.innerHTML='<div class="admin-record"><b>पोर्टल लिंक</b><small>Teacher: /teacher.html · Parent: /parent.html · Student: /student.html · Staff: /staff.html · Accountant: /accountant.html · Management: /management.html</small><small>अकाउंट बंद करने के लिए User Approval में लॉगिन बंद करें।</small></div>';
+}
+function distributionSelected(){
+ const u=distributionProfiles.find(x=>x.id===$("distributionUserSelect").value);
+ if(!u){$("distributionUserDetails").textContent="अकाउंट चुनें।";return null}
+ const url=new URL(distributionRoleLinks[u.role]||"/",location.origin).href;
+ $("distributionUserDetails").textContent="नाम: "+u.full_name+" · भूमिका: "+u.role+" · मोबाइल: "+(u.phone||"नहीं मिला")+" · लिंक: "+url;
+ return {user:u,url:url};
+}
+$("distributionUserSelect")?.addEventListener("change",distributionSelected);
+$("distributionOpenLink")?.addEventListener("click",()=>{const x=distributionSelected();if(x)window.open(x.url,"_blank","noopener")});
+$("distributionCopyLink")?.addEventListener("click",async()=>{const x=distributionSelected();if(!x)return;try{await navigator.clipboard.writeText(x.url);$("distributionStatus").textContent="लिंक कॉपी हो गया।"}catch{$("distributionStatus").textContent="कॉपी नहीं हो पाया। लिंक: "+x.url}});
+$("distributionSendSms")?.addEventListener("click",()=>{const x=distributionSelected();if(!x)return;const phone=String(x.user.phone||"").replace(/[^0-9+]/g,"");if(!phone){$("distributionStatus").textContent="मोबाइल नंबर उपलब्ध नहीं है।";return}const msg="Namaste "+(x.user.full_name||"")+" ji, Saraswati Shishu Mandir ka aapka authorized "+x.user.role+" portal link: "+x.url+". Apne issued User ID/password se login karein. Password share na karein."; $("distributionStatus").textContent="SMS ऐप खुल रहा है। संदेश जाँचकर Send दबाएँ।";location.href="sms:"+encodeURIComponent(phone)+"?body="+encodeURIComponent(msg)});
 async function loadSchoolUsers(){
  const host=$("schoolUserList");if(!host||!client)return;
  const {data,error}=await client.from("profiles").select("id,full_name,phone,login_id,role,is_active,created_at").order("created_at",{ascending:false}).limit(150);
  if(error){host.textContent="यूजर सूची नहीं खुली: "+error.message;return}
- const portalUrls={teacher:"/teacher.html",parent:"/parent.html",accountant:"/accountant.html"};
+ const portalUrls={owner:"/management.html",principal:"/management.html",management:"/management.html",accountant:"/accountant.html",teacher:"/teacher.html",parent:"/parent.html",student:"/student.html",staff:"/staff.html"};
  host.innerHTML=(data||[]).map(u=>{
   const url=portalUrls[u.role];
   const link=url?'<div class="record-actions"><a class="outline" href="'+url+'" target="_blank" rel="noopener">इस रोल का अलग ऐप / URL खोलें</a></div>':"";
