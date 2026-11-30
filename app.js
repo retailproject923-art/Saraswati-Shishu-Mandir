@@ -1196,3 +1196,30 @@ async function buildTeacherGrantedAccessSection(session,english){
  }
  out+='</section>';return out;
 }
+
+/* Accessible one-app portal carousel. Slide groups: Management; Student+Parent; Teacher+Staff; Accountant. */
+(function initSchoolPortalSlider(){
+ const track=document.getElementById("portalSlideTrack"),dots=document.getElementById("portalSlideDots");
+ if(!track||!dots)return;
+ const slides=[...track.children],dotButtons=[...dots.querySelectorAll("button")];
+ const prev=document.getElementById("portalPrev"),next=document.getElementById("portalNext");
+ let active=0,scrollTimer=null;
+ function goTo(index){active=Math.max(0,Math.min(slides.length-1,index));track.scrollTo({left:slides[active].offsetLeft,behavior:"smooth"});update();}
+ function update(){
+  dotButtons.forEach((b,i)=>{if(i===active)b.setAttribute("aria-current","true");else b.removeAttribute("aria-current")});
+  if(prev)prev.disabled=active===0;if(next)next.disabled=active===slides.length-1;
+ }
+ track.addEventListener("scroll",()=>{
+  clearTimeout(scrollTimer);scrollTimer=setTimeout(()=>{
+   const center=track.scrollLeft+track.clientWidth/2;
+   let nearest=0,dist=Infinity;
+   slides.forEach((s,i)=>{const d=Math.abs(s.offsetLeft+s.offsetWidth/2-center);if(d<dist){dist=d;nearest=i}});
+   active=nearest;update();
+  },70);
+ },{passive:true});
+ dotButtons.forEach((b,i)=>b.addEventListener("click",()=>goTo(i)));
+ prev?.addEventListener("click",()=>goTo(active-1));next?.addEventListener("click",()=>goTo(active+1));
+ track.addEventListener("keydown",e=>{if(e.key==="ArrowLeft"){e.preventDefault();goTo(active-1)}if(e.key==="ArrowRight"){e.preventDefault();goTo(active+1)}});
+ window.addEventListener("resize",()=>track.scrollTo({left:slides[active].offsetLeft,behavior:"auto"}));
+ update();
+})();
