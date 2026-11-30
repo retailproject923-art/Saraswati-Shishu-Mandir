@@ -1,5 +1,5 @@
-const CACHE="ssm-shell-v43";
-const ASSETS=["/","/index.html","/styles.css","/app.js","/manifest.json","/india-map.svg","/india-map-widget.js","/teacher.html","/parent.html","/student.html","/staff.html","/management.html","/accountant.html","/portal.js","/school-app-icon.svg","/teacher-manifest.json","/parent-manifest.json","/student-manifest.json","/staff-manifest.json","/accountant-manifest.json"];
+const CACHE="ssm-shell-v44";
+const ASSETS=["/","/index.html","/styles.css","/app.js","/manifest.json","/india-map.svg","/india-map-widget.js","/teacher.html","/parent.html","/student.html","/staff.html","/management.html","/accountant.html","/portal.js","/school-app-icon.svg","/teacher-manifest.json","/parent-manifest.json","/student-manifest.json","/staff-manifest.json","/accountant-manifest.json","/school-app-icon.svg","/school-app-icon.png","/parent.html","/teacher.html","/student.html","/staff.html","/accountant.html","/management.html","/parent-manifest.json","/teacher-manifest.json","/student-manifest.json","/staff-manifest.json","/accountant-manifest.json"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",event=>{
