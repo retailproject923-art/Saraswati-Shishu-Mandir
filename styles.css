@@ -84,3 +84,23 @@ body.role-portal-mode #moduleDetail:not(.hidden),body.role-portal-mode #donation
 .school-app-card strong{font-size:1rem;color:var(--red)}.school-app-card small{font-size:.82rem;color:var(--muted);line-height:1.4;margin-top:3px}
 .school-app-note{font-size:.85rem;color:var(--muted);margin:16px 0 0}
 @media(max-width:520px){.school-app-hub{border-radius:18px;margin:16px 12px}.school-app-card{padding:13px}}
+
+/* Single-app role portal slider: native swipe + snap and accessible controls */
+.portal-slider{overflow:hidden;border-radius:20px;margin-top:18px;touch-action:pan-y}
+.portal-slide-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;overscroll-behavior-x:contain;scrollbar-width:none}
+.portal-slide-track::-webkit-scrollbar{display:none}
+.portal-slide{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always;padding:clamp(16px,3vw,26px);background:linear-gradient(135deg,#fff7e8,#fff);border:1px solid #ead9c9;border-radius:20px}
+.portal-slide-count{display:inline-block;color:#8a7562;font-size:.76rem;font-weight:700;letter-spacing:.08em;margin-bottom:10px}
+.portal-slide-heading{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.portal-slide-heading>span{display:grid;place-items:center;width:54px;height:54px;border-radius:16px;background:#fff0d3;font-size:27px}
+.portal-slide-heading h3{margin:0;color:var(--red);font-size:clamp(1.1rem,3vw,1.45rem)}
+.portal-slide-heading p{margin:3px 0 0;color:var(--muted);font-size:.9rem}
+.portal-slide .school-app-card{max-width:680px;margin:0 auto}
+.portal-slide .school-app-grid{margin-top:0}
+.portal-slider-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 0}
+.portal-slider-controls button{font:inherit;cursor:pointer;min-height:42px}
+.portal-slide-dots{display:flex;align-items:center;gap:7px}
+.portal-slide-dots button{width:34px;height:34px;border:1px solid #e4d5c5;border-radius:50%;background:#fff;color:#6d5c4d;font-size:.85rem}
+.portal-slide-dots button[aria-current="true"]{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.portal-slider-controls button:focus-visible,.portal-slide-dots button:focus-visible{outline:3px solid #d9a441;outline-offset:3px}
+@media(max-width:520px){.portal-slider-controls{gap:6px}.portal-slider-controls .outline,.portal-slider-controls .primary{padding:9px 11px;font-size:.85rem}.portal-slide{padding:14px}.portal-slide-heading{gap:10px}.portal-slide-heading>span{width:46px;height:46px;font-size:23px}}
