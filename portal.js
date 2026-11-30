@@ -69,3 +69,5 @@ window.addEventListener("appinstalled",()=>{$("portalInstall").classList.add("hi
   finally{send.disabled=false;input.focus();list.scrollTop=list.scrollHeight}
  });
 })();
+// Keep every role portal connected to the shared school app shell for offline opening.
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js",{scope:"/"}).catch(()=>{}));}
