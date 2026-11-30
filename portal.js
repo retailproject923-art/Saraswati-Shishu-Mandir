@@ -71,3 +71,59 @@ window.addEventListener("appinstalled",()=>{$("portalInstall").classList.add("hi
 })();
 // Keep every role portal connected to the shared school app shell for offline opening.
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js",{scope:"/"}).catch(()=>{}));}
+
+
+/* Shared free-tier Gemini AI helper for roles that do not already have a chat widget. */
+(function initSharedRoleAI(){
+ if(document.getElementById("portalAIForm"))return;
+ const roleNames={management:"Management / प्रबंधन",student:"Student / विद्यार्थी",staff:"Staff / कर्मचारी",accountant:"Accountant / लेखाकार"};
+ const roleName=roleNames[ROLE]||labels[ROLE]||"School Portal";
+ const style=document.createElement("style");
+ style.textContent=`
+ #sharedRoleAI{position:fixed;right:14px;bottom:14px;z-index:1200;font-family:inherit}
+ #sharedRoleAI button{font:inherit;cursor:pointer}
+ #sharedRoleAI .srai-launch{border:0;border-radius:999px;background:#7b2d26;color:#fff;padding:12px 16px;font-weight:700;box-shadow:0 8px 28px #442c1530}
+ #sharedRoleAI .srai-panel{width:min(360px,calc(100vw - 28px));height:min(480px,calc(100vh - 100px));display:flex;flex-direction:column;background:#fff;border:1px solid #e5ded4;border-radius:18px;box-shadow:0 12px 40px #442c1525;overflow:hidden;margin-bottom:10px}
+ #sharedRoleAI .srai-panel[hidden]{display:none}
+ #sharedRoleAI .srai-head{display:flex;align-items:center;gap:10px;background:#fffaf4;border-bottom:1px solid #ead9c9;padding:12px}
+ #sharedRoleAI .srai-head strong{flex:1;color:#7b2d26}
+ #sharedRoleAI .srai-head button{border:0;border-radius:8px;padding:5px 10px;background:#eee7df;color:#332a22}
+ #sharedRoleAI .srai-messages{flex:1;overflow:auto;padding:12px;display:grid;align-content:start;gap:8px}
+ #sharedRoleAI .srai-msg{padding:10px 12px;border-radius:12px;background:#f4eee7;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.92rem}
+ #sharedRoleAI .srai-msg.user{background:#7b2d26;color:#fff;margin-left:12%}
+ #sharedRoleAI .srai-suggestions{display:flex;gap:6px;padding:8px;overflow:auto}
+ #sharedRoleAI .srai-suggestions button{white-space:nowrap;border:0;border-radius:999px;padding:7px 9px;background:#f4eee7;color:#7b2d26;font-size:.8rem}
+ #sharedRoleAI .srai-form{display:flex;gap:6px;padding:10px;border-top:1px solid #eee7df}
+ #sharedRoleAI textarea{flex:1;min-width:0;resize:none;border:1px solid #d8d0c5;border-radius:10px;padding:10px;font:inherit}
+ #sharedRoleAI .srai-form button{border:0;border-radius:10px;background:#7b2d26;color:#fff;padding:10px 12px}
+ #sharedRoleAI .srai-status{margin:0;padding:0 12px 8px;color:#7b2d26;font-size:.8rem;min-height:1.2em}
+ #sharedRoleAI .srai-note{font-size:.72rem;color:#81796f;padding:0 12px 10px}
+ `;
+ document.head.appendChild(style);
+ const root=document.createElement("div");root.id="sharedRoleAI";
+ root.innerHTML=`
+ <section class="srai-panel" id="sraiPanel" hidden aria-label="ऋषिका AI चैट">
+  <header class="srai-head"><strong>✦ ऋषिका AI — ${roleName}</strong><button type="button" id="sraiClose" aria-label="चैट बंद करें">−</button></header>
+  <div class="srai-messages" id="sraiMessages" aria-live="polite"><div class="srai-msg">नमस्ते! मैं ऋषिका AI हूँ। ${roleName} पोर्टल और सामान्य सवालों में मदद कर सकती हूँ।</div></div>
+  <div class="srai-suggestions"><button type="button" data-srai-prompt="इस पोर्टल का उपयोग कैसे करें?">पोर्टल सहायता</button><button type="button" data-srai-prompt="स्कूल की जानकारी कहाँ मिलेगी?">स्कूल जानकारी</button></div>
+  <form class="srai-form" id="sraiForm"><textarea id="sraiInput" rows="1" maxlength="1200" placeholder="अपना सवाल लिखें…" required aria-label="AI से सवाल पूछें"></textarea><button id="sraiSend" type="submit" aria-label="सवाल भेजें">➤</button></form>
+  <p class="srai-status" id="sraiStatus" role="status"></p><div class="srai-note">AI उत्तर गलत हो सकते हैं। पासवर्ड, OTP या निजी छात्र रिकॉर्ड न लिखें।</div>
+ </section><button class="srai-launch" id="sraiLaunch" type="button" aria-expanded="false">✦ ऋषिका AI</button>`;
+ document.body.appendChild(root);
+ const panel=document.getElementById("sraiPanel"),launch=document.getElementById("sraiLaunch"),input=document.getElementById("sraiInput"),form=document.getElementById("sraiForm"),list=document.getElementById("sraiMessages"),status=document.getElementById("sraiStatus"),send=document.getElementById("sraiSend");
+ const history=[];
+ const add=(role,text)=>{const node=document.createElement("div");node.className="srai-msg"+(role==="user"?" user":"");node.textContent=text;list.appendChild(node);list.scrollTop=list.scrollHeight;return node};
+ const open=show=>{panel.hidden=!show;launch.setAttribute("aria-expanded",String(show));if(show)input.focus()};
+ launch.addEventListener("click",()=>open(panel.hidden));document.getElementById("sraiClose").addEventListener("click",()=>open(false));
+ root.querySelectorAll("[data-srai-prompt]").forEach(b=>b.addEventListener("click",()=>{input.value=b.dataset.sraiPrompt;form.requestSubmit()}));
+ form.addEventListener("submit",async e=>{
+  e.preventDefault();const question=input.value.trim();if(!question)return;
+  add("user",question);history.push({role:"user",content:question});input.value="";send.disabled=true;status.textContent="ऋषिका AI जवाब तैयार कर रही है…";const waiting=add("assistant","सोच रही हूँ…");
+  try{
+   const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:history.slice(-8),pageContext:{page:roleName,visiblePageContent:document.querySelector("main")?.innerText?.slice(0,3000)||roleName},preferredLanguage:"hi"})});
+   const data=await response.json();if(!response.ok)throw new Error(data.error||"AI सेवा अभी उपलब्ध नहीं है।");
+   const answer=String(data.answer||"अभी जवाब नहीं मिला।");waiting.textContent=answer;history.push({role:"assistant",content:answer});status.textContent=data.grounded?"जवाब के साथ स्रोत उपलब्ध हैं।":"AI उत्तर गलत हो सकता है; आधिकारिक जानकारी Management से पुष्टि करें।";
+  }catch(err){waiting.textContent=err.message||"AI सेवा में समस्या है।";status.textContent="कुछ देर बाद फिर प्रयास करें।"}
+  finally{send.disabled=false;input.focus();list.scrollTop=list.scrollHeight}
+ });
+})();
