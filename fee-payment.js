@@ -2,7 +2,7 @@ const SUPABASE_URL="https://gnyhushvxqquvxepkinw.supabase.co";
 const SUPABASE_KEY="sb_publishable_lrP4onruHeKnZwgkeBjUPg_Yk3ik6-7";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false}});
 const $=id=>document.getElementById(id);
-let trackingToken=new URLSearchParams(location.search).get("track")||null;
+let trackingToken=new URLSearchParams(location.search).get("track")||null;\nfunction setTrackingLink(){const link=$("trackingLink");if(link&&trackingToken){link.href=location.origin+location.pathname+"?track="+encodeURIComponent(trackingToken);link.textContent="फीस स्थिति / रसीद खोलें";}}
 let feeAccount=null,requestData=null;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function monthValue(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")}
@@ -27,7 +27,7 @@ $("feeRequestForm").addEventListener("submit",async e=>{
  const payload={student_name:$("studentName").value.trim(),class_name:$("className").value.trim(),section:$("sectionName").value.trim()||null,parent_phone:phone,admission_no:$("admissionNo").value.trim()||null,fee_month:$("feeMonth").value,amount,payment_mode:"UPI",status:"pending"};
  const {data,error}=await db.from("fee_payment_requests").insert(payload).select("tracking_token,student_name,class_name,section,parent_phone,fee_month,amount,status,created_at").single();
  if(error){status.textContent="रिकॉर्ड सेव नहीं हुआ: "+error.message;btn.disabled=false;return}
- trackingToken=data.tracking_token;history.replaceState(null,"",location.pathname+"?track="+encodeURIComponent(trackingToken));showRequest(data);status.textContent="आपका फीस अनुरोध Management रिकॉर्ड में सेव हो गया।";btn.disabled=false;
+ trackingToken=data.tracking_token;history.replaceState(null,"",location.pathname+"?track="+encodeURIComponent(trackingToken));setTrackingLink();showRequest(data);status.textContent="आपका फीस अनुरोध Management रिकॉर्ड में सेव हो गया।";btn.disabled=false;
 });
 $("referenceForm").addEventListener("submit",async e=>{
  e.preventDefault();const ref=$("transactionReference").value.trim(),status=$("referenceStatus");if(!trackingToken||!ref)return;
@@ -55,4 +55,5 @@ async function refreshStatus(){
  }else{$("referenceForm").classList.add("hidden");view.textContent="कृपया विद्यालय Management से संपर्क करें।"}
 }
 $("checkStatus").addEventListener("click",refreshStatus);$("refreshStatus").addEventListener("click",refreshStatus);
-if(trackingToken){$("entrySection").classList.add("hidden");$("paymentSection").classList.remove("hidden");$("requestId").textContent=trackingToken.slice(0,8).toUpperCase();$("trackingSection").classList.remove("hidden");loadFeeAccount();refreshStatus()}else loadFeeAccount();
+if(trackingToken){setTrackingLink();$("entrySection").classList.add("hidden");$("paymentSection").classList.remove("hidden");$("requestId").textContent=trackingToken.slice(0,8).toUpperCase();$("trackingSection").classList.remove("hidden");loadFeeAccount();refreshStatus()}else loadFeeAccount();
+\n$("copyTrackingLink")?.addEventListener("click",async()=>{const link=$("trackingLink")?.href;if(!link||link==="#")return;try{await navigator.clipboard.writeText(link);$("referenceStatus").textContent="पेमेंट स्थिति का लिंक कॉपी हो गया।"}catch{$("referenceStatus").textContent="लिंक कॉपी नहीं हुआ; ऊपर दिए लिंक को खोलें।"}});\n
