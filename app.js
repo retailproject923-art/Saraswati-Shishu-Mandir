@@ -511,7 +511,7 @@ async function loadSchoolGalleryPublic(){
 }
 async function uploadSchoolGalleryPost(form){
  const status=$("schoolGalleryPostStatus"),title=$("schoolGalleryPostTitle").value.trim(),description=$("schoolGalleryPostDescription").value.trim(),file=$("schoolGalleryPostFile").files?.[0];
- const wordCount=description?description.split(/\\s+/).filter(Boolean).length:0;
+ const wordCount=description?description.split(/\s+/).filter(Boolean).length:0;
  if(!title||!description||wordCount<1||wordCount>500){status.textContent="शीर्षक और 1 से 500 शब्द तक विवरण भरें।";return}
  if(!file){status.textContent="फोटो या PDF चुनें।";return}
  const imageTypes=["image/jpeg","image/png","image/webp"],isImage=imageTypes.includes(file.type),isPdf=file.type==="application/pdf";
@@ -526,7 +526,7 @@ async function uploadSchoolGalleryPost(form){
  status.textContent="पोस्ट प्रकाशित हो गई। School Gallery में दिखाई दे रही है।";form.reset();$("schoolGalleryWordCount").textContent="0 / 500 शब्द";loadSchoolGalleryAdmin();loadSchoolGalleryPublic();
 }
 const galleryDescription=$("schoolGalleryPostDescription");
-galleryDescription?.addEventListener("input",()=>{const count=galleryDescription.value.trim()?galleryDescription.value.trim().split(/\\s+/).filter(Boolean).length:0;$("schoolGalleryWordCount").textContent=count+" / 500 शब्द";$("schoolGalleryWordCount").style.color=count>500?"#b42318":""});
+galleryDescription?.addEventListener("input",()=>{const count=galleryDescription.value.trim()?galleryDescription.value.trim().split(/\s+/).filter(Boolean).length:0;$("schoolGalleryWordCount").textContent=count+" / 500 शब्द";$("schoolGalleryWordCount").style.color=count>500?"#b42318":""});
 $("schoolGalleryPostForm")?.addEventListener("submit",e=>{e.preventDefault();uploadSchoolGalleryPost(e.currentTarget)});
 function showPortal(page){
  closeModule();
