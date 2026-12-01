@@ -1012,14 +1012,6 @@ async function renderRoleDashboard(session,profile){
  let content="";
  const notices=noticeRes.data||[];
  content+=roleList(english?"School notices":"विद्यालय सूचनाएँ",notices,n=>roleRecord(n.title,roleDate(n.published_at)+" · "+String(n.body||"").slice(0,180)),english?"No published notices.":"अभी कोई प्रकाशित सूचना नहीं है।");
- if(["student","parent"].includes(profile.role)){
-  content+='<section class="student-parent-shortcuts"><h3>आपकी जरूरी सेवाएँ</h3><div class="student-parent-service-grid">'+
-   '<button type="button" data-role-service="homework"><span>📚</span><b>होमवर्क</b><small>दिया गया काम देखें</small></button>'+
-   '<button type="button" data-role-service="donation"><span>🙏</span><b>दान / Donation</b><small>विद्यालय सहयोग</small></button>'+
-   '<button type="button" data-role-service="store"><span>🛍️</span><b>School Store</b><small>स्कूल सामान</small></button>'+
-   '<button type="button" data-role-service="complaint"><span>📝</span><b>शिकायत</b><small>Management को बताएं</small></button>'+
-   '</div></section>';
- }
  if(profile.role==="teacher"){
   const [assignRes,homeworkRes,attendanceRes,salaryRes]=await Promise.all([
    client.from("class_subjects").select("class_id,subject_id,classes(class_name,section),subjects(subject_name)").eq("teacher_id",session.user.id),
