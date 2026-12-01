@@ -612,9 +612,10 @@ function restoreModuleDialog(){
 function openModule(id){
  const m=moduleData.find(x=>x.id===id);if(!m)return;
  const detail=$("moduleDetail");
- if(activeModuleId!==id){moduleReturnFocus=document.activeElement;moduleScrollY=window.scrollY}
+ const wasOpen=activeModuleId!==null;
+ if(!wasOpen){moduleReturnFocus=document.activeElement;moduleScrollY=window.scrollY}
  activeModuleId=id;
- if(detail){detail.dataset.activeModule=id;detail.classList.remove("hidden");detail.setAttribute("aria-hidden","false");isolateModuleDialog()}
+ if(detail){detail.dataset.activeModule=id;detail.classList.remove("hidden");detail.setAttribute("aria-hidden","false");if(!wasOpen)isolateModuleDialog()}
  const host=$("detailContent");host.innerHTML="";
  const english=document.documentElement.lang==="en";
  const addText=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;host.append(el);return el};
