@@ -20,7 +20,7 @@ export default async function handler(req,res){
    if(!lookup.ok)return json(res,503,{error:"Access Code जाँच नहीं हो सकी।"});
    const p=rows?.[0];
    if(!p||!p.is_active||!p.phone)return json(res,403,{error:"यह कोड अभी Management द्वारा जारी/सक्रिय नहीं है।"});
-   const sign=await fetch(SUPABASE_URL+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"},body:JSON.stringify({phone:p.phone,password:code})});
+   const sign=await fetch(SUPABASE_URL+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"},body:JSON.stringify({phone:String(p.phone||"").replace(/^\+/,""),password:code})});
    const session=await sign.json().catch(()=>({}));
    if(!sign.ok)return json(res,401,{error:"Access Code गलत है या बंद किया गया है।"});
    return json(res,200,{session:{access_token:session.access_token,refresh_token:session.refresh_token},role:p.role});
@@ -34,7 +34,7 @@ export default async function handler(req,res){
    if(!lookup.ok)return json(res,503,{error:"User ID जाँच नहीं हो सकी।"});
    const p=rows?.[0];
    if(!p||!p.is_active||!p.phone)return json(res,403,{error:"यह User ID अभी अप्रूव/सक्रिय नहीं है।"});
-   const sign=await fetch(SUPABASE_URL+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"},body:JSON.stringify({phone:p.phone,password})});
+   const sign=await fetch(SUPABASE_URL+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"},body:JSON.stringify({phone:String(p.phone||"").replace(/^\+/,""),password})});
    const session=await sign.json().catch(()=>({}));
    if(!sign.ok)return json(res,401,{error:session.msg||session.message||session.error_description||"User ID या password गलत है।"});
    return json(res,200,{session:{access_token:session.access_token,refresh_token:session.refresh_token}});
