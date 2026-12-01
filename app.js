@@ -597,10 +597,24 @@ function renderModules(items){
   b.append(icon,h);grid.append(b);
  });
 }
+let activeModuleId=null, moduleReturnFocus=null, moduleScrollY=0, moduleInertSnapshot=[];
+function isolateModuleDialog(){
+ moduleInertSnapshot=[];
+ const main=document.querySelector("main");
+ [...document.body.children].forEach(el=>{if(el!==main){moduleInertSnapshot.push([el,el.inert]);el.inert=true}});
+ if(main)[...main.children].forEach(el=>{if(el!==$("moduleDetail")){moduleInertSnapshot.push([el,el.inert]);el.inert=true}});
+ document.body.classList.add("module-dialog-open");
+}
+function restoreModuleDialog(){
+ moduleInertSnapshot.forEach(([el,wasInert])=>{el.inert=wasInert});moduleInertSnapshot=[];
+ document.body.classList.remove("module-dialog-open");
+}
 function openModule(id){
  const m=moduleData.find(x=>x.id===id);if(!m)return;
  const detail=$("moduleDetail");
- if(detail){detail.classList.remove("hidden");detail.setAttribute("aria-hidden","false")}
+ if(activeModuleId!==id){moduleReturnFocus=document.activeElement;moduleScrollY=window.scrollY}
+ activeModuleId=id;
+ if(detail){detail.dataset.activeModule=id;detail.classList.remove("hidden");detail.setAttribute("aria-hidden","false");isolateModuleDialog()}
  const host=$("detailContent");host.innerHTML="";
  const english=document.documentElement.lang==="en";
  const addText=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;host.append(el);return el};
@@ -633,7 +647,23 @@ function openModule(id){
  host.append(actions);
  const back=document.createElement("button");back.type="button";back.className="outline";back.textContent=english?"Back":"वापस जाएँ";back.style.marginTop="12px";back.addEventListener("click",closeModule);host.append(back);
 }
-function closeModule(){const detail=$("moduleDetail");if(detail){detail.classList.add("hidden");detail.setAttribute("aria-hidden","true")}}
+function closeModule(){
+ const detail=$("moduleDetail");
+ if(detail){detail.classList.add("hidden");detail.setAttribute("aria-hidden","true");delete detail.dataset.activeModule}
+ activeModuleId=null;restoreModuleDialog();
+ if(moduleReturnFocus&&moduleReturnFocus.isConnected){moduleReturnFocus.focus({preventScroll:true})}
+ moduleReturnFocus=null;window.scrollTo({top:moduleScrollY,behavior:"auto"});
+}
+document.addEventListener("keydown",e=>{
+ const detail=$("moduleDetail");if(!detail||detail.classList.contains("hidden"))return;
+ if(e.key==="Escape"){e.preventDefault();closeModule();return}
+ if(e.key!=="Tab")return;
+ const focusables=[...detail.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')].filter(el=>el.offsetParent!==null);
+ if(!focusables.length){e.preventDefault();detail.focus();return}
+ const first=focusables[0],last=focusables[focusables.length-1];
+ if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
+ else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}
+});
 const helpItems=[
 {id:"manual",title:"पूरा User Manual",en:"Complete User Manual",desc:"सभी यूजर के लिए चरण-दर-चरण गाइड।",body:"पहले अपनी भूमिका चुनें। विद्यालय द्वारा जारी ID और पासवर्ड से लॉगिन करें। लॉगिन के बाद केवल आपकी अनुमति वाले मेन्यू दिखने चाहिए। किसी जानकारी में गलती हो तो विद्यालय कार्यालय से संपर्क करें।"},
 {id:"ownerhelp",title:"Owner / मालिक गाइड",en:"Owner Guide",desc:"यूजर, कक्षाएँ, सेटिंग और विज्ञापन।",body:"मालिक यूजर अकाउंट, कक्षा, विषय, स्टाफ भूमिका, विज्ञापन और रिपोर्ट नियंत्रित करेगा। अकाउंट प्रबंधन सुविधा सुरक्षित रूप से तैयार होने के बाद लाइव होगी।"},
