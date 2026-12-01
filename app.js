@@ -35,7 +35,7 @@ async function openAdmin(moduleId=null){closeModule();pendingLoginRole="manageme
 function ensureManagementQuickActions(){
  const panel=$("adminPanel");if(!panel||$("managementQuickActions"))return;
  const bar=document.createElement("div");bar.id="managementQuickActions";bar.className="admin-quick-actions";
- const en=document.documentElement.lang==="en";bar.style.cssText="display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 18px";const actions=[["schoolUserForm",en?"👤 Add User":"👤 यूजर जोड़ें"],["userApprovalSection",en?"🔑 Access Codes":"🔑 Access Codes"],["studentManagementForm",en?"🎓 Add Student":"🎓 विद्यार्थी जोड़ें"],["feeManagementSection",en?"💳 Fees & Records":"💳 फीस / रिकॉर्ड"],["salaryManagementSection",en?"💼 Payroll":"💼 पेरोल"],["teacherAttendanceSection",en?"📍 Attendance":"📍 अटेंडेंस"],["schoolGallerySection",en?"🖼️ School Gallery":"🖼️ स्कूल गैलरी"],["productForm",en?"🛍️ Store / Clothing":"🛍️ स्टोर / कपड़े"],["managementAccessSection",en?"🔐 Permissions":"🔐 एक्सेस अनुमति"],["managementDonationSection",en?"🙏 Donations":"🙏 दान प्रबंधन"],["adForm",en?"📣 Advertisements":"📣 विज्ञापन"],["store",en?"🛒 Open Store":"🛒 स्टोर खोलें"],["managementNoticeSection",en?"📢 Notices":"📢 नोटिस"]];
+ const en=document.documentElement.lang==="en";bar.style.cssText="display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 18px";const actions=[["schoolUserForm",en?"👤 Add User":"👤 यूजर जोड़ें"],["userApprovalSection",en?"🔑 Access Codes":"🔑 Access Codes"],["studentManagementForm",en?"🎓 Add Student":"🎓 विद्यार्थी जोड़ें"],["feeManagementSection",en?"💳 Fees & Records":"💳 फीस / रिकॉर्ड"],["salaryManagementSection",en?"💼 Payroll":"💼 पेरोल"],["teacherAttendanceSection",en?"📍 Attendance":"📍 अटेंडेंस"],["schoolGallerySection",en?"🖼️ School Gallery":"🖼️ स्कूल गैलरी"],["productForm",en?"🛍️ Store / Clothing":"🛍️ स्टोर / कपड़े"],["managementAccessSection",en?"🔐 Permissions":"🔐 एक्सेस अनुमति"],["managementDonationSection",en?"🙏 Donations":"🙏 दान प्रबंधन"],["adForm",en?"📣 Advertisements":"📣 विज्ञापन"],["store",en?"🛒 Open Store":"🛒 स्टोर खोलें"],["managementNoticeSection",en?"📢 Notices":"📢 नोटिस"],["managementTaskSection",en?"📋 Tasks":"📋 टास्क"]];
  actions.forEach(([target,label])=>{const b=document.createElement("button");b.type="button";b.className="primary";b.textContent=label;b.dataset.quickAdmin=target;bar.appendChild(b)});
  const head=panel.querySelector(".section-head");if(head)head.after(bar);else panel.prepend(bar);
  ensureManagementNoticePanel();
@@ -72,6 +72,34 @@ function prepareAuthenticatedWorkspace(targetId){
   else if(el.id!=="moduleDetail"){el.classList.add("hidden");el.setAttribute("aria-hidden","true")}
  });
 }
+function ensureManagementTaskPanel(){
+ const panel=$("adminPanel");if(!panel||$("managementTaskSection"))return;
+ const section=document.createElement("section");section.id="managementTaskSection";section.className="admin-tool-card";
+ section.innerHTML='<h2>📋 टास्क / कार्य असाइन करें</h2><p>Management किसी सक्रिय स्कूल यूजर को कार्य और अंतिम तिथि दे सकता है।</p><form id="managementTaskForm" class="form"><label>किसको टास्क देना है<select id="managementTaskAssignee" required><option value="">यूजर चुनें</option></select></label><label>टास्क का नाम<input id="managementTaskTitle" maxlength="180" required placeholder="कार्य का नाम"></label><label>विवरण<textarea id="managementTaskDescription" maxlength="3000" rows="3" placeholder="काम का विवरण"></textarea></label><label>अंतिम तिथि<input id="managementTaskDue" type="date"></label><button class="primary" type="submit">टास्क असाइन करें</button><p id="managementTaskStatus" role="status"></p></form><h3>असाइन किए गए टास्क</h3><div id="managementTaskList">टास्क लोड हो रहे हैं…</div>';
+ panel.append(section);loadManagementTaskAssignees();loadManagementTasksAdmin();
+ section.querySelector("#managementTaskForm").addEventListener("submit",async e=>{
+  e.preventDefault();const status=$("managementTaskStatus"),assignee=$("managementTaskAssignee").value,title=$("managementTaskTitle").value.trim();
+  if(!assignee||title.length<2){status.textContent="यूजर और टास्क का नाम भरें।";return}
+  const {data:{session}}=await client.auth.getSession();if(!session){status.textContent="कृपया दोबारा लॉगिन करें।";return}
+  status.textContent="टास्क सेव हो रहा है…";
+  const {error}=await client.from("school_tasks").insert({title,description:$("managementTaskDescription").value.trim()||null,assigned_to:assignee,assigned_by:session.user.id,due_date:$("managementTaskDue").value||null});
+  status.textContent=error?"टास्क सेव नहीं हुआ: "+error.message:"टास्क सफलतापूर्वक असाइन हो गया।";
+  if(!error){$("managementTaskTitle").value="";$("managementTaskDescription").value="";$("managementTaskDue").value="";loadManagementTasksAdmin()}
+ });
+}
+async function loadManagementTaskAssignees(){
+ const select=$("managementTaskAssignee");if(!select||!client)return;
+ const {data,error}=await client.from("profiles").select("id,full_name,login_id,role").eq("is_active",true).order("full_name");
+ if(error){$("managementTaskStatus").textContent="यूजर सूची नहीं खुली: "+error.message;return}
+ select.innerHTML='<option value="">यूजर चुनें</option>'+(data||[]).map(p=>'<option value="'+p.id+'">'+escapeHtml(p.full_name||p.login_id||"User")+' · '+escapeHtml(p.role)+'</option>').join("");
+}
+async function loadManagementTasksAdmin(){
+ const host=$("managementTaskList");if(!host||!client)return;
+ const {data,error}=await client.from("school_tasks").select("id,title,description,due_date,status,created_at,assigned_to").order("created_at",{ascending:false}).limit(100);
+ if(error){host.textContent="टास्क सूची नहीं खुली: "+error.message;return}
+ const ids=[...new Set((data||[]).map(t=>t.assigned_to))];const users=ids.length?await client.from("profiles").select("id,full_name,login_id,role").in("id",ids):{data:[]};const byId=new Map((users.data||[]).map(p=>[p.id,p]));
+ host.innerHTML=(data||[]).map(t=>{const p=byId.get(t.assigned_to);return '<article class="admin-record"><b>'+escapeHtml(t.title)+'</b><small>'+escapeHtml(p?.full_name||p?.login_id||"यूजर")+' · '+escapeHtml(p?.role||"")+' · अंतिम तिथि '+escapeHtml(roleDate(t.due_date))+' · '+escapeHtml(t.status)+'</small>'+(t.description?'<p>'+escapeHtml(t.description)+'</p>':"")+'</article>'}).join("")||"अभी कोई टास्क असाइन नहीं है।";
+}
 async function showAdmin(session){
  const {data:profile,error}=await client.from("profiles").select("full_name,role,is_active").eq("id",session.user.id).single();
  if(error||!profile||!profile.is_active){$("loginStatus").textContent=error?"प्रोफाइल जाँच नहीं हुई: "+error.message:"यह अकाउंट सक्रिय नहीं है।";await client.auth.signOut();if(!$("loginDialog").open)$("loginDialog").showModal();return}
@@ -89,9 +117,9 @@ async function showAdmin(session){
   return;
  }
  prepareAuthenticatedWorkspace("adminPanel");
- $("adminPanel").classList.remove("hidden");ensureManagementQuickActions();loadManagementNotices();loadSchoolGalleryAdmin();loadSchoolDonationsAdmin();$("adminPanel").scrollIntoView({behavior:"smooth"});
+ $("adminPanel").classList.remove("hidden");ensureManagementQuickActions();ensureManagementTaskPanel();loadTeacherClassAssignmentOptions();loadManagementNotices();loadSchoolGalleryAdmin();loadSchoolDonationsAdmin();$("adminPanel").scrollIntoView({behavior:"smooth"});
  loadCodeAssignmentStudentOptions();loadAdminAds();loadPaymentAccountsAdmin();loadProductsAdmin();loadStoreOrdersAdmin();loadSchoolUsers();loadManagementDistributionAdmin();loadFeesAdmin();loadTeacherAttendanceAdmin();loadSalaryAdmin();loadSystemHealthAdmin();loadManagementAccessAdmin();
- const targets={overview:"adminPanel",users:"userApprovalSection",classes:"classManagementForm",students:"studentManagementForm",parents:"userApprovalSection",fees:"feeManagementSection",paymentinfo:"paymentAccountForm",expenses:"adminPanel",salary:"salaryManagementSection",attendance:"teacherAttendanceSection",staffattendance:"teacherAttendanceSection",timetable:"adminPanel",results:"adminPanel",notices:"adminPanel",grievance:"adminPanel",ads:"adForm",store:"productForm"};
+ const targets={overview:"adminPanel",users:"userApprovalSection",classes:"teacherClassAssignmentSection",tasks:"managementTaskSection",students:"studentManagementForm",parents:"userApprovalSection",fees:"feeManagementSection",paymentinfo:"paymentAccountForm",expenses:"adminPanel",salary:"salaryManagementSection",attendance:"teacherAttendanceSection",staffattendance:"teacherAttendanceSection",timetable:"adminPanel",results:"adminPanel",notices:"adminPanel",grievance:"adminPanel",ads:"adForm",store:"productForm"};
  const target=$(targets[requestedModule]||"adminPanel");target?.scrollIntoView({behavior:"smooth",block:"start"});
 }
 
@@ -509,6 +537,7 @@ const moduleData=[
 {id:"results",group:"reports",title:"परीक्षा एवं परिणाम",en:"Exams & Results",desc:"परीक्षा, विषयवार अंक और रिपोर्ट कार्ड।",what:["परीक्षा/टेस्ट बनाना","विषयवार अंक दर्ज करना","रिपोर्ट कार्ड प्रकाशित करना"],status:"परिणाम फॉर्म और प्रिंट टेम्पलेट बाकी",img:"https://images.unsplash.com/photo-1513258496099-48168024d0e5?w=900"},
 {id:"notices",group:"reports",title:"नोटिस एवं घोषणाएँ",en:"Notices & Announcements",desc:"विद्यालय की सामान्य और जरूरी सूचनाएँ।",what:["नोटिस लिखना","कक्षा/सभी यूजर को भेजना","पुराने नोटिस देखना"],status:"नोटिस मैनेजमेंट स्क्रीन बाकी",img:"https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=900"},
 {id:"grievance",group:"reports",title:"शिकायत एवं सुझाव",en:"Complaints & Suggestions",desc:"अभिभावक/विद्यार्थी की शिकायतों का प्रबंधन।",what:["शिकायत दर्ज करना","प्रबंधन को असाइन करना","स्थिति और जवाब अपडेट करना"],status:"शिकायत पोर्टल बाकी",img:"https://images.unsplash.com/photo-1521791136064-7986c2920216?w=900"},
+{id:"tasks",group:"management",title:"टास्क / कार्य असाइनमेंट",en:"Task Assignment",desc:"Management किसी शिक्षक या कर्मचारी को काम और समय-सीमा असाइन कर सकता है।",what:["किसी सक्रिय यूजर को टास्क देना","टास्क की अंतिम तिथि तय करना","टास्क की स्थिति देखना"],status:"टास्क असाइनमेंट",ready:true,img:"https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=900"},
 {id:"ads",group:"management",title:"विज्ञापन प्रबंधन",en:"Advertisement Manager",desc:"मुख्य पेज के विज्ञापन नियंत्रित करना।",what:["विज्ञापन जोड़ना/बदलना","चालू या बंद करना","क्रम और अवधि सेट करना"],status:"मौजूदा मालिक विज्ञापन पैनल उपलब्ध",img:"https://images.unsplash.com/photo-1558655146-d09347e92766?w=900",ready:true}
 ];
 const navGroups={home:null,management:"management",students:"students",teachers:"teachers",fees:"fees",store:"store",attendance:"attendance",reports:"reports"};
@@ -641,6 +670,7 @@ function openModule(id){
  const mgmt=(target=id)=>{if(activeSchoolPortalMode==="management")button(english?"Management Login":"मैनेजमेंट लॉगिन",()=>openAdmin(target));};
  const role=(r,label,target=id)=>{const allowed=activeSchoolPortalMode==="management"?[]:activeSchoolPortalMode==="family"?["parent","student"]:["teacher","staff"];if(!allowed.includes(r))return;button(label||({teacher:"शिक्षक लॉगिन",staff:"स्टाफ लॉगिन",student:"विद्यार्थी लॉगिन",parent:"अभिभावक लॉगिन"}[r]),()=>openRoleLogin(r,target));};
  switch(id){
+  case "tasks": mgmt("tasks"); break;
   case "teacher": role("teacher",english?"Teacher Login":"शिक्षक लॉगिन"); break;
   case "parents": role("parent",english?"Parent Login":"अभिभावक लॉगिन"); break;
   case "homework": role("teacher",english?"Teacher: Assign homework":"शिक्षक लॉगिन: होमवर्क दें");role("student",english?"Student: View homework":"विद्यार्थी लॉगिन: होमवर्क देखें");role("parent",english?"Parent: View child's homework":"अभिभावक लॉगिन: बच्चे का होमवर्क");break;
@@ -1504,13 +1534,13 @@ async function loadPublicNoticeBoard(){
  loadPublicNoticeBoard();
  const slides=[...track.querySelectorAll(".portal-slide")];
  const buckets=[
-  ["overview","users","classes","ads","fees","paymentinfo","expenses","salary"],
+  ["overview","users","classes","tasks","ads","fees","paymentinfo","expenses","salary"],
   ["students","parents","homework","attendance","results","grievance","store","notices","donation"],
   ["teacher","timetable","staffattendance","attendance","homework","results","notices","fees"]
  ];
  const titles=["प्रबंधन एवं स्कूल सेवाएँ","विद्यार्थी एवं अभिभावक","शिक्षक एवं कर्मचारी"];
  const subtitles=["Management • Accounts • School services","Parent • Student • Homework • Fees","Teacher • Staff • Attendance • Payroll"];
- const iconMap={overview:"🏫",users:"🔐",classes:"📘",ads:"📣",fees:"💳",paymentinfo:"🏦",expenses:"🧾",salary:"💼",students:"🎒",parents:"👨‍👩‍👧",homework:"📚",attendance:"✅",results:"📊",grievance:"💬",store:"🛍️",notices:"📢",teacher:"👩‍🏫",timetable:"🗓️",staffattendance:"🕘"};
+ const iconMap={overview:"🏫",users:"🔐",classes:"📘",tasks:"📋",ads:"📣",fees:"💳",paymentinfo:"🏦",expenses:"🧾",salary:"💼",students:"🎒",parents:"👨‍👩‍👧",homework:"📚",attendance:"✅",results:"📊",grievance:"💬",store:"🛍️",notices:"📢",teacher:"👩‍🏫",timetable:"🗓️",staffattendance:"🕘"};
  const byId=new Map(moduleData.map(m=>[m.id,m]));
  const donationFeature={id:"donation",title:"विद्यालय सहयोग / Donation"};
  slides.forEach((slide,index)=>{
