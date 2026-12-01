@@ -1460,17 +1460,25 @@ async function enhanceRoleDashboard(session,profile,host,assignments){
 
 function setupRoleModuleLauncher(host,profile,english){
  const old=host.querySelector("#roleModuleLauncher");if(old)old.remove();
- const sections=[...host.children].filter(el=>el.tagName==="SECTION"&&(el.id==="liveClassRoleSection"||el.classList.contains("admin-section")||el.classList.contains("role-service-hub")||el.classList.contains("role-progress-summary")));
- const iconFor=(label,section)=>{if(section.id==="liveClassRoleSection")return"🎥";const t=label.toLowerCase();if(/fee|फीस|payment|भुगतान/.test(t))return"💳";if(/attendance|अटेंडेंस|हाजिरी/.test(t))return"🗓️";if(/homework|होमवर्क|assignment/.test(t))return"📚";if(/report|progress|रिपोर्ट|प्रोग्रेस/.test(t))return"📊";if(/complaint|शिकायत|grievance/.test(t))return"💬";if(/payroll|salary|वेतन|पेरोल/.test(t))return"💼";if(/store|shop|स्टोर|दुकान/.test(t))return"🛍️";if(/donat|दान/.test(t))return"🙏";if(/live|class|क्लास|कक्षा/.test(t))return"📹";if(/notice|नोटिस/.test(t))return"📢";if(/gallery|photo|गैलरी|फोटो/.test(t))return"🖼️";if(/student|विद्यार्थी|बच्चे/.test(t))return"🎓";if(/staff|कर्मचारी|teacher|शिक्षक/.test(t))return"👩‍🏫";if(/task|टास्क/.test(t))return"📋";if(/user|यूजर|account|अकाउंट/.test(t))return"👤";return"🔹"};
+ const hub=host.querySelector(".role-service-hub");
+ if(!hub)return;
+ const sections=[...host.children].filter(el=>el.tagName==="SECTION"&&el!==hub&&(el.id==="liveClassRoleSection"||el.classList.contains("admin-section")||el.classList.contains("role-progress-summary")||el.classList.contains("role-service-hub")));
+ const iconFor=(label,section)=>{if(section.id==="liveClassRoleSection")return"🎥";const t=label.toLowerCase();if(/fee|फीस|payment|भुगतान/.test(t))return"💳";if(/attendance|अटेंडेंस|हाजिरी/.test(t))return"📍";if(/homework|होमवर्क|assignment/.test(t))return"📚";if(/report|progress|रिपोर्ट|प्रोग्रेस|परिणाम/.test(t))return"📊";if(/complaint|शिकायत|grievance/.test(t))return"📝";if(/payroll|salary|वेतन|पेरोल/.test(t))return"💼";if(/store|shop|स्टोर|दुकान/.test(t))return"🛍️";if(/donat|दान/.test(t))return"🙏";if(/live|class|क्लास|कक्षा/.test(t))return"🎥";if(/notice|नोटिस|सूचना/.test(t))return"📢";if(/gallery|photo|गैलरी|फोटो/.test(t))return"🖼️";if(/student|विद्यार्थी|बच्चे/.test(t))return"🎓";if(/staff|कर्मचारी|teacher|शिक्षक/.test(t))return"👩‍🏫";if(/task|टास्क|कार्य/.test(t))return"📋";if(/user|यूजर|account|अकाउंट|पहचान|employee/.test(t))return"👤";return"🔹"};
+ const grid=document.createElement("div");grid.className="role-module-icon-grid unified-role-dashboard";grid.setAttribute("aria-label",english?"Your role dashboard":"आपका रोल डैशबोर्ड");
+ const back=document.createElement("button");back.type="button";back.className="outline role-module-back";back.textContent=english?"↩ Back":"↩️ डैशबोर्ड";back.hidden=true;
  const unique=[],seen=new Set();
- sections.forEach(section=>{const heading=section.querySelector("h3,h2,h4");const label=(heading?.textContent||"School service").trim().replace(/\s+/g," ").slice(0,72);const key=label.toLocaleLowerCase();if(seen.has(key)){section.dataset.duplicateRoleModule="1";section.style.display="none";return}seen.add(key);unique.push({section,label,icon:iconFor(label,section)});section.dataset.roleModuleSection="1";section.style.display="none"});
- const nav=document.createElement("section");nav.id="roleModuleLauncher";nav.className="admin-section role-module-launcher";
- nav.innerHTML='<div class="role-module-icon-grid" aria-label="'+(english?"School services":"स्कूल विकल्प")+'"></div><button type="button" class="outline role-module-back" aria-label="'+(english?"Back to icons":"आइकन पर वापस")+'" title="'+(english?"Back to icons":"आइकन पर वापस")+'" hidden>↩️</button>';
- const grid=nav.querySelector(".role-module-icon-grid"),back=nav.querySelector(".role-module-back");
- unique.forEach(({section,label,icon})=>{const b=document.createElement("button");b.type="button";b.className="feature-shortcut role-icon-only";b.title=label;b.setAttribute("aria-label",label);b.innerHTML='<span aria-hidden="true">'+icon+'</span>';b.addEventListener("click",()=>{[...host.children].forEach(el=>{el.style.display=(el===nav||el===section)?"":"none"});grid.hidden=true;back.hidden=false;section.scrollIntoView({behavior:"smooth",block:"start"})});grid.append(b)});
- back.addEventListener("click",()=>{[...host.children].forEach(el=>{el.style.display=el===nav?"":"none"});grid.hidden=false;back.hidden=true;nav.scrollIntoView({behavior:"smooth",block:"start"})});
- host.prepend(nav);
+ sections.forEach(section=>{const heading=section.querySelector("h3,h2,h4");const label=(heading?.textContent||"School service").trim().replace(/\\s+/g," ").slice(0,72);const key=label.toLocaleLowerCase();if(seen.has(key)){section.dataset.duplicateRoleModule="1";section.style.display="none";return}seen.add(key);unique.push({section,label,icon:iconFor(label,section)});section.dataset.roleModuleSection="1";section.style.display="none"});
+ // Replace the former separate service shortcuts with one unified icon dashboard.
+ hub.querySelectorAll("[data-role-service]").forEach(b=>b.remove());
+ const heading=hub.querySelector(".role-hub-heading");
+ if(heading)heading.querySelector("p")?.remove();
+ unique.forEach(({section,label,icon})=>{const b=document.createElement("button");b.type="button";b.className="feature-shortcut role-icon-only";b.title=label;b.setAttribute("aria-label",label);b.innerHTML='<span aria-hidden="true">'+icon+'</span><b>'+escapeHtml(label)+'</b>';b.addEventListener("click",()=>{[...host.children].forEach(el=>{el.style.display=(el===hub||el===section)?"":"none"});grid.hidden=true;back.hidden=false;section.style.display="";section.scrollIntoView({behavior:"smooth",block:"start"})});grid.append(b)});
+ hub.append(grid,back);
+ back.addEventListener("click",()=>{[...host.children].forEach(el=>{el.style.display=el===hub?"":"none"});grid.hidden=false;back.hidden=true;hub.scrollIntoView({behavior:"smooth",block:"start"})});
+ [...host.children].forEach(el=>{if(el!==hub)el.style.display="none"});
+ hub.style.display="";
 }
+
 async function renderRoleDashboard(session,profile){
  let roleAssignments=[],roleHomeworkFiles=[];
  const hostId="roleDashboardContent";
