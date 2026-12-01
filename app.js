@@ -77,7 +77,7 @@ function ensureManagementWorkspaceLayout(){
  pages.manual.innerHTML+='<div class="admin-record"><h3>Management</h3><p>यूजर और ID जारी करें, विद्यार्थी जोड़ें, फीस और बैंक विवरण सेट करें, पेरोल/हाजिरी देखें, गैलरी/स्टोर/दान/प्रचार/नोटिस/कक्षाएँ/लाइव क्लास/किताब दान/खर्च/संपर्क संभालें।</p><h3>Teacher और Staff</h3><p>अपने जारी किए गए Employee ID / Access Code से लॉगिन करें। शिक्षक को असाइन की गई कक्षा और विषय, लाइव क्लास, हाजिरी, वेतन और स्कूल नोटिस देखें।</p><h3>Student और Parent</h3><p>जारी Student ID / Parent login से लॉगिन करें। फीस रिकॉर्ड, स्कूल स्टोर, दान, किताब दान, नोटिस और उपलब्ध कक्षा सेवाएँ देखें।</p><p>सुरक्षा के लिए अपना OTP, पासवर्ड या Access Code किसी अनधिकृत व्यक्ति से साझा न करें।</p></div>';
  $("managementWorkspaceReady")?.remove();
  const marker=document.createElement("span");marker.id="managementWorkspaceReady";marker.hidden=true;panel.append(marker);
- ensureManagementNoticePanel();
+ ensureManagementNoticePanel();move("managementNoticeSection",pages.notices);
 }
 function ensureManagementQuickActions(){
  const panel=$("adminPanel");if(!panel||$("managementQuickActions"))return;
@@ -239,7 +239,7 @@ async function showAdmin(session){
   return;
  }
  prepareAuthenticatedWorkspace("adminPanel");
- $("adminPanel").classList.remove("hidden");ensureManagementQuickActions();ensureManagementTaskPanel();ensureLiveClassManagementPanel();loadTeacherClassAssignmentOptions();loadManagementNotices();loadSchoolGalleryAdmin();loadSchoolDonationsAdmin();$("adminPanel").scrollIntoView({behavior:"smooth"});
+ $("adminPanel").classList.remove("hidden");ensureManagementQuickActions();ensureManagementTaskPanel();if($("managementTaskSection"))$("managementTaskSection").hidden=true;ensureLiveClassManagementPanel();const livePage=$("managementLivePage");if(livePage&&$("liveClassManagementSection"))livePage.append($("liveClassManagementSection"));loadTeacherClassAssignmentOptions();loadManagementNotices();loadSchoolGalleryAdmin();loadSchoolDonationsAdmin();$("adminPanel").scrollIntoView({behavior:"smooth"});
  loadCodeAssignmentStudentOptions();loadAdminAds();loadPaymentAccountsAdmin();loadProductsAdmin();loadStoreOrdersAdmin();loadSchoolUsers();loadManagementDistributionAdmin();loadFeesAdmin();loadTeacherAttendanceAdmin();loadSalaryAdmin();loadSystemHealthAdmin();loadManagementAccessAdmin();
  const targets={overview:"adminPanel",users:"userApprovalSection",classes:"teacherClassAssignmentSection",tasks:"managementTaskSection",students:"studentManagementForm",parents:"userApprovalSection",fees:"feeManagementSection",paymentinfo:"paymentAccountForm",expenses:"adminPanel",salary:"salaryManagementSection",attendance:"teacherAttendanceSection",staffattendance:"teacherAttendanceSection",timetable:"adminPanel",results:"adminPanel",notices:"adminPanel",grievance:"adminPanel",ads:"adForm",store:"productForm"};
  const target=$(targets[requestedModule]||"adminPanel");target?.scrollIntoView({behavior:"smooth",block:"start"});
