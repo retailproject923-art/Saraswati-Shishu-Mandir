@@ -42,8 +42,8 @@ function ensureManagementQuickActions(){
  const head=panel.querySelector(".section-head");if(head)head.after(bar);else panel.prepend(bar);
  ensureManagementNoticePanel();
  const focusBack=document.createElement("button");focusBack.type="button";focusBack.id="managementFocusBack";focusBack.className="outline";focusBack.textContent="↩️";focusBack.title="सभी आइकन";focusBack.setAttribute("aria-label","सभी आइकन दिखाएँ");focusBack.hidden=true;bar.prepend(focusBack);
- const hideManagementSections=()=>{[...panel.children].forEach(el=>{if(el===bar||el===head)el.style.display="";else el.style.display="none"});focusBack.hidden=true};
- function focusManagementSection(targetId){const target=$(targetId);if(!target)return;let root=target;while(root.parentElement&&root.parentElement!==panel)root=root.parentElement;[...panel.children].forEach(el=>{el.style.display=(el===root||el===bar||el===head)?"":"none"});focusBack.hidden=false;root.scrollIntoView({behavior:"smooth",block:"start"})}
+ const hideManagementSections=()=>{[...panel.children].forEach(el=>{if(el===bar||el===head)el.style.display="";else el.style.display="none"});bar.querySelectorAll("[data-quick-admin]").forEach(b=>b.hidden=false);focusBack.hidden=true};
+ function focusManagementSection(targetId){const target=$(targetId);if(!target)return;let root=target;while(root.parentElement&&root.parentElement!==panel)root=root.parentElement;[...panel.children].forEach(el=>{el.style.display=(el===root||el===bar||el===head)?"":"none"});bar.querySelectorAll("[data-quick-admin]").forEach(b=>b.hidden=true);focusBack.hidden=false;root.scrollIntoView({behavior:"smooth",block:"start"})}
  hideManagementSections();
  focusBack.addEventListener("click",()=>{hideManagementSections();panel.scrollIntoView({behavior:"smooth",block:"start"})});
  bar.addEventListener("click",e=>{const button=e.target.closest("[data-quick-admin]");const target=button?.dataset.quickAdmin;if(!target)return;if(target==="store"){openStorePage();$("moduleDetail").classList.remove("hidden");return}focusManagementSection(target)});
