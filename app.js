@@ -1,5 +1,6 @@
 const SUPABASE_URL="https://gnyhushvxqquvxepkinw.supabase.co";
 const SUPABASE_KEY="sb_publishable_lrP4onruHeKnZwgkeBjUPg_Yk3ik6-7";
+const SCHOOL_ACCESS_ENDPOINT=SUPABASE_URL+"/functions/v1/school-access";
 const client=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id);
 const portalMode=new URLSearchParams(location.search).get("portal");
@@ -174,7 +175,7 @@ async function loadSchoolAccessCodes(){
  const {data:{session}}=await client.auth.getSession();if(!session){host.textContent="Management login आवश्यक है।";return}
  host.textContent="1,600 Access Codes लोड हो रहे हैं…";
  try{
-  const response=await fetch("/api/school-users",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify({action:"list_codes"})});
+  const response=await fetch(SCHOOL_ACCESS_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY,Authorization:"Bearer "+session.access_token},body:JSON.stringify({action:"list_codes"})});
   const result=await response.json();if(!response.ok)throw new Error(result.error||"कोड सूची नहीं खुली।");
   accessCodesCache=result.codes||[];accessCodesPage=0;renderAccessCodes();
  }catch(error){host.textContent="Access Code सूची नहीं खुली: "+error.message}
@@ -201,7 +202,7 @@ $("schoolUserForm")?.addEventListener("submit",async e=>{
  const {data:{session}}=await client.auth.getSession();if(!session){status.textContent="पहले Management लॉगिन करें।";return}
  let phone=$("newUserPhone").value.trim().replace(/[\s()-]/g,"");if(/^\d{10}$/.test(phone))phone="+91"+phone;
  try{
-  const response=await fetch("/api/school-users",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify({action:"create",full_name:$("newUserName").value.trim(),phone,role:$("newUserRole").value})});
+  const response=await fetch(SCHOOL_ACCESS_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY,Authorization:"Bearer "+session.access_token},body:JSON.stringify({action:"create",full_name:$("newUserName").value.trim(),phone,role:$("newUserRole").value})});
   const data=await response.json();if(!response.ok)throw new Error(data.error||"अकाउंट नहीं बना।");
   status.textContent="अकाउंट बन गया। जारी Access Code: "+(data.access_code||data.user_id)+" | फोन: "+data.phone+" — यह कोड यूजर को शेयर करें।";
   $("schoolUserForm").reset();loadSchoolUsers();
@@ -298,7 +299,7 @@ $("loginForm").addEventListener("submit",async e=>{
  if(["teacher","student","parent","staff"].includes(pendingLoginRole)){
   const code=$("loginAccessCode").value.trim().toUpperCase();
   if(!/^SSM-[A-F0-9]{20}$/.test(code)){$("loginStatus").textContent="Management से मिला सही Access Code डालें।";return}
-  try{const r=await fetch("/api/school-users",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"code_login",code})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Access Code से प्रवेश नहीं हुआ।");const {data,error}=await client.auth.setSession(d.session);if(error)throw error;session=data.session}catch(error){$("loginStatus").textContent="लॉगिन नहीं हुआ: "+error.message;return}
+  try{const r=await fetch(SCHOOL_ACCESS_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY},body:JSON.stringify({action:"code_login",code})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Access Code से प्रवेश नहीं हुआ।");const {data,error}=await client.auth.setSession(d.session);if(error)throw error;session=data.session}catch(error){$("loginStatus").textContent="लॉगिन नहीं हुआ: "+error.message;return}
  }else{
   const login=$("loginEmail").value.trim(),password=$("loginPassword").value;
   if(login.includes("@")){const {data,error}=await client.auth.signInWithPassword({email:login,password});if(error){$("loginStatus").textContent="लॉगिन नहीं हुआ: "+error.message;return}session=data.session}
