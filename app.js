@@ -775,8 +775,8 @@ $("donationReferenceForm")?.addEventListener("submit",async e=>{
  $("donationReferenceStatus").textContent="UTR सेव हो गया। Management 4 घंटे के भीतर बैंक में मिलान करके Confirm करेगा।";loadDonationStatus(token)
 });
 $("copyDonationTrackingLink")?.addEventListener("click",async()=>{
- try{await navigator.clipboard.writeText($("donationTrackingLink").value);$("donationReferenceStatus").textContent="स्थिति लिंक कॉपी हो गया。"}
- catch{$("donationReferenceStatus").textContent="लिंक को कॉपी करके सुरक्षित रखें。"}
+ try{await navigator.clipboard.writeText($("donationTrackingLink").value);$("donationReferenceStatus").textContent="स्थिति लिंक कॉपी हो गया।"}
+ catch{$("donationReferenceStatus").textContent="लिंक को कॉपी करके सुरक्षित रखें।"}
 });
 const donationStatusToken=new URLSearchParams(location.search).get("donation_status");
 if(donationStatusToken){$("donationPage")?.classList.remove("hidden");loadDonationStatus(donationStatusToken)}
