@@ -79,7 +79,7 @@ async function showAdmin(session){
   return;
  }
  $("adminPanel").classList.remove("hidden");ensureManagementQuickActions();loadManagementNotices();loadSchoolGalleryAdmin();loadSchoolDonationsAdmin();$("adminPanel").scrollIntoView({behavior:"smooth"});
- loadAdminAds();loadPaymentAccountsAdmin();loadProductsAdmin();loadStoreOrdersAdmin();loadSchoolUsers();loadManagementDistributionAdmin();loadFeesAdmin();loadTeacherAttendanceAdmin();loadSalaryAdmin();loadSystemHealthAdmin();loadManagementAccessAdmin();
+ loadCodeAssignmentStudentOptions();loadAdminAds();loadPaymentAccountsAdmin();loadProductsAdmin();loadStoreOrdersAdmin();loadSchoolUsers();loadManagementDistributionAdmin();loadFeesAdmin();loadTeacherAttendanceAdmin();loadSalaryAdmin();loadSystemHealthAdmin();loadManagementAccessAdmin();
  const targets={overview:"adminPanel",users:"userApprovalSection",classes:"classManagementForm",students:"studentManagementForm",parents:"userApprovalSection",fees:"feeManagementSection",paymentinfo:"paymentAccountForm",expenses:"adminPanel",salary:"salaryManagementSection",attendance:"teacherAttendanceSection",staffattendance:"teacherAttendanceSection",timetable:"adminPanel",results:"adminPanel",notices:"adminPanel",grievance:"adminPanel",ads:"adForm",store:"productForm"};
  const target=$(targets[requestedModule]||"adminPanel");target?.scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -272,13 +272,16 @@ $("schoolUserForm")?.addEventListener("submit",async e=>{
  e.preventDefault();const status=$("schoolUserStatus");status.textContent="अकाउंट बनाया जा रहा है…";
  const {data:{session}}=await client.auth.getSession();if(!session){status.textContent="पहले Management लॉगिन करें।";return}
  let phone=$("newUserPhone").value.trim().replace(/[\s()-]/g,"");if(/^\d{10}$/.test(phone))phone="+91"+phone;
+ const linkedStudentId=$("newUserLinkedStudent")?.value||null;const selectedRole=$("newUserRole").value;
  try{
-  const response=await fetch(SCHOOL_ACCESS_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY,Authorization:"Bearer "+session.access_token},body:JSON.stringify({action:"create",full_name:$("newUserName").value.trim(),phone,role:$("newUserRole").value})});
+  const response=await fetch(SCHOOL_ACCESS_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY,Authorization:"Bearer "+session.access_token},body:JSON.stringify({action:"create",full_name:$("newUserName").value.trim(),phone,role:selectedRole})});
   const data=await response.json();if(!response.ok)throw new Error(data.error||"अकाउंट नहीं बना।");
-  status.textContent="अकाउंट बन गया। जारी Access Code: "+(data.access_code||data.user_id)+" | फोन: "+data.phone+" — यह कोड यूजर को शेयर करें।";
-  $("schoolUserForm").reset();loadSchoolUsers();
+  let linkMessage="";if(linkedStudentId&&["student","parent"].includes(selectedRole)&&data.user_id){const field=selectedRole==="student"?"student_user_id":"parent_user_id";const {error:linkError}=await client.from("students").update({[field]:data.user_id}).eq("id",linkedStudentId);linkMessage=linkError?" अकाउंट बन गया, लेकिन विद्यार्थी लिंक नहीं हुआ: "+linkError.message:" विद्यार्थी रिकॉर्ड से लिंक हो गया।"}
+  status.textContent="अकाउंट बन गया। जारी Access Code: "+(data.access_code||data.user_id)+" | फोन: "+data.phone+" — यह कोड यूजर को शेयर करें।"+linkMessage;
+  $("schoolUserForm").reset();loadSchoolUsers();loadCodeAssignmentStudentOptions();
  }catch(error){status.textContent=error.message}
 });
+async function loadCodeAssignmentStudentOptions(){const select=$("newUserLinkedStudent");if(!select||!client)return;const {data,error}=await client.from("students").select("id,student_name,parent_name,admission_no,roll_number,parent_phone,class_id,classes(class_name,section)").eq("is_active",true).order("student_name");if(error){select.innerHTML='<option value="">विद्यार्थी सूची नहीं खुली</option>';return}select.innerHTML='<option value="">विद्यार्थी चुनें (वैकल्पिक)</option>'+(data||[]).map(s=>'<option value="'+s.id+'">'+escapeHtml(s.student_name)+' — '+escapeHtml(s.admission_no)+' — '+escapeHtml(s.classes?.class_name||"कक्षा")+(s.roll_number?' — Roll '+escapeHtml(s.roll_number):"")+(s.parent_name?' — पिता/अभिभावक: '+escapeHtml(s.parent_name):"")+'</option>').join("");select.onchange=()=>{const s=(data||[]).find(x=>x.id===select.value);$("newUserStudentDetails").textContent=s?("विद्यार्थी: "+s.student_name+" | पिता/अभिभावक: "+(s.parent_name||"—")+" | कक्षा: "+(s.classes?.class_name||"—")+" "+(s.classes?.section||"")+" | रोल नंबर: "+(s.roll_number||"—")+" | Admission: "+(s.admission_no||"—")+" | फोन: "+(s.parent_phone||"—")):"विद्यार्थी चुनने पर पिता का नाम, कक्षा, रोल नंबर और Admission Number दिखेगा।";};}
 async function loadClassAndStudentManagement(){
  const classes=await client.from("classes").select("id,class_name,section,academic_year").order("class_name");
  const classSelect=$("newStudentClass");
