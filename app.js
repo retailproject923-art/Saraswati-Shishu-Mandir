@@ -726,9 +726,10 @@ async function renderDonationPage(){
  if(!data?.length){host.textContent="विद्यालय ने अभी दान के लिए बैंक/UPI विवरण प्रकाशित नहीं किए हैं।";return}
  host.innerHTML=data.map(a=>`<article class="payment-public-card"><h3>🏦 ${escapeHtml(a.bank_name||"विद्यालय बैंक खाता")}</h3><p><b>खाताधारक का नाम:</b> ${escapeHtml(a.account_holder)}</p><p><b>बैंक अकाउंट नंबर:</b> <span class="account-number">${escapeHtml(a.account_number)}</span></p><p><b>IFSC कोड:</b> ${escapeHtml(a.ifsc_code||"—")}</p><p><b>UPI ID:</b> <span class="account-number">${escapeHtml(a.upi_id||"—")}</span></p>${a.qr_image_url?`<h4>दान QR कोड</h4><img class="payment-qr" src="${escapeAttr(a.qr_image_url)}" alt="विद्यालय दान QR कोड" loading="lazy">`:""}${a.upi_id?`<p><a class="primary donation-pay" href="upi://pay?pa=${encodeURIComponent(a.upi_id)}&pn=${encodeURIComponent(a.account_holder||"Saraswati Shishu Mandir")}&cu=INR">UPI ऐप से भुगतान करें</a></p>`:""}<p>${escapeHtml(a.payment_instructions||"दान करने से पहले प्राप्तकर्ता का नाम, बैंक विवरण और राशि की पुष्टि करें।")}</p><div class="donation-upi-link" data-upi="${escapeAttr(a.upi_id||"")}" data-holder="${escapeAttr(a.account_holder)}"></div></article>`).join("");
 }
+$("donationPurpose")?.addEventListener("change",()=>{const wrap=$("donationOtherPurposeWrap"),field=$("donationOtherPurpose");if(!wrap||!field)return;const custom=$("donationPurpose").value==="अन्य";wrap.classList.toggle("hidden",!custom);field.required=custom;if(!custom)field.value=""});
 $("donationForm")?.addEventListener("submit",async e=>{
  e.preventDefault();
- const amount=Number($("donationAmount").value),purpose=$("donationPurpose").value,name=$("donorName").value.trim();
+ const amount=Number($("donationAmount").value),name=$("donorName").value.trim();let purpose=$("donationPurpose").value;if(purpose==="अन्य"){purpose=$("donationOtherPurpose")?.value.trim()||"";if(!purpose){$("donationStatus").textContent="कृपया दान का विशेष उद्देश्य लिखें।";return}}
  if(!Number.isFinite(amount)||amount<1){$("donationStatus").textContent="कृपया सही राशि भरें।";return}
  const phone=$("donorPhone")?.value.trim()||null;
  $("donationStatus").textContent="दान अनुरोध सेव हो रहा है…";
