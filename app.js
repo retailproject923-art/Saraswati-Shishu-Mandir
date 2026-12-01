@@ -32,23 +32,88 @@ function escapeHtml(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","
 async function loadAds(){if(!client){renderAds(cachedAds());return}try{const {data,error}=await client.from("app_advertisements").select("id,title,message,image_path,target_url,display_order,duration_seconds,is_active,starts_at,ends_at").eq("is_active",true).order("display_order");if(error)throw error;const now=Date.now();const valid=(data||[]).filter(a=>(!a.starts_at||new Date(a.starts_at).getTime()<=now)&&(!a.ends_at||new Date(a.ends_at).getTime()>=now));localStorage.setItem("school_ads_cache",JSON.stringify(valid));renderAds(valid)}catch(e){console.warn("Ads offline/unavailable",e);renderAds(cachedAds())}}
 function openRoleLogin(role,moduleId=null){closeModule();pendingLoginRole=role;pendingModuleId=moduleId;const codeOnly=["teacher","student","parent","staff"].includes(role);$("loginCodeLabel")?.classList.toggle("hidden",!codeOnly);$("loginEmail").parentElement.classList.toggle("hidden",codeOnly);$("loginPassword").parentElement.classList.toggle("hidden",codeOnly);$("forgotPasswordBtn").classList.toggle("hidden",codeOnly);const titles={teacher:"शिक्षक लॉगिन",student:"विद्यार्थी लॉगिन",parent:"अभिभावक लॉगिन",staff:"कर्मचारी लॉगिन",management:"प्रबंधन लॉगिन"};const title=$("loginDialogTitle");if(title)title.textContent=titles[role]||"प्रबंधन लॉगिन";$("loginStatus").textContent="";$("loginDialog").showModal();}
 async function openAdmin(moduleId=null){closeModule();pendingLoginRole="management";pendingModuleId=moduleId;if(!client){alert("लॉगिन सेवा अभी उपलब्ध नहीं है।");return}const {data:{session}}=await client.auth.getSession();if(!session){openRoleLogin("management",moduleId);return}await showAdmin(session)}
+function ensureManagementWorkspaceLayout(){
+ const panel=$("adminPanel");if(!panel||$("managementWorkspaceReady"))return;
+ const toolsHost=panel.querySelector(".management-tools");if(!toolsHost)return;
+ const make=(id,title,description="")=>{let s=$(id);if(!s){s=document.createElement("section");s.id=id;s.className="admin-tool-card management-workspace-page";s.innerHTML="<h2>"+title+"</h2>"+(description?"<p>"+description+"</p>":"");toolsHost.append(s)}return s};
+ const move=(id,host)=>{const el=$(id);if(el&&el!==host&&!host.contains(el))host.append(el)};
+ const pages={
+  addUser:make("managementAddUserPage","👤 Add User / Management सदस्य जोड़ें","केवल पाँच Management सदस्य; ईमेल OTP सत्यापन के बाद ही पूरा एक्सेस।"),
+  access:make("managementAccessCodesPage","🔑 Access Codes / ID अप्रूवल","1,500 विद्यार्थी, 100 शिक्षक और 100 स्टाफ ID; हर व्यक्ति का पूरा विवरण और अप्रूवल।"),
+  student:make("managementAddStudentPage","🎓 Add Student / विद्यार्थी जोड़ें","विद्यार्थी का पूरा प्रवेश और अभिभावक विवरण।"),
+  fees:make("managementFeesPage","💳 Fee Records / फीस रिकॉर्ड","कक्षा-वार फीस, छात्र की फीस हिस्ट्री और स्कूल बैंक / UPI / QR विवरण।"),
+  payroll:make("managementPayrollPage","💼 Payroll / पेरोल","शिक्षक और स्टाफ की हाजिरी, वेतन और भुगतान रिकॉर्ड।"),
+  gallery:make("managementGalleryPage","🖼️ School Gallery / स्कूल गैलरी","स्कूल का इतिहास, फोटो और वीडियो; विवरण 1 से 500 शब्द तक।"),
+  store:make("managementStorePage","🛍️ School Store / स्कूल स्टोर","सामान जोड़ें/हटाएँ और किस विद्यार्थी ID से ऑर्डर आया, उसका रिकॉर्ड।"),
+  donation:make("managementDonationPage","🙏 Donation / दान","दान के लिए बैंक, कार्ड/UPI और QR विवरण; सभी दानदाताओं के रिकॉर्ड।"),
+  ads:make("managementAdsPage","📣 प्रचार / Advertisement","सभी यूजर के लिए प्रचार जोड़ें और प्रकाशित करें।"),
+  notices:make("managementNoticesPage","📢 Notices / सूचना","सूचना को विद्यार्थी, अभिभावक, शिक्षक, स्टाफ या सभी तक भेजें।"),
+  classes:make("managementClassesPage","📚 Classes / विषय और शिक्षक असाइन करें","हर कक्षा में विषय और शिक्षक का रिकॉर्ड।"),
+  live:make("managementLivePage","🎥 Live Class / लाइव क्लास रिपोर्ट","किस शिक्षक ने कितनी लाइव क्लास की, उसका रिकॉर्ड।"),
+  books:make("managementBookDonationPage","📚 Kitabdaan / किताब दान","विद्यार्थियों की दान की गई किताबों का विवरण।"),
+  expenses:make("managementExpensesPage","🧾 Expenses / खर्च","स्कूल के खर्च जोड़ें, रिकॉर्ड देखें और हटाएँ।"),
+  contacts:make("managementContactsPage","☎️ School Contacts / स्कूल संपर्क","संपर्क व्यक्ति, मोबाइल नंबर और विवरण जोड़ें।"),
+  manual:make("managementManualPage","📖 App User Manual / ऐप उपयोग विधि","Management, शिक्षक, स्टाफ, विद्यार्थी और अभिभावक के लिए ऐप चलाने की विधि।")
+ };
+ const userApproval=$("userApprovalSection");
+ move("schoolUserForm",pages.addUser);move("schoolUserList",pages.addUser);
+ move("teacherEmployeeSection",pages.access);move("staffEmployeeSection",pages.access);move("schoolAccessCodeList",pages.access);
+ if(userApproval)userApproval.remove();
+ move("studentManagementForm",pages.student);
+ move("feeManagementSection",pages.fees);
+ move("teacherClassAssignmentSection",pages.classes);
+ move("salaryManagementSection",pages.payroll);move("teacherAttendanceSection",pages.payroll);
+ move("schoolGallerySection",pages.gallery);
+ move("managementDonationSection",pages.donation);move("paymentAccountForm",pages.donation);move("paymentAccountList",pages.donation);
+ move("productForm",pages.store);move("productAdminList",pages.store);move("storeAdminOrders",pages.store);
+ move("adForm",pages.ads);move("adminAds",pages.ads);
+ move("managementNoticeSection",pages.notices);
+ move("liveClassManagementSection",pages.live);
+ const hiddenSections=["systemHealthSection","managementDistributionSection","managementAccessSection","managementTaskSection"];
+ hiddenSections.forEach(id=>{const el=$(id);if(el)el.hidden=true});
+ pages.books.innerHTML+='<form id="bookDonationAdminForm" class="form"><label>विद्यार्थी / दानदाता का नाम<input id="bookDonorName" required maxlength="120"></label><label>Student ID<input id="bookDonorId" maxlength="40"></label><label>कक्षा<input id="bookDonorClass" maxlength="40"></label><label>किताब का नाम<input id="bookTitle" required maxlength="180"></label><label>किताबों की संख्या<input id="bookQuantity" type="number" min="1" value="1" required></label><label>स्थिति / विवरण<textarea id="bookCondition" maxlength="500"></textarea></label><button class="primary" type="submit">किताब दान रिकॉर्ड सेव करें</button><p id="bookDonationStatus" role="status"></p></form><div id="bookDonationList"></div>';
+ pages.expenses.innerHTML+='<form id="managementExpenseForm" class="form"><label>तारीख<input id="expenseDate" type="date" required></label><label>खर्च की श्रेणी<input id="expenseCategory" required maxlength="100"></label><label>विवरण<input id="expenseDescription" required maxlength="500"></label><label>किसको भुगतान<input id="expenseVendor" maxlength="120"></label><label>राशि ₹<input id="expenseAmount" type="number" min="0.01" step="0.01" required></label><label>भुगतान माध्यम<select id="expensePaymentMode"><option>UPI</option><option>Bank Transfer</option><option>Cash</option><option>Card</option></select></label><button class="primary" type="submit">खर्च सेव करें</button><p id="expenseAdminStatus" role="status"></p></form><div id="managementExpenseList"></div>';
+ pages.contacts.innerHTML+='<form id="schoolContactAdminForm" class="form"><label>नाम / विभाग<input id="schoolContactName" required maxlength="120"></label><label>पद / संबंध<input id="schoolContactRole" maxlength="120"></label><label>मोबाइल नंबर<input id="schoolContactPhone" type="tel" required maxlength="20"></label><label>ईमेल<input id="schoolContactEmail" type="email" maxlength="160"></label><label>पता / विवरण<textarea id="schoolContactDetails" maxlength="500"></textarea></label><button class="primary" type="submit">संपर्क सेव करें</button><p id="schoolContactStatus" role="status"></p></form><div id="schoolContactList"></div>';
+ pages.manual.innerHTML+='<div class="admin-record"><h3>Management</h3><p>यूजर और ID जारी करें, विद्यार्थी जोड़ें, फीस और बैंक विवरण सेट करें, पेरोल/हाजिरी देखें, गैलरी/स्टोर/दान/प्रचार/नोटिस/कक्षाएँ/लाइव क्लास/किताब दान/खर्च/संपर्क संभालें।</p><h3>Teacher और Staff</h3><p>अपने जारी किए गए Employee ID / Access Code से लॉगिन करें। शिक्षक को असाइन की गई कक्षा और विषय, लाइव क्लास, हाजिरी, वेतन और स्कूल नोटिस देखें।</p><h3>Student और Parent</h3><p>जारी Student ID / Parent login से लॉगिन करें। फीस रिकॉर्ड, स्कूल स्टोर, दान, किताब दान, नोटिस और उपलब्ध कक्षा सेवाएँ देखें।</p><p>सुरक्षा के लिए अपना OTP, पासवर्ड या Access Code किसी अनधिकृत व्यक्ति से साझा न करें।</p></div>';
+ $("managementWorkspaceReady")?.remove();
+ const marker=document.createElement("span");marker.id="managementWorkspaceReady";marker.hidden=true;panel.append(marker);
+ ensureManagementNoticePanel();
+}
 function ensureManagementQuickActions(){
  const panel=$("adminPanel");if(!panel||$("managementQuickActions"))return;
- const bar=document.createElement("div");bar.id="managementQuickActions";bar.className="admin-quick-actions";
- const en=document.documentElement.lang==="en";bar.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:12px;margin:12px 0 18px";
- const actions=[["schoolUserForm","👤",en?"Add User":"यूजर जोड़ें"],["userApprovalSection","🔑","Access Codes"],["studentManagementForm","🎓",en?"Add Student":"विद्यार्थी जोड़ें"],["feeManagementSection","💳",en?"Fees & Records":"फीस / रिकॉर्ड"],["salaryManagementSection","💼",en?"Payroll":"पेरोल"],["teacherAttendanceSection","📍",en?"Attendance":"अटेंडेंस"],["schoolGallerySection","🖼️",en?"School Gallery":"स्कूल गैलरी"],["productForm","🛍️",en?"Store / Clothing":"स्टोर / कपड़े"],["managementAccessSection","🔐",en?"Permissions":"एक्सेस अनुमति"],["managementDonationSection","🙏",en?"Donations":"दान प्रबंधन"],["adForm","📣",en?"Advertisements":"विज्ञापन"],["store","🛒",en?"Open Store":"स्टोर खोलें"],["teacherClassAssignmentSection","👩‍🏫",en?"Class / Teacher":"कक्षा / टीचर"],["managementNoticeSection","📢",en?"Notices":"नोटिस"],["managementTaskSection","📋",en?"Tasks":"टास्क"],["liveClassManagementSection","🎥",en?"Live Class Report":"लाइव क्लास रिपोर्ट"]];
- const unique=[],seen=new Set();actions.forEach(([target,icon,label])=>{if(seen.has(target))return;seen.add(target);unique.push([target,icon,label])});
- unique.forEach(([target,icon,label])=>{const b=document.createElement("button");b.type="button";b.className="primary management-icon-only";b.innerHTML='<span aria-hidden="true">'+icon+'</span><small>'+escapeHtml(label)+'</small>';b.title=label;b.setAttribute("aria-label",label);b.dataset.quickAdmin=target;bar.appendChild(b)});
+ ensureManagementWorkspaceLayout();
+ const bar=document.createElement("div");bar.id="managementQuickActions";bar.className="admin-quick-actions management-dashboard-grid";
+ const en=document.documentElement.lang==="en";
+ const actions=[
+  ["managementAddUserPage","👤",en?"Add User":"यूजर जोड़ें"],
+  ["managementAccessCodesPage","🔑",en?"Access Codes":"एक्सेस कोड"],
+  ["managementAddStudentPage","🎓",en?"Add Student":"विद्यार्थी जोड़ें"],
+  ["managementFeesPage","💳",en?"Fee Records":"फीस रिकॉर्ड"],
+  ["managementPayrollPage","💼",en?"Payroll":"पेरोल"],
+  ["managementGalleryPage","🖼️",en?"School Gallery":"स्कूल गैलरी"],
+  ["managementStorePage","🛍️",en?"School Store":"स्कूल स्टोर"],
+  ["managementDonationPage","🙏",en?"Donation":"डोनेशन"],
+  ["managementAdsPage","📣",en?"Advertisement":"प्रचार"],
+  ["managementNoticesPage","📢",en?"Notices":"नोटिस"],
+  ["managementClassesPage","📚",en?"Classes":"क्लास / विषय"],
+  ["managementLivePage","🎥",en?"Live Class":"लाइव क्लास"],
+  ["managementBookDonationPage","📖",en?"Book Donation":"किताबदान"],
+  ["managementExpensesPage","🧾",en?"Expenses":"एक्सपेंस"],
+  ["managementContactsPage","☎️",en?"School Contacts":"स्कूल संपर्क"],
+  ["managementManualPage","📘",en?"App User Manual":"ऐप यूजर मेनू"]
+ ];
+ actions.forEach(([target,icon,label])=>{const b=document.createElement("button");b.type="button";b.className="primary management-icon-only";b.innerHTML='<span aria-hidden="true">'+icon+'</span><small>'+escapeHtml(label)+'</small>';b.title=label;b.setAttribute("aria-label",label);b.dataset.quickAdmin=target;bar.appendChild(b)});
  const head=panel.querySelector(".section-head");if(head)head.after(bar);else panel.prepend(bar);
- ensureManagementNoticePanel();
- const focusBack=document.createElement("button");focusBack.type="button";focusBack.id="managementFocusBack";focusBack.className="outline";focusBack.textContent="↩️";focusBack.title="सभी आइकन";focusBack.setAttribute("aria-label","सभी आइकन दिखाएँ");focusBack.hidden=true;bar.prepend(focusBack);
- const hideManagementSections=()=>{[...panel.children].forEach(el=>{if(el===bar||el===head)el.style.display="";else el.style.display="none"});bar.querySelectorAll("[data-quick-admin]").forEach(b=>b.hidden=false);focusBack.hidden=true};
- function focusManagementSection(targetId){const target=$(targetId);if(!target)return;let root=target;while(root.parentElement&&root.parentElement!==panel)root=root.parentElement;[...panel.children].forEach(el=>{el.style.display=(el===root||el===bar||el===head)?"":"none"});bar.querySelectorAll("[data-quick-admin]").forEach(b=>b.hidden=true);focusBack.hidden=false;root.scrollIntoView({behavior:"smooth",block:"start"})}
- hideManagementSections();
- focusBack.addEventListener("click",()=>{hideManagementSections();panel.scrollIntoView({behavior:"smooth",block:"start"})});
- bar.addEventListener("click",e=>{const button=e.target.closest("[data-quick-admin]");const target=button?.dataset.quickAdmin;if(!target)return;if(target==="store"){openStorePage();$("moduleDetail").classList.remove("hidden");return}focusManagementSection(target)});
+ const back=document.createElement("button");back.type="button";back.id="managementFocusBack";back.className="outline management-back";back.textContent="↩ वापस";back.hidden=true;bar.after(back);
+ const pages=[...panel.querySelectorAll(".management-workspace-page")];
+ const showHome=()=>{pages.forEach(p=>p.hidden=true);bar.hidden=false;back.hidden=true;panel.scrollIntoView({behavior:"smooth",block:"start"})};
+ const showPage=id=>{const page=$(id);if(!page)return;pages.forEach(p=>p.hidden=p!==page);bar.hidden=true;back.hidden=false;page.scrollIntoView({behavior:"smooth",block:"start"})};
+ showHome();
+ bar.addEventListener("click",e=>{const b=e.target.closest("[data-quick-admin]");if(b)showPage(b.dataset.quickAdmin)});
+ back.addEventListener("click",showHome);
  ensureParentLinkField();
 }
+
 function ensureParentLinkField(){
  const form=$("studentManagementForm");if(!form||$("newStudentParentAccount"))return;
  const select=document.createElement("select");select.id="newStudentParentAccount";select.innerHTML="<option value=\"\">Parent Login जोड़ें (वैकल्पिक)</option>";
