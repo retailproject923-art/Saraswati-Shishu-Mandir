@@ -119,3 +119,15 @@ body.role-portal-mode #moduleDetail:not(.hidden),body.role-portal-mode #donation
 #sharedRoleAI:has(#sraiPanel:not([hidden])) .srai-panel{position:fixed;inset:0;width:100vw;height:100dvh;margin:0;max-height:none;border-radius:0;z-index:2147483646}
 #sharedRoleAI:has(#sraiPanel:not([hidden])) #sraiLaunch{display:none}
 @media(max-width:520px){.access-code-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Separate access-code groups and parent/student quick-service tiles */
+.access-code-category-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.access-code-category-tabs button{font-size:.92rem;padding:10px 13px}
+.access-code-category{border:1px solid #eaded2;background:#fffaf4;border-radius:16px;padding:16px;margin:12px 0}
+.student-parent-shortcuts{margin:18px 0;padding:18px;border:1px solid #eaded2;background:#fffaf4;border-radius:18px}
+.student-parent-service-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px}
+.student-parent-service-grid button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:5px;padding:16px;border:1px solid #eaded2;border-radius:16px;background:#fff;color:var(--ink);cursor:pointer}
+.student-parent-service-grid button span{font-size:30px}
+.student-parent-service-grid button b{color:var(--red)}
+.student-parent-service-grid button small{color:var(--muted);font-size:12px}
+@media(max-width:650px){.student-parent-service-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.access-code-category-tabs button{flex:1 1 100%}}
