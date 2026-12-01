@@ -3,6 +3,19 @@ const SUPABASE_KEY="sb_publishable_lrP4onruHeKnZwgkeBjUPg_Yk3ik6-7";
 const SCHOOL_ACCESS_ENDPOINT=SUPABASE_URL+"/functions/v1/school-access";
 const client=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id);
+let disabledAccessLockShown=false;
+async function verifyActiveSchoolAccount(){
+ if(!client||disabledAccessLockShown)return;
+ const {data:{session}}=await client.auth.getSession();if(!session)return;
+ const {data:profile,error}=await client.from("profiles").select("is_active,role").eq("id",session.user.id).maybeSingle();
+ if(error||!profile||profile.is_active!==false)return;
+ disabledAccessLockShown=true;
+ const lock=document.createElement("div");lock.id="disabledSchoolAccountLock";lock.setAttribute("role","alertdialog");lock.setAttribute("aria-modal","true");
+ lock.style.cssText="position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:24px;background:#16110f;color:#fff;text-align:center;font:600 18px system-ui";
+ lock.innerHTML='<div><div style="font-size:48px">🔒</div><h2>Access Code बंद है</h2><p>Management ने आपका कोड Decline / बंद कर दिया है।<br>ऐप का एक्सेस रोक दिया गया है।</p><p style="font-size:14px;font-weight:400">दोबारा सक्रिय करने के लिए स्कूल Management से संपर्क करें।</p></div>';
+ document.body.appendChild(lock);await client.auth.signOut();
+}
+if(client){setInterval(()=>verifyActiveSchoolAccount(),15000);window.addEventListener("focus",verifyActiveSchoolAccount);document.addEventListener("visibilitychange",()=>{if(!document.hidden)verifyActiveSchoolAccount()});}
 const portalMode=new URLSearchParams(location.search).get("portal");
 function fixRishikaName(value){return String(value??"").replace(/रीवीसा|रीविसा|रीवीशा|रीवीका|रीविका|रिवीसा|रीसिका|ऋषिका|रिशिका/g,"ऋषिका").replace(/Reevisa|Reevika|Reevica|Reevisha|Revisa|Rivisa|Rivika|Risika|Rishika/gi,"Rishika");}
 
@@ -194,12 +207,24 @@ function renderAccessCodes(){
  host.innerHTML='<p><b>'+accessCodesCache.length+'</b> कुल कोड · '+accessCodesCache.filter(x=>!x.assigned_user_id&&x.is_active).length+' अप्रयुक्त · '+accessCodesCache.filter(x=>x.assigned_user_id&&x.is_active).length+' जारी</p>'+
  '<div class="access-code-category-tabs">'+Object.entries(groups).map(([key,g])=>'<button type="button" class="'+(key===accessCodesCategory?"primary":"outline")+'" data-access-category="'+key+'">'+g.title+' ('+g.items.length+')</button>').join("")+'</div>'+
  '<section class="access-code-category"><h3>'+active.title+'</h3><p>इस सेक्शन में इसी भूमिका को जारी किए गए कोड दिखेंगे। अप्रयुक्त कोड अलग सेक्शन में हैं।</p>'+
- (items.length?'<div class="access-code-grid">'+items.map(x=>'<article class="admin-record access-code-item"><b>'+escapeHtml(x.code)+'</b><small>'+escapeHtml(x.assigned_role||"अप्रयुक्त")+' · '+(x.assigned_user_id?"जारी":"Available")+'</small><div class="record-actions"><button class="outline" type="button" data-copy-access-code="'+escapeAttr(x.code)+'">कोड कॉपी</button></div></article>').join("")+'</div>':'<p class="muted">इस सेक्शन में अभी कोई कोड जारी नहीं हुआ है। Management से इस भूमिका का अकाउंट बनाएँ, कोड यहाँ दिखाई देगा।</p>')+
+ (items.length?'<div class="access-code-grid">'+items.map(x=>'<article class="admin-record access-code-item"><b>'+escapeHtml(x.code)+'</b><small>'+escapeHtml(x.assigned_role||"अप्रयुक्त")+' · '+(x.assigned_user_id?"जारी":"Available")+' · '+(x.is_active?"Active":"Declined")+'</small><div class="record-actions"><button class="outline" type="button" data-copy-access-code="'+escapeAttr(x.code)+'">कोड कॉपी</button><button class="'+(x.is_active?"outline":"primary")+'" type="button" data-access-status="'+escapeAttr(x.id)+'" data-next-active="'+(x.is_active?"false":"true")+'">'+(x.is_active?"Decline":"Activate")+'</button></div></article>').join("")+'</div>':'<p class="muted">इस सेक्शन में अभी कोई कोड जारी नहीं हुआ है। Management से इस भूमिका का अकाउंट बनाएँ, कोड यहाँ दिखाई देगा।</p>')+
  '<div class="record-actions"><button class="outline" type="button" id="accessCodesPrev" '+(accessCodesPage===0?"disabled":"")+'>पिछले 100</button><span>पेज '+(accessCodesPage+1)+' / '+Math.max(1,Math.ceil(active.items.length/pageSize))+'</span><button class="outline" type="button" id="accessCodesNext" '+(start+pageSize>=active.items.length?"disabled":"")+'>अगले 100</button></div></section>';
  host.querySelectorAll("[data-access-category]").forEach(b=>b.addEventListener("click",()=>{accessCodesCategory=b.dataset.accessCategory;accessCodesPage=0;renderAccessCodes()}));
  host.querySelector("#accessCodesPrev")?.addEventListener("click",()=>{accessCodesPage=Math.max(0,accessCodesPage-1);renderAccessCodes()});
  host.querySelector("#accessCodesNext")?.addEventListener("click",()=>{accessCodesPage++;renderAccessCodes()});
  host.querySelectorAll("[data-copy-access-code]").forEach(b=>b.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(b.dataset.copyAccessCode);b.textContent="कॉपी हो गया";}catch{alert("कोड: "+b.dataset.copyAccessCode)}}));
+ host.querySelectorAll("[data-access-status]").forEach(button=>button.addEventListener("click",async()=>{
+  const codeId=button.dataset.accessStatus,nextActive=button.dataset.nextActive==="true";
+  const {data:{session}}=await client.auth.getSession();if(!session){alert("Management login आवश्यक है।");return}
+  button.disabled=true;button.textContent="अपडेट हो रहा है…";
+  try{
+   const response=await fetch(SCHOOL_ACCESS_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY,Authorization:"Bearer "+session.access_token},body:JSON.stringify({action:"set_code_status",code_id:codeId,is_active:nextActive})});
+   const result=await response.json();if(!response.ok)throw new Error(result.error||"कोड स्थिति अपडेट नहीं हुई।");
+   const row=accessCodesCache.find(x=>x.id===codeId);if(row)row.is_active=nextActive;
+   renderAccessCodes();const note=document.createElement("p");note.setAttribute("role","status");note.style.cssText="padding:10px;border-radius:10px;background:#edf7ef;color:#1f6332";
+   note.textContent=nextActive?"कोड Active कर दिया गया।":"कोड Decline कर दिया गया। यूजर का ऐप एक्सेस बंद है।";host.prepend(note);
+  }catch(error){button.disabled=false;button.textContent=nextActive?"Activate":"Decline";alert(error.message)}
+ }));
 }
 $("schoolUserList")?.addEventListener("click",async e=>{
  const id=e.target.dataset.userToggle;if(!id)return;
