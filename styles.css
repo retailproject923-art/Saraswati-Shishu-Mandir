@@ -285,3 +285,7 @@ body.authenticated-workspace[data-auth-workspace="adminPanel"] main>#adminPanel,
 body.authenticated-workspace[data-auth-workspace="roleDashboard"] main>#roleDashboard{display:block!important;visibility:visible!important;pointer-events:auto!important}
 body.authenticated-workspace main>#moduleDetail:not(.hidden){display:block!important;visibility:visible!important;pointer-events:auto!important}
 body.authenticated-workspace #aiWidget{display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;position:fixed!important;right:12px!important;bottom:12px!important;z-index:2147483000!important}
+
+
+/* No public/outside advertisements; management settings remain available. */
+#adsSection{display:none!important}
