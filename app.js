@@ -575,7 +575,7 @@ $("studentFeeCards")?.addEventListener("click",async e=>{
  const paid=(payments||[]).filter(p=>p.payment_status==="verified").reduce((n,p)=>n+Number(p.amount),0);
  const total=Number(e.target.dataset.total||0);
  await client.from("fee_invoices").update({status:paid>=total?"paid":paid>0?"partial":"pending"}).eq("id",id);
- loadStudentFeeCards();
+ loadStudentFeeCards();loadFeePaymentHistoryAdmin();
 });
 
 let editingAdImagePath=null;
