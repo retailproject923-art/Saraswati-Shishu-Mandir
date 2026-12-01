@@ -255,7 +255,7 @@ body.module-dialog-open main>#moduleDetail:not(.hidden) .detail-card{visibility:
 
 /* Strict single-page app shell: no unrelated sections beneath the role menu */
 body.app-shell-mode main>:not(#schoolApps):not(#moduleDetail){display:none!important}
-body.app-shell-mode footer,body.app-shell-mode #aiWidget{display:none!important}
+body.app-shell-mode footer{display:none!important}body.app-shell-mode #aiWidget{display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
 body.app-shell-mode #schoolApps{display:block!important}
 #portalSlideTrack>.portal-slide[hidden]{display:none!important}
 body.app-shell-mode .school-app-note{display:none!important}
@@ -272,3 +272,9 @@ body.authenticated-workspace #adminPanel:not(.hidden),
 body.authenticated-workspace #roleDashboard:not(.hidden){display:block!important;visibility:visible!important;pointer-events:auto!important}
 body.authenticated-workspace #adminPanel *,
 body.authenticated-workspace #roleDashboard *{pointer-events:auto}
+
+/* Compact floating Rishika AI launcher remains available on all three school role screens */
+body.app-shell-mode #aiWidget{position:fixed!important;right:12px!important;bottom:12px!important;z-index:2147483000!important}
+body.app-shell-mode .ai-launcher{width:48px!important;height:48px!important;min-width:48px!important;padding:0!important;justify-content:center!important;border-radius:50%!important}
+body.app-shell-mode .ai-launcher-icon{width:28px!important;height:28px!important}
+body.app-shell-mode .ai-online-dot{position:absolute!important;right:1px!important;top:1px!important;width:9px!important;height:9px!important}
