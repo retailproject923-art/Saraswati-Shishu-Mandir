@@ -325,3 +325,9 @@ body.authenticated-workspace #aiWidget{display:block!important;visibility:visibl
 .role-module-back{margin:8px 0 12px}
 #managementQuickActions [data-quick-admin][hidden]{display:none!important}
 @media(max-width:520px){.unified-role-dashboard{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.unified-role-dashboard .role-icon-only{min-height:70px;padding:7px 4px}.unified-role-dashboard .role-icon-only>span{font-size:22px}.unified-role-dashboard .role-icon-only b{font-size:10px!important}}
+
+/* Management dashboard icons show short names and switch to one selected work panel */
+.management-icon-only{min-width:62px;min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:8px 4px;font-size:22px;white-space:normal}
+.management-icon-only>span{font-size:24px;line-height:1.1}
+.management-icon-only>small{display:block;font-size:10px;line-height:1.15;text-align:center;font-weight:600;overflow-wrap:anywhere}
+@media(max-width:520px){.management-icon-only{min-height:68px;padding:7px 3px}.management-icon-only>span{font-size:21px}.management-icon-only>small{font-size:9px}}
