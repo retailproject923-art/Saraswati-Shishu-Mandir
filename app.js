@@ -64,12 +64,16 @@ async function loadStudentAccountOptions(){
  select.innerHTML="<option value=\"\">Student Login जोड़ें (वैकल्पिक)</option>"+(data||[]).map(p=>'<option value="'+escapeAttr(p.id)+'">'+escapeHtml(p.full_name||p.login_id||"Student")+' — '+escapeHtml(p.login_id||p.phone||"")+'</option>').join("");
 }
 function prepareAuthenticatedWorkspace(targetId){
- document.body.classList.remove("app-shell-mode");
- document.body.classList.add("authenticated-workspace");
- const main=document.querySelector("main");
+ const body=document.body,main=document.querySelector("main");
+ body.classList.remove("app-shell-mode");
+ body.classList.add("authenticated-workspace");
+ body.dataset.authWorkspace=targetId;
  if(main)[...main.children].forEach(el=>{
-  if(el.id===targetId){el.classList.remove("hidden");el.setAttribute("aria-hidden","false")}
-  else if(el.id!=="moduleDetail"){el.classList.add("hidden");el.setAttribute("aria-hidden","true")}
+  if(el.id===targetId){el.classList.remove("hidden");el.setAttribute("aria-hidden","false");el.inert=false}
+  else if(el.id==="moduleDetail"){
+   const open=activeModuleId!==null;
+   el.classList.toggle("hidden",!open);el.setAttribute("aria-hidden",String(!open));el.inert=!open;
+  }else{el.classList.add("hidden");el.setAttribute("aria-hidden","true");el.inert=true}
  });
 }
 function ensureManagementTaskPanel(){
@@ -643,6 +647,9 @@ galleryDescription?.addEventListener("input",()=>{const count=galleryDescription
 $("schoolGalleryPostForm")?.addEventListener("submit",e=>{e.preventDefault();uploadSchoolGalleryPost(e.currentTarget)});
 function showPortal(page){
  closeModule();
+ document.body.classList.remove("authenticated-workspace","role-portal-mode");
+ delete document.body.dataset.authWorkspace;delete document.body.dataset.portalMode;
+ document.querySelectorAll("main>*").forEach(el=>{el.inert=false;el.removeAttribute("aria-hidden")});
  document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
  const home=page==="home",donation=page==="donation",schoolGallery=page==="schoolGallery";
  $("donationPage")?.classList.toggle("hidden",!donation);
