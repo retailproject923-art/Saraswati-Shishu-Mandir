@@ -106,7 +106,7 @@ function ensureManagementQuickActions(){
  const head=panel.querySelector(".section-head");if(head)head.after(bar);else panel.prepend(bar);
  const back=document.createElement("button");back.type="button";back.id="managementFocusBack";back.className="outline management-back";back.textContent="↩ वापस";back.hidden=true;bar.after(back);
  const toolsHost=panel.querySelector(".management-tools");
- const pages=[...panel.querySelectorAll(".managementAddUserPage, .managementAccessCodesPage, .managementAddStudentPage, .managementFeesPage, .managementPayrollPage, .managementGalleryPage, .managementStorePage, .managementDonationPage, .managementAdsPage, .managementNoticesPage, .managementClassesPage, .managementLivePage, .managementBookDonationPage, .managementExpensesPage, .managementContactsPage, .managementManualPage")];
+ const pages=[...panel.querySelectorAll("#managementAddUserPage, #managementAccessCodesPage, #managementAddStudentPage, #managementFeesPage, #managementPayrollPage, #managementGalleryPage, #managementStorePage, #managementDonationPage, #managementAdsPage, #managementNoticesPage, #managementClassesPage, #managementLivePage, #managementBookDonationPage, #managementExpensesPage, #managementContactsPage, #managementManualPage")];
  // Keep the lower 16-option dashboard and its pages; hide legacy/duplicate panels.
  pages.forEach(p=>{p.classList.add("management-workspace-page");if(toolsHost&&p.parentElement!==toolsHost)toolsHost.append(p)});
  if(toolsHost)[...toolsHost.children].forEach(el=>{if(!pages.includes(el))el.hidden=true});
