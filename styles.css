@@ -316,3 +316,12 @@ body.authenticated-workspace #aiWidget{display:block!important;visibility:visibl
 .school-dashboard-item:focus-visible{outline:3px solid #bd8056;outline-offset:2px}
 @media(max-width:900px){.school-dashboard-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}}
 @media(max-width:520px){.school-dashboard-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.school-dashboard-item{min-height:78px;padding:8px 4px;border-radius:12px}.school-dashboard-item .dashboard-icon{font-size:21px}.school-dashboard-item>span:not(.dashboard-icon){font-size:11px}.school-dashboard-item small{font-size:9px}}
+
+/* Unified post-login role dashboard: one set of named icons, one selected module at a time */
+.unified-role-dashboard{grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:9px;margin:12px 0}
+.unified-role-dashboard .role-icon-only{min-width:64px;min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:9px 5px}
+.unified-role-dashboard .role-icon-only>span{font-size:24px;line-height:1.1}
+.unified-role-dashboard .role-icon-only b{display:block!important;font-size:11px!important;line-height:1.15;text-align:center;max-width:100%;overflow-wrap:anywhere}
+.role-module-back{margin:8px 0 12px}
+#managementQuickActions [data-quick-admin][hidden]{display:none!important}
+@media(max-width:520px){.unified-role-dashboard{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.unified-role-dashboard .role-icon-only{min-height:70px;padding:7px 4px}.unified-role-dashboard .role-icon-only>span{font-size:22px}.unified-role-dashboard .role-icon-only b{font-size:10px!important}}
