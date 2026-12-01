@@ -157,7 +157,7 @@ async function showAdmin(session){
  const {data:profile,error}=await client.from("profiles").select("full_name,role,is_active").eq("id",session.user.id).single();
  if(error||!profile||!profile.is_active){$("loginStatus").textContent=error?"प्रोफाइल जाँच नहीं हुई: "+error.message:"यह अकाउंट सक्रिय नहीं है।";await client.auth.signOut();if(!$("loginDialog").open)$("loginDialog").showModal();return}
  if(portalMode){
-  const allowedPortalRoles=portalMode==="management"?["owner","principal","management","accountant"]:[portalMode==="accountant"?"accountant":portalMode];
+  const allowedPortalRoles=({management:["owner","principal","management","accountant"],family:["parent","student"],teacherstaff:["teacher","staff"],accountant:["accountant"],parent:["parent"],student:["student"],teacher:["teacher"],staff:["staff"]})[portalMode]||[portalMode];
   if(!allowedPortalRoles.includes(profile.role)){await client.auth.signOut();location.replace("/"+(portalMode==="accountant"?"accountant":portalMode)+".html");return}
   document.body.classList.add("role-portal-mode");document.body.dataset.portalMode=portalMode;
  }
