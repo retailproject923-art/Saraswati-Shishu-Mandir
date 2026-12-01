@@ -969,7 +969,7 @@ $("paymentAccountList").addEventListener("click",async e=>{
   $("paymentAccountForm").scrollIntoView({behavior:"smooth"});
  }else{
   const active=e.target.dataset.active==="true";
-  const {error}=await client.from("school_payment_accounts").update({is_active:!active}).eq("id",id);
+  const {error}=await client.from("school_payment_accounts").update({is_active:!active}).eq("account_purpose","donation").eq("id",id);
   $("paymentAdminStatus").textContent=error?"स्थिति नहीं बदली: "+error.message:"स्थिति अपडेट हो गई।";
   await loadPaymentAccountsAdmin();
  }
