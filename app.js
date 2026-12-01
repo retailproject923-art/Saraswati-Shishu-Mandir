@@ -543,7 +543,7 @@ function showPortal(page){
  $("modulePortal").classList.toggle("hidden",home||page==="help"||schoolGallery);
  $("helpPortal").classList.toggle("hidden",page!=="help");
  ["adsSection","notices","help","assistant","adminPanel","roleDashboard"].forEach(id=>{const el=$(id);if(el)el.classList.add("hidden")});
- if(home){$("adsSection").classList.remove("hidden");$("notices").classList.remove("hidden");$("help").classList.add("hidden")}
+ if(home){document.body.classList.add("app-shell-mode");$("adsSection").classList.remove("hidden");$("notices").classList.remove("hidden");$("help").classList.add("hidden")}
  if(schoolGallery){loadSchoolGalleryPublic();$("schoolGalleryPublic").scrollIntoView({behavior:"auto",block:"start"});return}
  if(page==="help"){renderHelpOptions();$("helpPortal").scrollIntoView({behavior:"smooth"});return}
  if(donation){renderDonationPage();$("donationPage").scrollIntoView({behavior:"smooth"});return}
@@ -1408,3 +1408,38 @@ if(client)loadSchoolGalleryPublic();
  window.addEventListener("resize",()=>track.scrollTo({left:slides[active].offsetLeft,behavior:"auto"}));
  update();
 })();
+
+
+/* Mobile-first school app: show every feature before login; role pages remain protected. */
+(function initFeatureSwipeApp(){
+ const track=document.getElementById("portalSlideTrack");if(!track)return;
+ const slides=[...track.querySelectorAll(".portal-slide")];
+ const buckets=[
+  ["overview","users","classes","ads","fees","paymentinfo","expenses","salary"],
+  ["students","parents","homework","attendance","results","grievance","store","notices"],
+  ["teacher","timetable","staffattendance","attendance","homework","results","notices","fees"]
+ ];
+ const titles=["प्रबंधन एवं स्कूल सेवाएँ","विद्यार्थी एवं अभिभावक","शिक्षक एवं कर्मचारी"];
+ const subtitles=["Management • Accounts • School services","Parent • Student • Homework • Fees","Teacher • Staff • Attendance • Payroll"];
+ const iconMap={overview:"🏫",users:"🔐",classes:"📘",ads:"📣",fees:"💳",paymentinfo:"🏦",expenses:"🧾",salary:"💼",students:"🎒",parents:"👨‍👩‍👧",homework:"📚",attendance:"✅",results:"📊",grievance:"💬",store:"🛍️",notices:"📢",teacher:"👩‍🏫",timetable:"🗓️",staffattendance:"🕘"};
+ const byId=new Map(moduleData.map(m=>[m.id,m]));
+ slides.forEach((slide,index)=>{
+  slide.innerHTML="";slide.setAttribute("aria-label","स्लाइड "+(index+1));
+  const count=document.createElement("span");count.className="portal-slide-count";count.textContent=String(index+1).padStart(2,"0")+" / 03";slide.append(count);
+  const head=document.createElement("div");head.className="portal-slide-heading";head.innerHTML='<span aria-hidden="true">'+["🛡️","🎒","👩‍🏫"][index]+'</span><div><h3>'+titles[index]+'</h3><p>'+subtitles[index]+'</p></div>';slide.append(head);
+  const grid=document.createElement("div");grid.className="feature-shortcut-grid";
+  buckets[index].forEach(id=>{const m=byId.get(id);if(!m)return;const b=document.createElement("button");b.type="button";b.className="feature-shortcut";b.dataset.module=id;b.setAttribute("aria-label",m.title+" — लॉगिन/विकल्प");b.innerHTML='<span>'+ (iconMap[id]||"📱")+'</span><b>'+m.title+'</b><small>खोलने के लिए टैप करें</small>';grid.append(b)});
+  slide.append(grid);
+  const extra=document.createElement("div");extra.className="feature-slide-actions";
+  const gallery=document.createElement("button");gallery.type="button";gallery.className="outline";gallery.textContent="🖼️ स्कूल गैलरी";gallery.addEventListener("click",()=>showPortal("schoolGallery"));extra.append(gallery);
+  const share=document.createElement("button");share.type="button";share.className="outline";share.textContent="↗ शेयर";share.addEventListener("click",shareSchoolApp);extra.append(share);
+  const install=document.createElement("button");install.type="button";install.className="primary";install.textContent="⬇ इंस्टॉल";install.addEventListener("click",()=>{const b=document.getElementById("installBtn");if(b&&!b.classList.contains("hidden"))b.click();else showInstallHelp()});extra.append(install);
+  slide.append(extra);
+ });
+ track.addEventListener("click",e=>{const card=e.target.closest("[data-module]");if(card&&track.contains(card))openModule(card.dataset.module)});
+})();
+async function shareSchoolApp(){
+ const url=location.href.split("#")[0],title="सरस्वती शिशु मंदिर — रसूलपुर, मऊ";
+ try{if(navigator.share)await navigator.share({title,text:"विद्यालय ऐप और वेबसाइट",url});else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);alert("ऐप लिंक कॉपी हो गया।")}else prompt("ऐप लिंक कॉपी करें:",url)}catch(e){if(e.name!=="AbortError")alert("शेयर नहीं हो पाया। लिंक: "+url)}
+}
+function showInstallHelp(){const english=document.documentElement.lang==="en";alert(english?"To install: open browser menu (⋮) and choose 'Install app' or 'Add to Home screen'.":"इंस्टॉल करने के लिए ब्राउज़र का मेन्यू (⋮) खोलें और 'Install app' या 'Add to Home screen' चुनें।")}
