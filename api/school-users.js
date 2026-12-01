@@ -14,7 +14,7 @@ export default async function handler(req,res){
   const headers={apikey:service,"Content-Type":"application/json"};
   if(action==="code_login"){
    const code=String(body.code||"").trim().toUpperCase();
-   if(!/^SSM-[A-F0-9]{10}$/.test(code))return json(res,400,{error:"स्कूल का सही Access Code डालें।"});
+   if(!/^SSM-[A-F0-9]{20}$/.test(code))return json(res,400,{error:"स्कूल का सही Access Code डालें।"});
    const lookup=await fetch(SUPABASE_URL+"/rest/v1/profiles?login_id=eq."+encodeURIComponent(code)+"&select=phone,is_active,role&limit=1",{headers});
    const rows=await lookup.json().catch(()=>[]);
    if(!lookup.ok)return json(res,503,{error:"Access Code जाँच नहीं हो सकी।"});
