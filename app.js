@@ -451,7 +451,7 @@ $("studentManagementForm")?.addEventListener("submit",async e=>{
  status.textContent=error?"विद्यार्थी सेव नहीं हुआ: "+error.message:"विद्यार्थी सेव हो गया।";
  if(!error){e.target.reset();loadParentAccountOptions();loadStudentAccountOptions();loadClassAndStudentManagement();loadFeesAdmin()}
 });
-async async function loadFeesAdmin(){
+async function loadFeesAdmin(){
  if(!client)return;
  await loadClassAndStudentManagement();
  const [rates,students]=await Promise.all([
