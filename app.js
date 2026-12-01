@@ -607,7 +607,7 @@ function openModule(id){
  const status=document.createElement("p");status.className="module-status";status.textContent=m.ready?(english?"Connected module. Open the relevant screen below.":"यह मॉड्यूल जुड़ा हुआ है। नीचे सही विकल्प खोलें।"):(english?"Some functions in this module are still being connected.":"इस मॉड्यूल के कुछ काम अभी जोड़े जाने बाकी हैं।");host.append(status);
  const actions=document.createElement("div");actions.className="module-actions";actions.style.cssText="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px";
  const button=(label,fn,kind="primary")=>{const b=document.createElement("button");b.type="button";b.className=kind;b.textContent=label;b.addEventListener("click",fn);actions.append(b)};
- const mgmt=(target=id)=>button(english?"Management Login":"मैनेजमेंट लॉगिन",()=>openAdmin(target));
+ const mgmt=(target=id)=>{if(activeSchoolPortalMode==="management")button(english?"Management Login":"मैनेजमेंट लॉगिन",()=>openAdmin(target));};
  const role=(r,label,target=id)=>button(label||({teacher:"शिक्षक लॉगिन",student:"विद्यार्थी लॉगिन",parent:"अभिभावक लॉगिन"}[r]),()=>openRoleLogin(r,target));
  switch(id){
   case "teacher": role("teacher",english?"Teacher Login":"शिक्षक लॉगिन"); break;
@@ -623,7 +623,7 @@ function openModule(id){
   case "results": mgmt("results");role("student",english?"Student: View result":"विद्यार्थी लॉगिन: परिणाम देखें");role("parent",english?"Parent: View result":"अभिभावक लॉगिन: परिणाम देखें");break;
   case "notices": mgmt("notices");role("student",english?"Student Login":"विद्यार्थी लॉगिन");role("parent",english?"Parent Login":"अभिभावक लॉगिन");break;
   case "grievance": mgmt("grievance");role("parent",english?"Parent: Submit issue":"अभिभावक लॉगिन: शिकायत दें");role("student",english?"Student Login":"विद्यार्थी लॉगिन");break;
-  default: mgmt(id);
+  default: if(activeSchoolPortalMode==="management")mgmt(id);else if(activeSchoolPortalMode==="teacherstaff")role("teacher",english?"Teacher / Staff Login":"शिक्षक / स्टाफ लॉगिन");else {role("parent",english?"Parent Login":"अभिभावक लॉगिन");role("student",english?"Student Login":"विद्यार्थी लॉगिन");}
  }
  host.append(actions);
  const back=document.createElement("button");back.type="button";back.className="outline";back.textContent=english?"Back":"वापस जाएँ";back.style.marginTop="12px";back.addEventListener("click",closeModule);host.append(back);
@@ -1415,7 +1415,9 @@ async function buildTeacherGrantedAccessSection(session,english){
 }
 
 if(client)loadSchoolGalleryPublic();
-/* Accessible one-app portal carousel. Slide groups: Management; Student+Parent; Teacher+Staff; Accountant. */
+/* Accessible one-app portal carousel. */
+let activeSchoolPortalMode="management";
+const schoolPortalModeByIndex=["management","family","teacherstaff"];
 (function initSchoolPortalSlider(){
  const track=document.getElementById("portalSlideTrack"),dots=document.getElementById("portalSlideDots");
  if(!track||!dots)return;
@@ -1424,6 +1426,7 @@ if(client)loadSchoolGalleryPublic();
  let active=0,scrollTimer=null;
  function goTo(index){active=Math.max(0,Math.min(slides.length-1,index));track.scrollTo({left:slides[active].offsetLeft,behavior:"smooth"});update();}
  function update(){
+  activeSchoolPortalMode=schoolPortalModeByIndex[active]||"management";
   dotButtons.forEach((b,i)=>{if(i===active)b.setAttribute("aria-current","true");else b.removeAttribute("aria-current")});
   if(prev)prev.disabled=active===0;if(next)next.disabled=active===slides.length-1;
  }
@@ -1437,15 +1440,28 @@ if(client)loadSchoolGalleryPublic();
  },{passive:true});
  dotButtons.forEach((b,i)=>b.addEventListener("click",()=>goTo(i)));
  prev?.addEventListener("click",()=>goTo(active-1));next?.addEventListener("click",()=>goTo(active+1));
+ const requested=new URLSearchParams(location.search).get("portal");const requestedIndex={management:0,family:1,teacherstaff:2}[requested];if(Number.isInteger(requestedIndex))goTo(requestedIndex);
  track.addEventListener("keydown",e=>{if(e.key==="ArrowLeft"){e.preventDefault();goTo(active-1)}if(e.key==="ArrowRight"){e.preventDefault();goTo(active+1)}});
  window.addEventListener("resize",()=>track.scrollTo({left:slides[active].offsetLeft,behavior:"auto"}));
  update();
 })();
 
 
+async function loadPublicNoticeBoard(){
+ const section=document.getElementById("notices");if(!section||!client)return;
+ let board=document.getElementById("publicNoticeBoard");if(!board){board=document.createElement("div");board.id="publicNoticeBoard";board.className="public-notice-board";section.append(board)}
+ board.innerHTML='<h3>📢 सार्वजनिक विद्यालय नोटिस</h3><p>यहाँ प्रकाशित नोटिस देखने के लिए पासवर्ड की जरूरत नहीं है।</p><div class="public-notice-list">सूचनाएँ लोड हो रही हैं…</div>';
+ const portal=new URLSearchParams(location.search).get("portal")||"all";
+ const {data,error}=await client.from("notices").select("title,body,target_audience,published_at").eq("is_published",true).order("published_at",{ascending:false}).limit(100);
+ const list=board.querySelector(".public-notice-list");if(error){list.textContent="नोटिस अभी लोड नहीं हो सके।";return}
+ const match=n=>{const a=n.target_audience||"all";if(a==="all")return true;if(portal==="teacherstaff")return a==="teacher";if(portal==="family")return a==="parent"||a==="student";if(portal==="management")return true;return true};
+ const items=(data||[]).filter(match);
+ list.innerHTML=items.length?items.map(n=>'<article class="public-notice-card"><strong>'+escapeHtml(n.title)+'</strong><small>'+escapeHtml(({all:"सभी",teacher:"Teacher / Staff",parent:"अभिभावक",student:"विद्यार्थी"}[n.target_audience]||"सभी"))+' · '+(n.published_at?new Date(n.published_at).toLocaleDateString("hi-IN"):"")+'</small><p>'+escapeHtml(n.body||"")+'</p></article>').join(""):'<p>इस पेज के लिए अभी कोई प्रकाशित नोटिस नहीं है।</p>';
+}
 /* Mobile-first school app: show every feature before login; role pages remain protected. */
 (function initFeatureSwipeApp(){
  const track=document.getElementById("portalSlideTrack");if(!track)return;
+ loadPublicNoticeBoard();
  const slides=[...track.querySelectorAll(".portal-slide")];
  const buckets=[
   ["overview","users","classes","ads","fees","paymentinfo","expenses","salary"],
@@ -1466,15 +1482,15 @@ if(client)loadSchoolGalleryPublic();
   slide.append(grid);
   const extra=document.createElement("div");extra.className="feature-slide-actions";
   const gallery=document.createElement("button");gallery.type="button";gallery.className="outline";gallery.textContent="🖼️ स्कूल गैलरी";gallery.addEventListener("click",()=>showPortal("schoolGallery"));extra.append(gallery);
-  const share=document.createElement("button");share.type="button";share.className="outline";share.textContent="↗ शेयर";share.addEventListener("click",shareSchoolApp);extra.append(share);
+  const share=document.createElement("button");share.type="button";share.className="outline";share.textContent="↗ इस पेज को शेयर करें";share.addEventListener("click",()=>shareSchoolApp(schoolPortalModeByIndex[index]));extra.append(share);
   const install=document.createElement("button");install.type="button";install.className="primary";install.textContent="⬇ इंस्टॉल";install.addEventListener("click",()=>{const b=document.getElementById("installBtn");if(b&&!b.classList.contains("hidden"))b.click();else showInstallHelp()});extra.append(install);
   slide.append(extra);
  });
  track.addEventListener("click",e=>{const donation=e.target.closest("[data-public-donation]");if(donation){showPortal("donation");return}const card=e.target.closest("[data-module]");if(card&&track.contains(card))openModule(card.dataset.module)});
  const gallery=document.getElementById("schoolGalleryPublic");if(gallery&&!gallery.querySelector(".gallery-back-app")){const back=document.createElement("button");back.type="button";back.className="outline gallery-back-app";back.textContent="← ऐप के फीचर पर वापस";back.addEventListener("click",()=>showPortal("home"));gallery.prepend(back)} 
 })();
-async function shareSchoolApp(){
- const url=location.href.split("#")[0],title="सरस्वती शिशु मंदिर — रसूलपुर, मऊ";
- try{if(navigator.share)await navigator.share({title,text:"विद्यालय ऐप और वेबसाइट",url});else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);alert("ऐप लिंक कॉपी हो गया।")}else prompt("ऐप लिंक कॉपी करें:",url)}catch(e){if(e.name!=="AbortError")alert("शेयर नहीं हो पाया। लिंक: "+url)}
+async function shareSchoolApp(portal="management"){
+ const base=location.href.split("#")[0].split("?")[0];const url=base+"?portal="+encodeURIComponent(portal);const labels={management:"Management",family:"Parent & Student",teacherstaff:"Teacher & Staff"};const title="सरस्वती शिशु मंदिर — "+labels[portal];
+ try{if(navigator.share)await navigator.share({title,text:labels[portal]+" का पेज खोलें। नोटिस बिना लॉगिन देखा जा सकता है।",url});else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);alert(labels[portal]+" पेज का लिंक कॉपी हो गया।")}else prompt("इस पेज का लिंक कॉपी करें:",url)}catch(e){if(e.name!=="AbortError")alert("शेयर नहीं हो पाया। लिंक: "+url)}
 }
 function showInstallHelp(){const english=document.documentElement.lang==="en";alert(english?"To install: open browser menu (⋮) and choose 'Install app' or 'Add to Home screen'.":"इंस्टॉल करने के लिए ब्राउज़र का मेन्यू (⋮) खोलें और 'Install app' या 'Add to Home screen' चुनें।")}
