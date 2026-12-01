@@ -150,7 +150,7 @@ async function addLiveClassRoleUI(session,profile){
  host.prepend(sec);
 }
 
-function showAdmin(session){
+async function showAdmin(session){
  const {data:profile,error}=await client.from("profiles").select("full_name,role,is_active").eq("id",session.user.id).single();
  if(error||!profile||!profile.is_active){$("loginStatus").textContent=error?"प्रोफाइल जाँच नहीं हुई: "+error.message:"यह अकाउंट सक्रिय नहीं है।";await client.auth.signOut();if(!$("loginDialog").open)$("loginDialog").showModal();return}
  if(portalMode){
