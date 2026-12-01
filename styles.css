@@ -206,3 +206,5 @@ body.app-shell-mode .school-app-hub>.section-head p{font-size:13px;margin-top:4p
 .feature-slide-actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin-top:12px}
 .feature-slide-actions button{min-height:38px;padding:8px 12px;font-size:12px}
 @media(max-width:520px){body.app-shell-mode .top h1{font-size:17px}body.app-shell-mode .top p{font-size:11px}.feature-shortcut-grid{gap:7px}.feature-shortcut{padding:9px}.feature-shortcut b{font-size:12px}.feature-shortcut small{font-size:9px}.portal-slide{padding:12px}.portal-slide-heading{margin-bottom:10px}}
+
+.gallery-back-app{margin:0 0 12px;min-height:38px;padding:8px 12px;font-size:13px}
