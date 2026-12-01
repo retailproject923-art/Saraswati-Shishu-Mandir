@@ -651,7 +651,7 @@ const navLabels={management:"Management",students:"Students",teachers:"Teachers"
 async function renderDonationPage(){
  const host=$("donationPaymentOptions");
  host.innerHTML="<p>भुगतान विवरण लोड हो रहा है…</p>";
- const {data,error}=await client.from("school_payment_accounts").select("account_holder,bank_name,account_number,ifsc_code,upi_id,qr_image_url,payment_instructions").eq("is_active",true).order("updated_at",{ascending:false});
+ const {data,error}=await client.from("school_payment_accounts").select("account_holder,bank_name,account_number,ifsc_code,upi_id,qr_image_url,payment_instructions").eq("is_active",true).eq("account_purpose","donation").order("updated_at",{ascending:false});
  if(error){host.textContent="भुगतान विवरण अभी उपलब्ध नहीं हैं। विद्यालय प्रबंधन से संपर्क करें।";return}
  if(!data?.length){host.textContent="विद्यालय ने अभी दान के लिए बैंक/UPI विवरण प्रकाशित नहीं किए हैं।";return}
  host.innerHTML=data.map(a=>`<article class="payment-public-card"><h3>🏦 ${escapeHtml(a.bank_name||"विद्यालय बैंक खाता")}</h3><p><b>खाताधारक का नाम:</b> ${escapeHtml(a.account_holder)}</p><p><b>बैंक अकाउंट नंबर:</b> <span class="account-number">${escapeHtml(a.account_number)}</span></p><p><b>IFSC कोड:</b> ${escapeHtml(a.ifsc_code||"—")}</p><p><b>UPI ID:</b> <span class="account-number">${escapeHtml(a.upi_id||"—")}</span></p>${a.qr_image_url?`<h4>दान QR कोड</h4><img class="payment-qr" src="${escapeAttr(a.qr_image_url)}" alt="विद्यालय दान QR कोड" loading="lazy">`:""}${a.upi_id?`<p><a class="primary donation-pay" href="upi://pay?pa=${encodeURIComponent(a.upi_id)}&pn=${encodeURIComponent(a.account_holder||"Saraswati Shishu Mandir")}&cu=INR">UPI ऐप से भुगतान करें</a></p>`:""}<p>${escapeHtml(a.payment_instructions||"दान करने से पहले प्राप्तकर्ता का नाम, बैंक विवरण और राशि की पुष्टि करें।")}</p><div class="donation-upi-link" data-upi="${escapeAttr(a.upi_id||"")}" data-holder="${escapeAttr(a.account_holder)}"></div></article>`).join("");
@@ -880,7 +880,7 @@ $("paymentAccountForm").addEventListener("submit",async e=>{
   if(uploadError){status.textContent="QR फोटो अपलोड नहीं हुई: "+uploadError.message;return}
   qrUrl=client.storage.from("school-store-products").getPublicUrl(path).data.publicUrl;
  }
- const payload={account_holder:$("payHolder").value.trim(),bank_name:$("payBank").value.trim(),account_number:$("payNumber").value.trim(),ifsc_code:$("payIfsc").value.trim()||null,upi_id:$("payUpi").value.trim()||null,qr_image_url:qrUrl||null,payment_instructions:$("payInstructions").value.trim()||null,is_active:$("payActive").checked,created_by:session.user.id};
+ const payload={account_purpose:"donation",account_holder:$("payHolder").value.trim(),bank_name:$("payBank").value.trim(),account_number:$("payNumber").value.trim(),ifsc_code:$("payIfsc").value.trim()||null,upi_id:$("payUpi").value.trim()||null,qr_image_url:qrUrl||null,payment_instructions:$("payInstructions").value.trim()||null,is_active:$("payActive").checked,created_by:session.user.id};
  const q=editingPaymentId?client.from("school_payment_accounts").update(payload).eq("id",editingPaymentId):client.from("school_payment_accounts").insert(payload);
  const {error}=await q;
  status.textContent=error?"सेव नहीं हुआ: "+error.message:"बैंक अकाउंट और QR विवरण सेव हो गए।";
@@ -890,7 +890,7 @@ $("payReset").addEventListener("click",resetPaymentForm);
 $("paymentAccountList").addEventListener("click",async e=>{
  const id=e.target.dataset.payEdit||e.target.dataset.payToggle;if(!id)return;
  if(e.target.dataset.payEdit){
-  const {data,error}=await client.from("school_payment_accounts").select("*").eq("id",id).single();
+  const {data,error}=await client.from("school_payment_accounts").select("*").eq("account_purpose","donation").eq("id",id).single();
   if(error||!data){$("paymentAdminStatus").textContent="रिकॉर्ड नहीं खुला।";return}
   resetPaymentForm();editingPaymentId=id;editingPaymentQrUrl=data.qr_image_url||null;
   $("payHolder").value=data.account_holder;$("payBank").value=data.bank_name;$("payNumber").value=data.account_number;$("payIfsc").value=data.ifsc_code||"";$("payUpi").value=data.upi_id||"";$("payInstructions").value=data.payment_instructions||"";$("payActive").checked=data.is_active;
