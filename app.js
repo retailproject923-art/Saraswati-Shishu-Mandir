@@ -18,10 +18,10 @@ async function openAdmin(moduleId=null){closeModule();pendingLoginRole="manageme
 function ensureManagementQuickActions(){
  const panel=$("adminPanel");if(!panel||$("managementQuickActions"))return;
  const bar=document.createElement("div");bar.id="managementQuickActions";bar.className="admin-quick-actions";
- const en=document.documentElement.lang==="en";bar.style.cssText="display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 18px";const actions=[["schoolUserForm",en?"＋ Add User / Login":"＋ यूजर जोड़ें / लॉगिन"],["parent",en?"＋ Add Parent":"＋ अभिभावक जोड़ें"],["studentManagementForm",en?"＋ Add Student":"＋ विद्यार्थी जोड़ें"],["productForm",en?"＋ Add Store Item":"＋ स्टोर सामान जोड़ें"],["managementAccessSection",en?"＋ Access Permission":"＋ एक्सेस अनुमति"],["store",en?"Open Store / Cart":"स्टोर / कार्ट खोलें"]];
+ const en=document.documentElement.lang==="en";bar.style.cssText="display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 18px";const actions=[["schoolUserForm",en?"👤 Add User":"👤 यूजर जोड़ें"],["userApprovalSection",en?"🔑 Access Codes":"🔑 Access Codes"],["studentManagementForm",en?"🎓 Add Student":"🎓 विद्यार्थी जोड़ें"],["feeManagementSection",en?"💳 Fees & Records":"💳 फीस / रिकॉर्ड"],["salaryManagementSection",en?"💼 Payroll":"💼 पेरोल"],["teacherAttendanceSection",en?"📍 Attendance":"📍 अटेंडेंस"],["schoolGallerySection",en?"🖼️ Photo / Gallery":"🖼️ फोटो / गैलरी"],["productForm",en?"🛍️ Store / Clothing":"🛍️ स्टोर / कपड़े"],["managementAccessSection",en?"🔐 Permissions":"🔐 एक्सेस अनुमति"],["store",en?"🛒 Open Store":"🛒 स्टोर खोलें"]];
  actions.forEach(([target,label])=>{const b=document.createElement("button");b.type="button";b.className="primary";b.textContent=label;b.dataset.quickAdmin=target;bar.appendChild(b)});
  const head=panel.querySelector(".section-head");if(head)head.after(bar);else panel.prepend(bar);
- bar.addEventListener("click",e=>{const target=e.target.dataset.quickAdmin;if(!target)return;if(target==="store"){openStorePage();$("moduleDetail").classList.remove("hidden");return}if(target==="parent"){$("newUserRole").value="parent";$("newUserName").focus()}$(target==="parent"?"schoolUserForm":target)?.scrollIntoView({behavior:"smooth",block:"start"})});
+ bar.addEventListener("click",e=>{const target=e.target.dataset.quickAdmin;if(!target)return;if(target==="store"){openStorePage();$("moduleDetail").classList.remove("hidden");return}$(target)?.scrollIntoView({behavior:"smooth",block:"start"})});
  ensureParentLinkField();
 }
 function ensureParentLinkField(){
@@ -60,7 +60,7 @@ async function showAdmin(session){
   $("roleDashboard").scrollIntoView({behavior:"smooth",block:"start"});
   return;
  }
- $("adminPanel").classList.remove("hidden");ensureManagementQuickActions();$("adminPanel").scrollIntoView({behavior:"smooth"});
+ $("adminPanel").classList.remove("hidden");ensureManagementQuickActions();loadSchoolGalleryAdmin();$("adminPanel").scrollIntoView({behavior:"smooth"});
  loadAdminAds();loadPaymentAccountsAdmin();loadProductsAdmin();loadStoreOrdersAdmin();loadSchoolUsers();loadManagementDistributionAdmin();loadFeesAdmin();loadTeacherAttendanceAdmin();loadSalaryAdmin();loadSystemHealthAdmin();loadManagementAccessAdmin();
  const targets={overview:"adminPanel",users:"userApprovalSection",classes:"classManagementForm",students:"studentManagementForm",parents:"userApprovalSection",fees:"feeManagementSection",paymentinfo:"paymentAccountForm",expenses:"adminPanel",salary:"salaryManagementSection",attendance:"teacherAttendanceSection",staffattendance:"teacherAttendanceSection",timetable:"adminPanel",results:"adminPanel",notices:"adminPanel",grievance:"adminPanel",ads:"adForm",store:"productForm"};
  const target=$(targets[requestedModule]||"adminPanel");target?.scrollIntoView({behavior:"smooth",block:"start"});
@@ -451,7 +451,7 @@ $("donationForm")?.addEventListener("submit",async e=>{
  if(!Number.isFinite(amount)||amount<1){$("donationStatus").textContent="कृपया सही राशि भरें।";return}
  const phone=$("donorPhone")?.value.trim()||null;
  $("donationStatus").textContent="दान अनुरोध सेव हो रहा है…";
- const {data:donation,error:saveError}=await client.from("school_donations").insert({donor_name:name||"गुमनाम दानदाता",donor_phone:phone,purpose,amount,payment_status:"pending",payment_method:"UPI"}).select("id").single();
+ const {data:{session:donorSession}}=await client.auth.getSession();const {data:donation,error:saveError}=await client.from("school_donations").insert({donor_name:name||"गुमनाम दानदाता",donor_phone:phone,purpose,amount,payment_status:"pending",payment_method:"UPI",donor_user_id:donorSession?.user?.id||null}).select("id").single();
  if(saveError){$("donationStatus").textContent="दान अनुरोध सेव नहीं हुआ: "+(saveError.message||"कृपया दोबारा प्रयास करें");return}
  const links=$("donationPaymentOptions").querySelectorAll(".donation-upi-link");let count=0;
  links.forEach(el=>{
@@ -461,6 +461,32 @@ $("donationForm")?.addEventListener("submit",async e=>{
  });
  $("donationStatus").textContent=count?"दान अनुरोध दर्ज हो गया है। अब UPI लिंक/QR से भुगतान करें। भुगतान की पुष्टि विद्यालय प्रबंधन करेगा।":"दान अनुरोध दर्ज हो गया है, लेकिन UPI ID नहीं मिली। बैंक/QR विवरण से भुगतान करें और प्रबंधन से पुष्टि कराएँ।";
 });
+async function loadSchoolGalleryAdmin(){
+ const host=$("schoolGalleryAdminList");if(!host||!client)return;host.textContent="फोटो लोड हो रही हैं…";
+ const {data,error}=await client.from("school_gallery").select("id,title,image_path,image_type,is_published,created_at").order("created_at",{ascending:false}).limit(100);
+ if(error){host.textContent="गैलरी लोड नहीं हुई: "+error.message;return}
+ host.innerHTML=(data||[]).map(x=>{const url=client.storage.from("school-gallery").getPublicUrl(x.image_path).data.publicUrl;return '<article class="gallery-admin-item"><img src="'+escapeAttr(url)+'" alt="'+escapeAttr(x.title||"विद्यालय फोटो")+'"><div><b>'+escapeHtml(x.title||"विद्यालय फोटो")+'</b><small>'+(x.image_type==="featured"?"मुख्य फोटो":"गैलरी फोटो")+' · '+(x.is_published?"Published":"Hidden")+'</small><button type="button" class="outline" data-gallery-delete="'+escapeAttr(x.id)+'" data-gallery-path="'+escapeAttr(x.image_path)+'">फोटो हटाएँ</button></div></article>'}).join("")||"अभी कोई फोटो अपलोड नहीं है।";
+ host.querySelectorAll("[data-gallery-delete]").forEach(b=>b.addEventListener("click",async()=>{if(!confirm("क्या यह फोटो हटानी है?"))return;const {error:de}=await client.from("school_gallery").delete().eq("id",b.dataset.galleryDelete);if(de){alert("फोटो नहीं हटाई: "+de.message);return}await client.storage.from("school-gallery").remove([b.dataset.galleryPath]);loadSchoolGalleryAdmin();loadSchoolGalleryPublic()}));
+}
+async function loadSchoolGalleryPublic(){
+ const host=$("schoolGalleryPublicGrid");if(!host||!client)return;const {data,error}=await client.from("school_gallery").select("title,image_path,image_type,created_at").eq("is_published",true).order("created_at",{ascending:false}).limit(24);
+ if(error||!data?.length){$("schoolGalleryPublic")?.classList.add("hidden");return}
+ host.innerHTML=data.map(x=>{const url=client.storage.from("school-gallery").getPublicUrl(x.image_path).data.publicUrl;return '<article class="school-gallery-card"><img src="'+escapeAttr(url)+'" alt="'+escapeAttr(x.title||"विद्यालय गतिविधि")+'" loading="lazy"><b>'+escapeHtml(x.title||"विद्यालय गतिविधि")+'</b></article>'}).join("");$("schoolGalleryPublic").classList.remove("hidden");
+}
+async function uploadSchoolGalleryPhoto(type,form){
+ const status=form.querySelector("[data-gallery-status]"),input=form.querySelector('input[type="file"]'),title=form.querySelector('input[type="text"]'),file=input?.files?.[0];
+ if(!file){status.textContent="पहले फोटो खींचें या गैलरी से चुनें।";return}
+ if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){status.textContent="JPG, PNG या WEBP फोटो 5 MB तक चुनें।";return}
+ const {data:{session}}=await client.auth.getSession();if(!session){status.textContent="Management login जरूरी है।";return}
+ status.textContent="फोटो अपलोड हो रही है…";const safe=file.name.replace(/[^A-Za-z0-9._-]/g,"_").slice(-90)||"school-photo",path=type+"/"+session.user.id+"/"+Date.now()+"_"+safe;
+ const upload=await client.storage.from("school-gallery").upload(path,file,{contentType:file.type,upsert:false});if(upload.error){status.textContent="अपलोड नहीं हुआ: "+upload.error.message;return}
+ const saved=await client.from("school_gallery").insert({title:title?.value.trim()||"विद्यालय गतिविधि",image_path:path,image_type:type,is_published:true,uploaded_by:session.user.id});
+ if(saved.error){await client.storage.from("school-gallery").remove([path]);status.textContent="फोटो रिकॉर्ड सेव नहीं हुआ: "+saved.error.message;return}
+ status.textContent="फोटो प्रकाशित हो गई।";form.reset();loadSchoolGalleryAdmin();loadSchoolGalleryPublic();
+}
+$("schoolGalleryFeaturedForm")?.addEventListener("submit",e=>{e.preventDefault();uploadSchoolGalleryPhoto("featured",e.currentTarget)});
+$("schoolGalleryAlbumForm")?.addEventListener("submit",e=>{e.preventDefault();uploadSchoolGalleryPhoto("gallery",e.currentTarget)});
+
 function showPortal(page){
  closeModule();
  document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
@@ -996,6 +1022,60 @@ function roleList(title,items,renderItem,emptyText){
 function roleRecord(title,detail){
  return '<div class="admin-record"><b>'+escapeHtml(title||"—")+'</b><small>'+escapeHtml(detail||"")+'</small></div>';
 }
+async function enhanceRoleDashboard(session,profile,host,assignments){
+ const role=profile.role,family=["student","parent"].includes(role),worker=["teacher","staff"].includes(role);
+ const hub=document.createElement("section");hub.className="role-service-hub";
+ const tiles=family?[
+ ["homework","📚","होमवर्क","काम और फाइलें"],["fees","💳","फीस","बिल और भुगतान"],["progress","📈","बच्चे की प्रगति","रिजल्ट और उपस्थिति"],["store","🛍️","School Store","यूनिफॉर्म और सामान"],["purchases","🧾","खरीदारी","बच्चे ने क्या खरीदा"],["donation","🙏","दान / Donation","विद्यालय सहयोग"],["complaint","📝","शिकायत","Management को भेजें"],["studentdetails","👧","बच्चे का विवरण","कक्षा और रिकॉर्ड"]]:
+ worker?[["attendance","📍","अटेंडेंस","फोटो और GPS से लगाएँ"],["payroll","💼","पेरोल / सैलरी","अपना वेतन और भुगतान"],["homework","📚","होमवर्क असाइन","कक्षा को काम दें"],["students","🎓","कक्षा के बच्चे","विद्यार्थी विवरण देखें"],["complaint","📝","शिकायत","Management को भेजें"],["donation","🙏","दान / Donation","विद्यालय सहयोग"]]:[];
+ if(tiles.length){hub.innerHTML='<div class="role-hub-heading"><span>'+ (family?"🎒":"👩‍🏫")+'</span><div><h3>'+ (family?"Student & Parent Services":"Teacher & Staff Services")+'</h3><p>'+ (family?"फीस, पढ़ाई, प्रगति और विद्यालय की जरूरी सेवाएँ":"ड्यूटी, वेतन, कक्षा और स्कूल सहयोग")+'</p></div></div><div class="student-parent-service-grid">'+tiles.map(t=>'<button type="button" data-role-service="'+t[0]+'"><span>'+t[1]+'</span><b>'+t[2]+'</b><small>'+t[3]+'</small></button>').join("")+'</div>';host.prepend(hub);}
+ if(family){
+  const relation=role==="parent"?"parent_user_id":"student_user_id";
+  const {data:linked}=await client.from("students").select("id,student_name,admission_no,class_id,classes(class_name,section)").eq(relation,session.user.id).eq("is_active",true);
+  const ids=(linked||[]).map(s=>s.id);
+  if(ids.length){
+   const [results,attendance]=await Promise.all([client.from("results").select("marks_obtained,maximum_marks,published_at").in("student_id",ids).not("published_at","is",null),client.from("student_attendance").select("status").in("student_id",ids)]);
+   const total=results.data?.reduce((n,x)=>n+Number(x.maximum_marks||0),0)||0,obtained=results.data?.reduce((n,x)=>n+Number(x.marks_obtained||0),0)||0,present=attendance.data?.filter(x=>String(x.status||"").toLowerCase()==="present").length||0;
+   const card=document.createElement("section");card.id="roleProgressSummary";card.className="role-progress-summary";card.innerHTML='<h3>📈 बच्चे की प्रगति</h3><div class="role-progress-grid"><div><b>'+(total?Math.round(obtained/total*100)+"%":"—")+'</b><small>प्रकाशित अंकों का औसत</small></div><div><b>'+(attendance.data?.length?Math.round(present/attendance.data.length*100)+"%":"—")+'</b><small>दर्ज उपस्थिति</small></div><div><b>'+(results.data?.length||0)+'</b><small>प्रकाशित विषय / परिणाम</small></div></div><p class="muted">सारांश प्रकाशित परिणाम और दर्ज उपस्थिति से बनता है।</p>';host.append(card);
+   const orders=role==="parent"?await client.from("store_orders").select("id,total_amount,payment_status,order_status,created_at,store_order_items(product_name,quantity,line_total)").eq("parent_user_id",session.user.id).order("created_at",{ascending:false}).limit(20):await client.from("store_orders").select("id,total_amount,payment_status,order_status,created_at,store_order_items(product_name,quantity,line_total)").in("student_id",ids).order("created_at",{ascending:false}).limit(20);
+   const history=document.createElement("section");history.id="rolePurchaseHistory";history.className="admin-section";history.innerHTML="<h3>🧾 बच्चे की स्कूल स्टोर खरीदारी</h3>";
+   const list=document.createElement("div");list.className="admin-list";
+   (orders.data||[]).forEach(o=>{const row=document.createElement("article");row.className="admin-record";row.innerHTML='<b>ऑर्डर '+String(o.id).slice(0,8)+' · ₹'+Number(o.total_amount||0).toLocaleString("en-IN")+'</b><small>'+escapeHtml((o.store_order_items||[]).map(x=>x.product_name+" × "+x.quantity).join(", ")||"सामान विवरण उपलब्ध नहीं")+" · "+escapeHtml(o.order_status||"Pending")+" · "+escapeHtml(roleDate(o.created_at))+'</small>';list.append(row)});
+   if(!orders.data?.length)list.innerHTML='<p class="muted">अभी खरीदारी रिकॉर्ड उपलब्ध नहीं है।</p>';history.append(list);host.append(history);
+  }
+  const complaint=document.createElement("section");complaint.id="familyComplaintSection";complaint.className="admin-section";complaint.innerHTML='<h3>📝 शिकायत / अनुरोध दर्ज करें</h3><form id="familyGrievanceForm" class="login"><label>विभाग<select id="familyGrievanceCategory" required><option value="homework">होमवर्क</option><option value="fees">फीस</option><option value="store">स्कूल स्टोर</option><option value="student">विद्यार्थी</option><option value="other">अन्य</option></select></label><label>विषय<input id="familyGrievanceSubject" required maxlength="180"></label><label>विवरण<textarea id="familyGrievanceDescription" required maxlength="3000"></textarea></label><button class="primary" type="submit">Management को शिकायत भेजें</button><p id="familyGrievanceStatus" role="status"></p></form>';host.append(complaint);
+  $("familyGrievanceForm")?.addEventListener("submit",async e=>{e.preventDefault();const status=$("familyGrievanceStatus");status.textContent="शिकायत भेजी जा रही है…";const {error}=await client.from("grievances").insert({raised_by:session.user.id,category:$("familyGrievanceCategory").value,subject:$("familyGrievanceSubject").value.trim(),description:$("familyGrievanceDescription").value.trim(),status:"open"});status.textContent=error?"शिकायत नहीं भेजी गई: "+error.message:"शिकायत Management को भेज दी गई।";if(!error)e.target.reset()});
+ }
+ if(role==="teacher"&&assignments?.length){
+  const classIds=[...new Set(assignments.map(a=>a.class_id).filter(Boolean))],st=await client.from("students").select("student_name,admission_no,section,classes(class_name,section)").in("class_id",classIds).eq("is_active",true).order("student_name");
+  const sec=document.createElement("section");sec.id="teacherStudentDetails";sec.className="admin-section";sec.innerHTML='<h3>🎓 आपकी कक्षा के विद्यार्थी</h3><p>केवल आपके असाइन किए गए क्लास के विद्यार्थी दिखते हैं। निजी जानकारी Management नियंत्रित करता है।</p>';
+  const list=document.createElement("div");list.className="admin-list";(st.data||[]).forEach(x=>{const row=document.createElement("article");row.className="admin-record";row.innerHTML='<b>'+escapeHtml(x.student_name)+'</b><small>Admission: '+escapeHtml(x.admission_no||"—")+' · '+escapeHtml(x.classes?.class_name||"कक्षा निर्धारित नहीं")+' · सेक्शन '+escapeHtml(x.section||x.classes?.section||"—")+'</small>';list.append(row)});if(!st.data?.length)list.innerHTML='<p class="muted">आपकी कक्षा में अभी विद्यार्थी रिकॉर्ड नहीं मिला।</p>';sec.append(list);host.append(sec);
+ }
+ if(role==="staff"){
+  const pay=await client.from("staff_salary").select("salary_month,gross_amount,deductions,paid_amount,status").eq("staff_user_id",session.user.id).order("salary_month",{ascending:false}).limit(24);
+  const sec=document.createElement("section");sec.id="staffPayrollSummary";sec.className="admin-section";sec.innerHTML="<h3>💼 आपका वेतन / Payroll</h3>";
+  const list=document.createElement("div");list.className="admin-list";(pay.data||[]).forEach(x=>{const row=document.createElement("article");row.className="admin-record";row.innerHTML='<b>'+escapeHtml(String(x.salary_month||"").slice(0,7))+' · ₹'+Number(x.gross_amount||0).toLocaleString("en-IN")+'</b><small>कटौती ₹'+Number(x.deductions||0).toLocaleString("en-IN")+' · भुगतान ₹'+Number(x.paid_amount||0).toLocaleString("en-IN")+' · '+escapeHtml(x.status||"pending")+'</small>';list.append(row)});if(!pay.data?.length)list.innerHTML='<p class="muted">Management ने अभी वेतन रिकॉर्ड नहीं जोड़ा है।</p>';sec.append(list);host.append(sec);
+  const gr=document.createElement("section");gr.id="staffComplaintSection";gr.className="admin-section";gr.innerHTML='<h3>📝 शिकायत / अनुरोध</h3><form id="staffGrievanceForm" class="login"><label>विषय<input id="staffGrievanceSubject" required maxlength="180"></label><label>विवरण<textarea id="staffGrievanceDescription" required maxlength="3000"></textarea></label><button class="primary" type="submit">Management को भेजें</button><p id="staffGrievanceStatus" role="status"></p></form>';host.append(gr);
+  $("staffGrievanceForm")?.addEventListener("submit",async e=>{e.preventDefault();const status=$("staffGrievanceStatus");status.textContent="शिकायत भेजी जा रही है…";const {error}=await client.from("grievances").insert({raised_by:session.user.id,category:"staff",subject:$("staffGrievanceSubject").value.trim(),description:$("staffGrievanceDescription").value.trim(),status:"open"});status.textContent=error?"शिकायत नहीं भेजी गई: "+error.message:"शिकायत Management को भेज दी गई।";if(!error)e.target.reset()});
+ }
+ host.querySelectorAll("[data-role-service]").forEach(b=>b.addEventListener("click",()=>{
+  const action=b.dataset.roleService,sections=[...host.querySelectorAll("section")],find=terms=>sections.find(s=>terms.some(t=>s.textContent.toLowerCase().includes(t.toLowerCase())));
+  if(action==="store"){openStorePage();$("moduleDetail")?.classList.remove("hidden");return}
+  if(action==="donation"){showPortal("donation");return}
+  let target=null;
+  if(action==="homework")target=$("roleHomeworkForm")||find(["होमवर्क","homework"]);
+  if(action==="fees")target=find(["फीस की रसीदें","fee invoices"]);
+  if(action==="progress")target=$("roleProgressSummary")||find(["प्रकाशित परिणाम","published results"]);
+  if(action==="purchases")target=$("rolePurchaseHistory");
+  if(action==="studentdetails")target=find(["जुड़े हुए विद्यार्थी","linked student"]);
+  if(action==="attendance")target=$("teacherAttendanceForm")||find(["उपस्थिति","attendance"]);
+  if(action==="payroll")target=find(["आपका ड्यूटी के हिसाब से बना वेतन","मासिक वेतन विवरण","आपका वेतन","payroll"]);
+  if(action==="students")target=$("teacherStudentDetails");
+  if(action==="complaint")target=$("familyComplaintSection")||$("teacherGrievanceForm")||$("staffComplaintSection");
+  target?.scrollIntoView({behavior:"smooth",block:"start"});
+ }));
+}
+
 async function renderRoleDashboard(session,profile){
  let roleAssignments=[];
  const hostId="roleDashboardContent";
@@ -1079,13 +1159,7 @@ async function renderRoleDashboard(session,profile){
   content+='<section class="admin-section"><h3>'+(english?"Your school account":"आपका स्कूल खाता")+'</h3><p>'+(english?"Your account is active. Your role-specific data and available modules will appear here as they are enabled by management.":"आपका खाता सक्रिय है। प्रबंधन द्वारा आपके रोल के लिए उपलब्ध मॉड्यूल यहाँ दिखाई देंगे।")+'</p></section>';
  }
  host.innerHTML=content;
- host.querySelectorAll("[data-role-service]").forEach(button=>button.addEventListener("click",()=>{
-  const action=button.dataset.roleService;
-  if(action==="homework"){const target=[...host.querySelectorAll("h3")].find(h=>/होमवर्क|homework/i.test(h.textContent));target?.scrollIntoView({behavior:"smooth",block:"start"});return}
-  if(action==="store"){openStorePage();$("moduleDetail")?.classList.remove("hidden");return}
-  if(action==="donation"){document.querySelector('[data-page="donation"]')?.click();return}
-  if(action==="complaint"){document.querySelector('[data-page="help"]')?.click();return}
- }));
+ await enhanceRoleDashboard(session,profile,host,roleAssignments);
  if($("roleHomeworkForm")){
   $("roleHomeworkForm").addEventListener("submit",async e=>{
    e.preventDefault();const status=$("roleHomeworkStatus");const selected=roleAssignments[Number($("roleHomeworkAssignment").value)];
@@ -1251,6 +1325,7 @@ async function buildTeacherGrantedAccessSection(session,english){
  out+='</section>';return out;
 }
 
+if(client)loadSchoolGalleryPublic();
 /* Accessible one-app portal carousel. Slide groups: Management; Student+Parent; Teacher+Staff; Accountant. */
 (function initSchoolPortalSlider(){
  const track=document.getElementById("portalSlideTrack"),dots=document.getElementById("portalSlideDots");
