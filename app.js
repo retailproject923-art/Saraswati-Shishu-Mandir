@@ -331,6 +331,39 @@ async function loadClassAndStudentManagement(){
  const sh=$("studentManagementList");
  if(sh)sh.innerHTML=(students.data||[]).map(s=>'<div class="admin-record"><b>'+escapeHtml(s.student_name)+'</b><small>'+escapeHtml(s.admission_no)+' | '+escapeHtml(s.classes?.class_name||"कक्षा तय नहीं")+' | '+escapeHtml(s.parent_name||"")+' | '+escapeHtml(s.parent_phone||"")+'</small></div>').join("")||"अभी विद्यार्थी नहीं जोड़े गए हैं।";
 }
+async function loadTeacherClassAssignmentOptions(){
+ const classSelect=$("assignClassId"),teacherSelect=$("assignTeacherId");if(!classSelect||!teacherSelect||!client)return;
+ const [classes,teachers]=await Promise.all([
+  client.from("classes").select("id,class_name,section,academic_year").order("class_name"),
+  client.from("profiles").select("id,full_name,login_id,role").eq("is_active",true).in("role",["teacher","staff"]).order("full_name")
+ ]);
+ if(classes.error||teachers.error){$("teacherClassAssignmentStatus").textContent="कक्षा/टीचर सूची नहीं खुली: "+(classes.error?.message||teachers.error?.message);return}
+ classSelect.innerHTML='<option value="">कक्षा चुनें</option>'+(classes.data||[]).map(x=>'<option value="'+x.id+'">'+escapeHtml(x.class_name)+' - '+escapeHtml(x.section)+' ('+escapeHtml(x.academic_year||"")+')</option>').join("");
+ teacherSelect.innerHTML='<option value="">टीचर चुनें</option>'+(teachers.data||[]).map(x=>'<option value="'+x.id+'">'+escapeHtml(x.full_name||x.login_id||"Teacher")+' · '+escapeHtml(x.role)+'</option>').join("");
+ await loadTeacherClassAssignmentList();
+}
+async function loadTeacherClassAssignmentList(){
+ const host=$("teacherClassAssignmentList");if(!host||!client)return;
+ const {data,error}=await client.from("class_subjects").select("id,class_id,subject_id,teacher_id,classes(class_name,section),subjects(subject_name)").order("created_at",{ascending:false}).limit(100);
+ if(error){host.textContent="असाइनमेंट सूची नहीं खुली: "+error.message;return}
+ const ids=[...new Set((data||[]).map(x=>x.teacher_id).filter(Boolean))];const users=ids.length?await client.from("profiles").select("id,full_name,login_id").in("id",ids):{data:[]};const byId=new Map((users.data||[]).map(p=>[p.id,p]));
+ host.innerHTML=(data||[]).map(x=>'<div class="admin-record"><b>'+escapeHtml((x.classes?.class_name||"कक्षा")+" - "+(x.classes?.section||""))+'</b><small>'+escapeHtml(x.subjects?.subject_name||"विषय")+' · '+escapeHtml(byId.get(x.teacher_id)?.full_name||byId.get(x.teacher_id)?.login_id||"टीचर")+'</small></div>').join("")||"अभी कोई टीचर-कक्षा-विषय असाइनमेंट नहीं है।";
+}
+$("teacherClassAssignmentForm")?.addEventListener("submit",async e=>{
+ e.preventDefault();const status=$("teacherClassAssignmentStatus");status.textContent="असाइनमेंट सेव हो रहा है…";
+ const classId=$("assignClassId").value,teacherId=$("assignTeacherId").value,subjectName=$("assignSubjectName").value.trim();
+ if(!classId||!teacherId||!subjectName){status.textContent="कक्षा, टीचर और विषय भरें।";return}
+ const {data:subject,error:subjectErr}=await client.from("subjects").select("id").ilike("subject_name",subjectName).maybeSingle();
+ let subjectId=subject?.id;if(subjectErr){status.textContent="विषय जाँच नहीं हुई: "+subjectErr.message;return}
+ if(!subjectId){const created=await client.from("subjects").insert({subject_name:subjectName,is_active:true}).select("id").single();if(created.error){status.textContent="विषय सेव नहीं हुआ: "+created.error.message;return}subjectId=created.data.id}
+ const classUpdate=await client.from("classes").update({class_teacher_id:teacherId}).eq("id",classId);
+ if(classUpdate.error){status.textContent="कक्षा शिक्षक सेट नहीं हुआ: "+classUpdate.error.message;return}
+ const existing=await client.from("class_subjects").select("id").eq("class_id",classId).eq("subject_id",subjectId).maybeSingle();
+ if(existing.error){status.textContent="पुराना असाइनमेंट जाँच नहीं हुआ: "+existing.error.message;return}
+ const save=existing.data?await client.from("class_subjects").update({teacher_id:teacherId}).eq("id",existing.data.id):await client.from("class_subjects").insert({class_id:classId,subject_id:subjectId,teacher_id:teacherId});
+ status.textContent=save.error?"असाइनमेंट सेव नहीं हुआ: "+save.error.message:"कक्षा शिक्षक और विषय का टीचर असाइन हो गया।";
+ if(!save.error){$("assignSubjectName").value="";await loadTeacherClassAssignmentOptions()}
+});
 $("classManagementForm")?.addEventListener("submit",async e=>{
  e.preventDefault();const status=$("classManagementStatus");status.textContent="कक्षा सेव हो रही है…";
  const payload={class_name:$("newClassName").value.trim(),section:$("newClassSection").value.trim()||"A",academic_year:$("newClassYear").value.trim()};
@@ -1249,7 +1282,11 @@ async function renderRoleDashboard(session,profile){
  const noticeRes=await client.from("notices").select("title,body,target_audience,published_at").eq("is_published",true).order("published_at",{ascending:false}).limit(50);
  let content="";
  const notices=(noticeRes.data||[]).filter(n=>!n.target_audience||n.target_audience==="all"||(n.target_audience==="teacher"&&["teacher","staff"].includes(profile.role))||n.target_audience===profile.role).slice(0,10);
- content+=roleList(english?"School notices":"विद्यालय सूचनाएँ",notices,n=>roleRecord(n.title,roleDate(n.published_at)+" · "+String(n.body||"").slice(0,180)),english?"No published notices.":"अभी कोई प्रकाशित सूचना नहीं है।");
+ content+=roleList(english?"School notices":"विद्यालय सूचनाएँ",notices,n=>roleRecord(n.title,roleDate(n.published_at)+" · "+String(n.body||"").slice(0,180)),english?"No published notices.":"अभी कोई प्रकाशित सूचना नहीं है।"); const taskRes=await client.from("school_tasks").select("id,title,description,due_date,status").eq("assigned_to",session.user.id).order("created_at",{ascending:false}).limit(50);
+ if(!taskRes.error){
+  content+='<section class="admin-section"><h3>📋 आपके टास्क / कार्य</h3><div class="admin-list">'+((taskRes.data||[]).map(t=>'<article class="admin-record"><b>'+escapeHtml(t.title)+'</b><small>अंतिम तिथि: '+escapeHtml(roleDate(t.due_date))+' · '+escapeHtml(t.status)+'</small>'+(t.description?'<p>'+escapeHtml(t.description)+'</p>':"")+(t.status!=="completed"?'<button type="button" class="outline" data-complete-task="'+t.id+'">पूरा किया</button>':'<small>पूरा हो गया</small>')+'</article>').join("")||'<p>अभी कोई टास्क नहीं मिला।</p>')+'</div></section>';
+ }
+
  if(profile.role==="teacher"){
   const [assignRes,homeworkRes,attendanceRes,salaryRes]=await Promise.all([
    client.from("class_subjects").select("class_id,subject_id,classes(class_name,section),subjects(subject_name)").eq("teacher_id",session.user.id),
@@ -1318,6 +1355,7 @@ async function renderRoleDashboard(session,profile){
   content+='<section class="admin-section"><h3>'+(english?"Your school account":"आपका स्कूल खाता")+'</h3><p>'+(english?"Your account is active. Your role-specific data and available modules will appear here as they are enabled by management.":"आपका खाता सक्रिय है। प्रबंधन द्वारा आपके रोल के लिए उपलब्ध मॉड्यूल यहाँ दिखाई देंगे।")+'</p></section>';
  }
  host.innerHTML=content;
+ if(!host.dataset.taskActionBound){host.dataset.taskActionBound="1";host.addEventListener("click",async e=>{const b=e.target.closest("[data-complete-task]");if(!b)return;b.disabled=true;const {error}=await client.from("school_tasks").update({status:"completed",completed_at:new Date().toISOString()}).eq("id",b.dataset.completeTask);if(error){b.disabled=false;alert("टास्क अपडेट नहीं हुआ: "+error.message)}else await renderRoleDashboard(session,profile)})}
  await enhanceRoleDashboard(session,profile,host,roleAssignments);
  if(roleHomeworkFiles.some(h=>h.attachment_path)){
   const fileSection=document.createElement("section");fileSection.id="roleHomeworkAttachments";fileSection.className="admin-section";fileSection.innerHTML="<h3>📎 होमवर्क फोटो / PDF / फाइलें</h3><p>टीचर द्वारा अपलोड की गई फोटो या PDF खोलें।</p>";
