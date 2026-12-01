@@ -311,8 +311,14 @@ async function loadSchoolUsers(){
   const link=url?'<div class="record-actions"><a class="outline" href="'+url+'" target="_blank" rel="noopener">इस रोल का अलग ऐप / URL खोलें</a></div>':"";
   return '<div class="admin-record"><b>'+escapeHtml(u.full_name||"नाम नहीं")+'</b> — '+escapeHtml(u.role)+'<small>User ID: '+escapeHtml(u.login_id||"—")+' | फोन: '+escapeHtml(u.phone||"—")+' | स्थिति: '+(u.is_active?"Active":"Pending/Blocked")+'</small>'+link+((["owner","principal"].includes(u.role))?"":'<div class="record-actions"><button class="outline" data-user-toggle="'+u.id+'" data-active="'+u.is_active+'">'+(u.is_active?"लॉगिन बंद करें":"अप्रूव / चालू करें")+'</button></div>')+'</div>';
  }).join("")||"अभी कोई यूजर रिकॉर्ड नहीं है。";
- loadSchoolAccessCodes();
+ loadSchoolAccessCodes();loadEmployeeDirectory();
 }
+async function loadEmployeeDirectory(){
+ const {data,error}=await client.from("school_employee_profiles").select("employee_id,employee_role,full_name,phone,details,is_approved,is_active,profile_id,created_at").order("created_at",{ascending:false}).limit(300);
+ const render=(role,hostId)=>{const host=$(hostId);if(!host)return;if(error){host.textContent="कर्मचारी सूची नहीं खुली: "+error.message;return}const rows=(data||[]).filter(x=>x.employee_role===role);host.innerHTML=rows.map(x=>'<article class="admin-record"><b>'+escapeHtml(x.full_name)+'</b><small>Employee ID: '+escapeHtml(x.employee_id)+' · '+escapeHtml(x.is_approved?"Approved":"Pending Approval")+' · '+escapeHtml(x.is_active?"Active":"Inactive")+'</small><small>'+escapeHtml(x.details?.designation||"पद नहीं भरा")+' · '+escapeHtml(x.details?.department||"विभाग नहीं भरा")+' · '+escapeHtml(x.details?.subject||"")+'</small><small>'+escapeHtml(x.phone||"")+' · '+escapeHtml(x.details?.qualification||"")+'</small></article>').join("")||"अभी इस भूमिका का कोई कर्मचारी रिकॉर्ड नहीं है।"};
+ render("teacher","teacherEmployeeList");render("staff","staffEmployeeList");
+}
+
 let accessCodesCache=[],accessCodesPage=0;
 async function loadSchoolAccessCodes(){
  const host=$("schoolAccessCodeList");if(!host||!client)return;
@@ -363,7 +369,7 @@ $("schoolUserList")?.addEventListener("click",async e=>{
  if(codeRow){const {data:{session}}=await client.auth.getSession();if(!session){$("schoolUserStatus").textContent="Management login जरूरी है।";return}const response=await fetch(SCHOOL_ACCESS_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY,Authorization:"Bearer "+session.access_token},body:JSON.stringify({action:"set_code_status",code_id:codeRow.id,is_active:!active})});const result=await response.json();if(!response.ok){$("schoolUserStatus").textContent=result.error||"अप्रूवल अपडेट नहीं हुआ।";return}}
  else{const {error}=await client.from("profiles").update({is_active:!active}).eq("id",id);if(error){$("schoolUserStatus").textContent="स्थिति नहीं बदली: "+error.message;return}}
  if(!active){const emp=await client.from("school_employee_profiles").update({is_approved:true,updated_at:new Date().toISOString()}).eq("profile_id",id);if(emp.error)console.warn("Employee approval status",emp.error.message)}
- $("schoolUserStatus").textContent=!active?"यूजर और Access Code अप्रूव/Active हो गया।":"यूजर और Access Code बंद कर दिया गया।";loadSchoolUsers();
+ if(!active){const linkedStudents=await client.from("students").update({is_active:true}).or("student_user_id.eq."+id+",parent_user_id.eq."+id);if(linkedStudents.error)console.warn("Linked student activation",linkedStudents.error.message)}$("schoolUserStatus").textContent=!active?"यूजर और Access Code अप्रूव/Active हो गया।":"यूजर और Access Code बंद कर दिया गया।";loadSchoolUsers();
 });
 $("schoolUserForm")?.addEventListener("submit",async e=>{
  e.preventDefault();const status=$("schoolUserStatus");status.textContent="अकाउंट बनाया जा रहा है…";
