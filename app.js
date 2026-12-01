@@ -165,7 +165,7 @@ async function loadStudentAccountOptions(){
 }
 function prepareAuthenticatedWorkspace(targetId){
  const body=document.body,main=document.querySelector("main"),nav=document.querySelector(".main-nav");
- if(nav)nav.hidden=targetId==="adminPanel";
+ if(nav){if(targetId==="adminPanel"){nav.hidden=true;nav.style.setProperty("display","none","important")}else{nav.hidden=false;nav.style.removeProperty("display")}}
  body.classList.remove("app-shell-mode");
  body.classList.add("authenticated-workspace");
  body.dataset.authWorkspace=targetId;
@@ -919,7 +919,7 @@ galleryDescription?.addEventListener("input",()=>{const count=galleryDescription
 $("schoolGalleryPostForm")?.addEventListener("submit",e=>{e.preventDefault();uploadSchoolGalleryPost(e.currentTarget)});
 function showPortal(page){
  closeModule();
- const mainNav=document.querySelector(".main-nav");if(mainNav)mainNav.hidden=false;
+ const mainNav=document.querySelector(".main-nav");if(mainNav){mainNav.hidden=false;mainNav.style.removeProperty("display")}
  document.body.classList.remove("authenticated-workspace","role-portal-mode");
  delete document.body.dataset.authWorkspace;delete document.body.dataset.portalMode;
  document.querySelectorAll("main>*").forEach(el=>{el.inert=false;el.removeAttribute("aria-hidden")});
