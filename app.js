@@ -1085,7 +1085,7 @@ async function enhanceRoleDashboard(session,profile,host,assignments){
 }
 
 async function renderRoleDashboard(session,profile){
- let roleAssignments=[];
+ let roleAssignments=[],roleHomeworkFiles=[];
  const hostId="roleDashboardContent";
  let host=$(hostId);
  if(!host){host=document.createElement("div");host.id=hostId;$("roleDashboardRole").after(host);}
@@ -1107,7 +1107,7 @@ async function renderRoleDashboard(session,profile){
    client.from("teacher_attendance").select("attendance_date,check_in,check_out,verification_status").eq("teacher_id",session.user.id).order("attendance_date",{ascending:false}).limit(1000),
    client.from("staff_salary").select("salary_month,gross_amount,deductions,paid_amount,status,paid_at,working_days").eq("staff_user_id",session.user.id).order("salary_month",{ascending:false}).limit(24)
   ]);
-  const assignments=assignRes.data||[];roleAssignments=assignments;
+  const assignments=assignRes.data||[];roleAssignments=assignments;roleHomeworkFiles=homeworkRes.data||[];
   content+=roleList(english?"Assigned classes and subjects":"आपकी कक्षाएँ और विषय",assignments,a=>{
    const cl=a.classes?(a.classes.class_name+(a.classes.section?" · "+a.classes.section:"")):"Class";
    return roleRecord(cl,a.subjects?.subject_name||"");
@@ -1151,6 +1151,7 @@ async function renderRoleDashboard(session,profile){
    client.from("homework").select("title,subject,instructions,due_date,class_id,attachment_path").in("class_id",classIds).order("due_date",{ascending:true}).limit(25),
    client.from("class_timetable").select("weekday,period_no,starts_at,ends_at,room_label,class_id,subjects(subject_name),classes(class_name,section)").in("class_id",classIds).order("weekday").order("period_no")
   ]):[empty,empty];
+  roleHomeworkFiles=homeworkRes.data||[];
   const [feesRes,resultsRes,attendanceRes]=studentIds.length?await Promise.all([
    client.from("fee_invoices").select("invoice_no,fee_month,amount,due_date,status,description,student_id").in("student_id",studentIds).order("fee_month",{ascending:false}).limit(20),
    client.from("results").select("exam_name,subject,marks_obtained,maximum_marks,remarks,student_id,published_at").in("student_id",studentIds).not("published_at","is",null).order("published_at",{ascending:false}).limit(20),
@@ -1168,6 +1169,13 @@ async function renderRoleDashboard(session,profile){
  }
  host.innerHTML=content;
  await enhanceRoleDashboard(session,profile,host,roleAssignments);
+ if(roleHomeworkFiles.some(h=>h.attachment_path)){
+  const fileSection=document.createElement("section");fileSection.id="roleHomeworkAttachments";fileSection.className="admin-section";fileSection.innerHTML="<h3>📎 होमवर्क फोटो / PDF / फाइलें</h3><p>टीचर द्वारा अपलोड की गई फोटो या PDF खोलें।</p>";
+  const fileList=document.createElement("div");fileList.className="admin-list";
+  roleHomeworkFiles.filter(h=>h.attachment_path).forEach(h=>{const row=document.createElement("article");row.className="admin-record";row.innerHTML='<b>'+escapeHtml(h.title||"होमवर्क")+'</b><small>'+escapeHtml(h.subject||"")+' · '+escapeHtml(roleDate(h.due_date))+'</small>';const button=document.createElement("button");button.type="button";button.className="outline";button.textContent="फाइल देखें / डाउनलोड करें";button.dataset.homeworkFile=h.attachment_path;row.append(button);fileList.append(row)});
+  fileSection.append(fileList);host.append(fileSection);
+  fileSection.querySelectorAll("[data-homework-file]").forEach(button=>button.addEventListener("click",async()=>{button.disabled=true;button.textContent="फाइल खुल रही है…";const {data,error}=await client.storage.from("school-private").createSignedUrl(button.dataset.homeworkFile,300);button.disabled=false;button.textContent="फाइल देखें / डाउनलोड करें";if(error){alert("फाइल नहीं खुली: "+error.message);return}window.open(data.signedUrl,"_blank","noopener")}));
+ }
  if($("roleHomeworkForm")){
   $("roleHomeworkForm").addEventListener("submit",async e=>{
    e.preventDefault();const status=$("roleHomeworkStatus");const selected=roleAssignments[Number($("roleHomeworkAssignment").value)];
