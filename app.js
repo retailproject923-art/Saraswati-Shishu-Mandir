@@ -1319,13 +1319,19 @@ async function enhanceRoleDashboard(session,profile,host,assignments){
   if(action==="payroll")target=find(["आपका ड्यूटी के हिसाब से बना वेतन","मासिक वेतन विवरण","आपका वेतन","payroll"]);
   if(action==="students")target=$("teacherStudentDetails");
   if(action==="complaint")target=$("familyComplaintSection")||$("teacherGrievanceForm")||$("staffComplaintSection");
-  target?.scrollIntoView({behavior:"smooth",block:"start"});
+  if(target){
+   let root=target;while(root.parentElement&&root.parentElement!==host)root=root.parentElement;
+   [...host.children].forEach(el=>{if(el===root)el.style.display="";else if(el.id!=="roleModuleLauncher")el.style.display="none"});
+   const launcher=host.querySelector("#roleModuleLauncher"),grid=launcher?.querySelector(".role-module-icon-grid"),back=launcher?.querySelector(".role-module-back");
+   if(grid)grid.hidden=true;if(launcher?.querySelector("p"))launcher.querySelector("p").hidden=true;if(back)back.hidden=false;
+   root.scrollIntoView({behavior:"smooth",block:"start"});
+  }
  }));
 }
 
 function setupRoleModuleLauncher(host,profile,english){
  const old=host.querySelector("#roleModuleLauncher");if(old)old.remove();
- const sections=[...host.children].filter(el=>el.tagName==="SECTION"&&el.classList.contains("admin-section"));
+ const sections=[...host.children].filter(el=>el.tagName==="SECTION"&&(el.classList.contains("admin-section")||el.classList.contains("role-service-hub")||el.classList.contains("role-progress-summary")));
  const icons=["📣","📚","🎓","🗓️","💳","📊","✅","💼","🛍️","💬","📋","📹","🖼️"];
  sections.forEach(section=>{section.dataset.roleModuleSection="1";section.style.display="none"});
  const nav=document.createElement("section");nav.id="roleModuleLauncher";nav.className="admin-section role-module-launcher";
