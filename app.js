@@ -1470,9 +1470,13 @@ function setupRoleModuleLauncher(host,profile,english){
  sections.forEach(section=>{const heading=section.querySelector("h3,h2,h4");const label=(heading?.textContent||"School service").trim().replace(/\\s+/g," ").slice(0,72);const key=label.toLocaleLowerCase();if(seen.has(key)){section.dataset.duplicateRoleModule="1";section.style.display="none";return}seen.add(key);unique.push({section,label,icon:iconFor(label,section)});section.dataset.roleModuleSection="1";section.style.display="none"});
  // Replace the former separate service shortcuts with one unified icon dashboard.
  hub.querySelectorAll("[data-role-service]").forEach(b=>b.remove());
+ hub.querySelector(".student-parent-service-grid")?.remove();
  const heading=hub.querySelector(".role-hub-heading");
  if(heading)heading.querySelector("p")?.remove();
  unique.forEach(({section,label,icon})=>{const b=document.createElement("button");b.type="button";b.className="feature-shortcut role-icon-only";b.title=label;b.setAttribute("aria-label",label);b.innerHTML='<span aria-hidden="true">'+icon+'</span><b>'+escapeHtml(label)+'</b>';b.addEventListener("click",()=>{[...host.children].forEach(el=>{el.style.display=(el===hub||el===section)?"":"none"});grid.hidden=true;back.hidden=false;section.style.display="";section.scrollIntoView({behavior:"smooth",block:"start"})});grid.append(b)});
+ const addQuickModule=(key,icon,label)=>{const b=document.createElement("button");b.type="button";b.className="feature-shortcut role-icon-only";b.title=label;b.setAttribute("aria-label",label);b.innerHTML='<span aria-hidden="true">'+icon+'</span><b>'+escapeHtml(label)+'</b>';b.addEventListener("click",()=>{[...host.children].forEach(el=>el.style.display="none");hub.style.display="";grid.hidden=true;back.hidden=false;if(key==="store"){openStorePage();$("moduleDetail")?.classList.remove("hidden")}else{showPortal("donation")} });grid.append(b)};
+ if(["parent","student","teacher","staff"].includes(profile.role))addQuickModule("donation","🙏",english?"School Donation":"दान / Donation");
+ if(["parent","student"].includes(profile.role))addQuickModule("store","🛍️",english?"School Store":"स्कूल स्टोर");
  hub.append(grid,back);
  back.addEventListener("click",()=>{[...host.children].forEach(el=>{el.style.display=el===hub?"":"none"});grid.hidden=false;back.hidden=true;hub.scrollIntoView({behavior:"smooth",block:"start"})});
  [...host.children].forEach(el=>{if(el!==hub)el.style.display="none"});
