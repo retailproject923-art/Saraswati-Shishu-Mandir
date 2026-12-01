@@ -151,7 +151,7 @@ function distributionSelected(){
 $("distributionUserSelect")?.addEventListener("change",distributionSelected);
 $("distributionOpenLink")?.addEventListener("click",()=>{const x=distributionSelected();if(x)window.open(x.url,"_blank","noopener")});
 $("distributionCopyLink")?.addEventListener("click",async()=>{const x=distributionSelected();if(!x)return;try{await navigator.clipboard.writeText(x.url);$("distributionStatus").textContent="लिंक कॉपी हो गया।"}catch{$("distributionStatus").textContent="कॉपी नहीं हो पाया। लिंक: "+x.url}});
-$("distributionSendSms")?.addEventListener("click",()=>{const x=distributionSelected();if(!x)return;const phone=String(x.user.phone||"").replace(/[^0-9+]/g,"");if(!phone){$("distributionStatus").textContent="मोबाइल नंबर उपलब्ध नहीं है।";return}const msg="Namaste "+(x.user.full_name||"")+" ji, Saraswati Shishu Mandir ka aapka authorized "+x.user.role+" portal link: "+x.url+". Apne issued User ID/password se login karein. Password share na karein."; $("distributionStatus").textContent="SMS ऐप खुल रहा है। संदेश जाँचकर Send दबाएँ।";location.href="sms:"+phone+"?body="+encodeURIComponent(msg)});
+$("distributionSendSms")?.addEventListener("click",()=>{const x=distributionSelected();if(!x)return;const phone=String(x.user.phone||"").replace(/[^0-9+]/g,"");if(!phone){$("distributionStatus").textContent="मोबाइल नंबर उपलब्ध नहीं है।";return}const msg="Namaste "+(x.user.full_name||"")+" ji, Saraswati Shishu Mandir ka aapka authorized "+x.user.role+" portal link: "+x.url+". Management se mila Access Code use karke login karein. Code kisi aur se share na karein."; $("distributionStatus").textContent="SMS ऐप खुल रहा है। संदेश जाँचकर Send दबाएँ।";location.href="sms:"+phone+"?body="+encodeURIComponent(msg)});
 async function shareManagementPortal(url,label){const title="सरस्वती शिशु मंदिर — "+label;const text=label+" का अधिकृत पोर्टल लिंक: "+url+"\nलॉगिन के लिए विद्यालय द्वारा दिया गया User ID और पासवर्ड इस्तेमाल करें। पासवर्ड साझा न करें।";try{if(navigator.share){await navigator.share({title,text,url});$("distributionStatus").textContent="Share विकल्प खुल गया।";return}await navigator.clipboard.writeText(url);$("distributionStatus").textContent="Share सुविधा उपलब्ध नहीं है; लिंक कॉपी हो गया।"}catch(error){if(error.name!=="AbortError")$("distributionStatus").textContent="शेयर नहीं हो पाया। लिंक कॉपी करने का विकल्प इस्तेमाल करें।"}}
 $("distributionShareLink")?.addEventListener("click",()=>{const x=distributionSelected();if(x)shareManagementPortal(x.url,x.user.role+" पोर्टल")});
 $("distributionShareParent")?.addEventListener("click",()=>shareManagementPortal(new URL("/parent.html",location.origin).href,"Parent पोर्टल"));
@@ -165,7 +165,29 @@ async function loadSchoolUsers(){
   const url=portalUrls[u.role];
   const link=url?'<div class="record-actions"><a class="outline" href="'+url+'" target="_blank" rel="noopener">इस रोल का अलग ऐप / URL खोलें</a></div>':"";
   return '<div class="admin-record"><b>'+escapeHtml(u.full_name||"नाम नहीं")+'</b> — '+escapeHtml(u.role)+'<small>User ID: '+escapeHtml(u.login_id||"—")+' | फोन: '+escapeHtml(u.phone||"—")+' | स्थिति: '+(u.is_active?"Active":"Pending/Blocked")+'</small>'+link+((["owner","principal"].includes(u.role))?"":'<div class="record-actions"><button class="outline" data-user-toggle="'+u.id+'" data-active="'+u.is_active+'">'+(u.is_active?"लॉगिन बंद करें":"अप्रूव / चालू करें")+'</button></div>')+'</div>';
- }).join("")||"अभी कोई यूजर रिकॉर्ड नहीं है।";
+ }).join("")||"अभी कोई यूजर रिकॉर्ड नहीं है。";
+ loadSchoolAccessCodes();
+}
+let accessCodesCache=[],accessCodesPage=0;
+async function loadSchoolAccessCodes(){
+ const host=$("schoolAccessCodeList");if(!host||!client)return;
+ const {data:{session}}=await client.auth.getSession();if(!session){host.textContent="Management login आवश्यक है।";return}
+ host.textContent="1,600 Access Codes लोड हो रहे हैं…";
+ try{
+  const response=await fetch("/api/school-users",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify({action:"list_codes"})});
+  const result=await response.json();if(!response.ok)throw new Error(result.error||"कोड सूची नहीं खुली।");
+  accessCodesCache=result.codes||[];accessCodesPage=0;renderAccessCodes();
+ }catch(error){host.textContent="Access Code सूची नहीं खुली: "+error.message}
+}
+function renderAccessCodes(){
+ const host=$("schoolAccessCodeList");if(!host)return;
+ const pageSize=100,start=accessCodesPage*pageSize,items=accessCodesCache.slice(start,start+pageSize);
+ host.innerHTML='<p><b>'+accessCodesCache.length+'</b> कुल कोड · '+(accessCodesCache.filter(x=>!x.assigned_user_id&&x.is_active).length)+' अप्रयुक्त · '+(accessCodesCache.filter(x=>x.assigned_user_id&&x.is_active).length)+' जारी</p>'+
+ '<div class="access-code-grid">'+items.map(x=>'<article class="admin-record access-code-item"><b>'+escapeHtml(x.code)+'</b><small>'+escapeHtml(x.assigned_role||"अप्रयुक्त / किसी यूजर को नहीं दिया")+' · '+(x.assigned_user_id?"जारी":"Available")+'</small><div class="record-actions"><button class="outline" type="button" data-copy-access-code="'+escapeAttr(x.code)+'">कोड कॉपी</button></div></article>').join("")+'</div>'+
+ '<div class="record-actions"><button class="outline" type="button" id="accessCodesPrev" '+(accessCodesPage===0?"disabled":"")+'>पिछले 100</button><span>पेज '+(accessCodesPage+1)+' / '+Math.max(1,Math.ceil(accessCodesCache.length/pageSize))+'</span><button class="outline" type="button" id="accessCodesNext" '+(start+pageSize>=accessCodesCache.length?"disabled":"")+'>अगले 100</button></div>';
+ host.querySelector("#accessCodesPrev")?.addEventListener("click",()=>{accessCodesPage=Math.max(0,accessCodesPage-1);renderAccessCodes()});
+ host.querySelector("#accessCodesNext")?.addEventListener("click",()=>{accessCodesPage++;renderAccessCodes()});
+ host.querySelectorAll("[data-copy-access-code]").forEach(b=>b.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(b.dataset.copyAccessCode);b.textContent="कॉपी हो गया";}catch{alert("कोड: "+b.dataset.copyAccessCode)}}));
 }
 $("schoolUserList")?.addEventListener("click",async e=>{
  const id=e.target.dataset.userToggle;if(!id)return;
@@ -181,7 +203,7 @@ $("schoolUserForm")?.addEventListener("submit",async e=>{
  try{
   const response=await fetch("/api/school-users",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify({action:"create",full_name:$("newUserName").value.trim(),phone,login_id:$("newUserLoginId").value.trim(),password:$("newUserPassword").value,role:$("newUserRole").value})});
   const data=await response.json();if(!response.ok)throw new Error(data.error||"अकाउंट नहीं बना।");
-  status.textContent="अकाउंट सक्रिय हो गया। User ID: "+data.user_id+" | फोन: "+data.phone;
+  status.textContent="अकाउंट बन गया। जारी Access Code: "+(data.access_code||data.user_id)+" | फोन: "+data.phone+" — यह कोड यूजर को शेयर करें।";
   $("schoolUserForm").reset();loadSchoolUsers();
  }catch(error){status.textContent=error.message}
 });
