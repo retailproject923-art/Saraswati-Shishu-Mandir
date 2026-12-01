@@ -39,7 +39,10 @@ function ensureManagementQuickActions(){
  actions.forEach(([target,label])=>{const b=document.createElement("button");b.type="button";b.className="primary";b.textContent=label;b.dataset.quickAdmin=target;bar.appendChild(b)});
  const head=panel.querySelector(".section-head");if(head)head.after(bar);else panel.prepend(bar);
  ensureManagementNoticePanel();
- bar.addEventListener("click",e=>{const target=e.target.dataset.quickAdmin;if(!target)return;if(target==="store"){openStorePage();$("moduleDetail").classList.remove("hidden");return}$(target)?.scrollIntoView({behavior:"smooth",block:"start"})});
+ const focusBack=document.createElement("button");focusBack.type="button";focusBack.id="managementFocusBack";focusBack.className="outline";focusBack.textContent="← सभी विकल्प दिखाएँ";focusBack.hidden=true;bar.prepend(focusBack);
+ function focusManagementSection(targetId){const target=$(targetId);if(!target)return;let root=target;while(root.parentElement&&root.parentElement!==panel)root=root.parentElement;[...panel.children].forEach(el=>{el.style.display=(el===root||el===bar||el.classList.contains("section-head"))?"":"none"});focusBack.hidden=false;root.scrollIntoView({behavior:"smooth",block:"start"})}
+ focusBack.addEventListener("click",()=>{[...panel.children].forEach(el=>el.style.display="");focusBack.hidden=true;panel.scrollIntoView({behavior:"smooth",block:"start"})});
+ bar.addEventListener("click",e=>{const target=e.target.dataset.quickAdmin;if(!target)return;if(target==="store"){openStorePage();$("moduleDetail").classList.remove("hidden");return}focusManagementSection(target)});
  ensureParentLinkField();
 }
 function ensureParentLinkField(){
@@ -1320,6 +1323,18 @@ async function enhanceRoleDashboard(session,profile,host,assignments){
  }));
 }
 
+function setupRoleModuleLauncher(host,profile,english){
+ const old=host.querySelector("#roleModuleLauncher");if(old)old.remove();
+ const sections=[...host.children].filter(el=>el.tagName==="SECTION"&&el.classList.contains("admin-section"));
+ const icons=["📣","📚","🎓","🗓️","💳","📊","✅","💼","🛍️","💬","📋","📹","🖼️"];
+ sections.forEach(section=>{section.dataset.roleModuleSection="1";section.style.display="none"});
+ const nav=document.createElement("section");nav.id="roleModuleLauncher";nav.className="admin-section role-module-launcher";
+ nav.innerHTML='<h3>'+(english?"Choose a service":"अपना विकल्प चुनें")+'</h3><p>'+(english?"Tap one icon to open only that service.":"किसी एक आइकन पर टैप करें—केवल वही विकल्प खुलेगा।")+'</p><div class="role-module-icon-grid"></div><button type="button" class="outline role-module-back" hidden>← सभी विकल्प</button>';
+ const grid=nav.querySelector(".role-module-icon-grid"),back=nav.querySelector(".role-module-back");
+ sections.forEach((section,i)=>{const heading=section.querySelector("h3,h2,h4");const label=(heading?.textContent||"School service").trim().replace(/\s+/g," ").slice(0,72);const b=document.createElement("button");b.type="button";b.className="feature-shortcut";b.innerHTML='<span aria-hidden="true">'+icons[i%icons.length]+'</span><b></b><small>'+(english?"Open":"खोलें")+'</small>';b.querySelector("b").textContent=label;b.addEventListener("click",()=>{sections.forEach(s=>s.style.display=s===section?"":"none");grid.hidden=true;nav.querySelector("p").hidden=true;back.hidden=false;section.scrollIntoView({behavior:"smooth",block:"start"})});grid.append(b)});
+ back.addEventListener("click",()=>{sections.forEach(s=>s.style.display="none");grid.hidden=false;nav.querySelector("p").hidden=false;back.hidden=true;nav.scrollIntoView({behavior:"smooth",block:"start"})});
+ host.prepend(nav);
+}
 async function renderRoleDashboard(session,profile){
  let roleAssignments=[],roleHomeworkFiles=[];
  const hostId="roleDashboardContent";
@@ -1418,6 +1433,7 @@ async function renderRoleDashboard(session,profile){
   fileSection.append(fileList);host.append(fileSection);
   fileSection.querySelectorAll("[data-homework-file]").forEach(button=>button.addEventListener("click",async()=>{button.disabled=true;button.textContent="फाइल खुल रही है…";const {data,error}=await client.storage.from("school-private").createSignedUrl(button.dataset.homeworkFile,300);button.disabled=false;button.textContent="फाइल देखें / डाउनलोड करें";if(error){alert("फाइल नहीं खुली: "+error.message);return}window.open(data.signedUrl,"_blank","noopener")}));
  }
+ setupRoleModuleLauncher(host,profile,english);
  if($("roleHomeworkForm")){
   $("roleHomeworkForm").addEventListener("submit",async e=>{
    e.preventDefault();const status=$("roleHomeworkStatus");const selected=roleAssignments[Number($("roleHomeworkAssignment").value)];
@@ -1652,9 +1668,16 @@ async function loadPublicNoticeBoard(){
   const gallery=document.createElement("button");gallery.type="button";gallery.className="outline";gallery.textContent="🖼️ स्कूल गैलरी";gallery.addEventListener("click",()=>showPortal("schoolGallery"));extra.append(gallery);
   const share=document.createElement("button");share.type="button";share.className="outline";share.textContent="↗ इस पेज को शेयर करें";share.addEventListener("click",()=>shareSchoolApp(schoolPortalModeByIndex[index]));extra.append(share);
   const install=document.createElement("button");install.type="button";install.className="primary";install.textContent="⬇ इंस्टॉल";install.addEventListener("click",()=>{const b=document.getElementById("installBtn");if(b&&!b.classList.contains("hidden"))b.click();else showInstallHelp()});extra.append(install);
+  const roleOptions=index===0?[["management","🛡️","Management Login"]]:index===1?[["parent","👨‍👩‍👧","Parent Login"],["student","🎒","Student Login"]]:[["teacher","👩‍🏫","Teacher Login"],["staff","🏫","Staff Login"]];
+  roleOptions.forEach(([role,icon,label])=>{const b=document.createElement("button");b.type="button";b.className="feature-shortcut portal-role-login";b.dataset.roleLogin=role;b.innerHTML='<span aria-hidden="true">'+icon+'</span><b>'+label+'</b><small>लॉगिन / Login</small>';grid.prepend(b)});
   slide.append(extra);
  });
- track.addEventListener("click",e=>{const donation=e.target.closest("[data-public-donation]");if(donation){showPortal("donation");return}const card=e.target.closest("[data-module]");if(card&&track.contains(card))openModule(card.dataset.module)});
+ track.addEventListener("click",e=>{
+  const roleButton=e.target.closest("[data-role-login]");
+  if(roleButton){const role=roleButton.dataset.roleLogin;if(role==="management")openAdmin();else openRoleLogin(role);return}
+  const donation=e.target.closest("[data-public-donation]");if(donation){showPortal("donation");return}
+  const card=e.target.closest("[data-module]");if(card&&track.contains(card))openModule(card.dataset.module)
+ });
  const gallery=document.getElementById("schoolGalleryPublic");if(gallery&&!gallery.querySelector(".gallery-back-app")){const back=document.createElement("button");back.type="button";back.className="outline gallery-back-app";back.textContent="← ऐप के फीचर पर वापस";back.addEventListener("click",()=>showPortal("home"));gallery.prepend(back)} 
 })();
 async function shareSchoolApp(portal="management"){
