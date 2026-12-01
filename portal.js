@@ -20,9 +20,23 @@ $("portalTitle").textContent=labels[ROLE]||"विद्यालय पोर�
 if(ROLE==="student"){document.querySelector(".features").innerHTML="<b>इस ऐप में</b><ul><li>अपनी उपस्थिति</li><li>होमवर्क और कॉपी/किताब की सूचना</li><li>अपना रिपोर्ट कार्ड</li><li>विद्यालय सूचना</li></ul>"}else if(ROLE==="staff"){document.querySelector(".features").innerHTML="<b>इस ऐप में</b><ul><li>Management द्वारा अधिकृत कर्मचारी सुविधा</li><li>विद्यालय सूचना</li><li>अपनी ड्यूटी जानकारी</li></ul>"}
 $("portalRoleHint").textContent=ROLE==="teacher"?"अपनी उपस्थिति, कक्षा/विषय, होमवर्क अपलोड और केवल अधिकृत विद्यार्थी रिकॉर्ड।":ROLE==="parent"?"स्कूल स्टोर, दान और अपने बच्चे की फीस, उपस्थिति व रिपोर्ट।":ROLE==="student"?"अपनी उपस्थिति, होमवर्क, रिपोर्ट कार्ड और स्कूल सूचना।":ROLE==="staff"?"Management द्वारा अधिकृत कर्मचारी सेवाएँ और विद्यालय सूचना।":"लेखाकार लॉगिन से स्कूल के सभी मैनेजमेंट मॉड्यूल और खाते।";
 $("portalLoginForm").addEventListener("submit",async e=>{
- e.preventDefault();const login=$("portalLoginId").value.trim(),password=$("portalPassword").value;
+ e.preventDefault();const codeInput=$("portalAccessCode");
+ if(codeInput){
+  const code=codeInput.value.trim().toUpperCase();
+  if(!/^SSM-[A-F0-9]{10}$/.test(code)){$("portalStatus").textContent="Management द्वारा दिया गया सही Access Code डालें।";return}
+  $("portalStatus").textContent="Access Code जाँचा जा रहा है…";$("portalSubmit").disabled=true;
+  try{
+   const response=await fetch("/api/school-users",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"code_login",code})});
+   const result=await response.json();if(!response.ok)throw new Error(result.error||"Access Code से प्रवेश नहीं हुआ।");
+   const {data,error}=await client.auth.setSession(result.session);if(error)throw error;
+   if(!await checkSession(data.session))return;
+  }catch(error){$("portalStatus").textContent="लॉगिन नहीं हुआ: "+(error.message||"कोड जाँचें।")}
+  finally{$("portalSubmit").disabled=false}
+  return;
+ }
+ const login=$("portalLoginId").value.trim(),password=$("portalPassword").value;
  if(!client){$("portalStatus").textContent="लॉगिन सेवा उपलब्ध नहीं है। पेज रीफ्रेश करें।";return}
- if(!login||!password){$("portalStatus").textContent="User ID / मोबाइल / ईमेल और पासवर्ड भरें।";return}
+ if(!login||!password){$("portalStatus").textContent="User ID और password भरें।";return}
  $("portalStatus").textContent="लॉगिन जाँचा जा रहा है…";$("portalSubmit").disabled=true;
  try{
   let session=null;
