@@ -251,3 +251,17 @@ body.module-dialog-open main>#moduleDetail:not(.hidden) .detail-card{visibility:
 .feature-accordion:not(.feature-accordion-closed) .feature-shortcut-grid{margin:10px 0 14px}
 .feature-accordion:not(.feature-accordion-closed) .feature-slide-actions{margin:10px 0 18px}
 @media(max-width:520px){.feature-category-toggle{padding:12px;gap:9px}.feature-category-toggle p{font-size:11px}}
+
+
+/* Strict single-page app shell: no unrelated sections beneath the role menu */
+body.app-shell-mode main>:not(#schoolApps):not(#moduleDetail){display:none!important}
+body.app-shell-mode footer,body.app-shell-mode #aiWidget{display:none!important}
+body.app-shell-mode #schoolApps{display:block!important}
+#portalSlideTrack>.portal-slide[hidden]{display:none!important}
+body.app-shell-mode .school-app-note{display:none!important}
+body.app-shell-mode .portal-slider-controls{margin-bottom:0}
+body.app-shell-mode .feature-accordion-closed .feature-shortcut-grid,
+body.app-shell-mode .feature-accordion-closed .feature-slide-actions{display:none!important}
+body.app-shell-mode .feature-category-toggle{margin-bottom:0}
+body.app-shell-mode .feature-accordion:not(.feature-accordion-closed) .feature-shortcut-grid{display:grid!important}
+body.app-shell-mode .feature-accordion:not(.feature-accordion-closed) .feature-slide-actions{display:flex!important}
