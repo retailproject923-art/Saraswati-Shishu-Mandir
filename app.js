@@ -1103,7 +1103,7 @@ async function renderRoleDashboard(session,profile){
  if(profile.role==="teacher"){
   const [assignRes,homeworkRes,attendanceRes,salaryRes]=await Promise.all([
    client.from("class_subjects").select("class_id,subject_id,classes(class_name,section),subjects(subject_name)").eq("teacher_id",session.user.id),
-   client.from("homework").select("title,subject,due_date,class_id,created_at").eq("assigned_by",session.user.id).order("created_at",{ascending:false}).limit(20),
+   client.from("homework").select("title,subject,due_date,class_id,created_at,attachment_path").eq("assigned_by",session.user.id).order("created_at",{ascending:false}).limit(20),
    client.from("teacher_attendance").select("attendance_date,check_in,check_out,verification_status").eq("teacher_id",session.user.id).order("attendance_date",{ascending:false}).limit(1000),
    client.from("staff_salary").select("salary_month,gross_amount,deductions,paid_amount,status,paid_at,working_days").eq("staff_user_id",session.user.id).order("salary_month",{ascending:false}).limit(24)
   ]);
@@ -1148,7 +1148,7 @@ async function renderRoleDashboard(session,profile){
   const classIds=[...new Set(children.map(s=>s.class_id).filter(Boolean))];
   const empty={data:[],error:null};
   const [homeworkRes,timetableRes]=classIds.length?await Promise.all([
-   client.from("homework").select("title,subject,instructions,due_date,class_id").in("class_id",classIds).order("due_date",{ascending:true}).limit(25),
+   client.from("homework").select("title,subject,instructions,due_date,class_id,attachment_path").in("class_id",classIds).order("due_date",{ascending:true}).limit(25),
    client.from("class_timetable").select("weekday,period_no,starts_at,ends_at,room_label,class_id,subjects(subject_name),classes(class_name,section)").in("class_id",classIds).order("weekday").order("period_no")
   ]):[empty,empty];
   const [feesRes,resultsRes,attendanceRes]=studentIds.length?await Promise.all([
