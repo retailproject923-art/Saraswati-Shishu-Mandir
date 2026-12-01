@@ -507,8 +507,8 @@ async function loadSchoolGalleryPublic(){
  if(error){host.innerHTML='<p class="gallery-empty">गैलरी अभी लोड नहीं हो सकी। इंटरनेट चालू करके दोबारा खोलें।</p>';return}
  const rows=data||[];$("schoolGalleryPostCount").textContent=rows.length+" पोस्ट";
  host.innerHTML=rows.map(x=>{const url=client.storage.from("school-gallery").getPublicUrl(x.image_path).data.publicUrl;const media=x.media_kind==="pdf"?'<div class="school-gallery-pdf"><span>📄</span><b>PDF दस्तावेज़</b><a class="primary" href="'+escapeAttr(url)+'" target="_blank" rel="noopener">PDF खोलें</a></div>':'<img src="'+escapeAttr(url)+'" alt="'+escapeAttr(x.title||"विद्यालय गतिविधि")+'" loading="lazy">';return '<article class="school-gallery-card">'+media+'<div class="school-gallery-card-copy"><time>'+escapeHtml(x.created_at?new Date(x.created_at).toLocaleDateString("hi-IN"):"")+'</time><h3>'+escapeHtml(x.title||"विद्यालय गतिविधि")+'</h3><p>'+escapeHtml(x.description||"")+'</p></div></article>'}).join("")||'<p class="gallery-empty">विद्यालय की पहली फोटो, उपलब्धि या सूचना यहाँ प्रकाशित होगी।</p>';
- $("schoolGalleryPublic").classList.remove("hidden");
 }
+
 async function uploadSchoolGalleryPost(form){
  const status=$("schoolGalleryPostStatus"),title=$("schoolGalleryPostTitle").value.trim(),description=$("schoolGalleryPostDescription").value.trim(),file=$("schoolGalleryPostFile").files?.[0];
  const wordCount=description?description.split(/\s+/).filter(Boolean).length:0;
