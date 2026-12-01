@@ -83,6 +83,11 @@ window.addEventListener("appinstalled",()=>{$("portalInstall").classList.add("hi
   finally{send.disabled=false;input.focus();list.scrollTop=list.scrollHeight}
  });
 })();
+$("portalShareBtn")?.addEventListener("click",async()=>{
+ const url=location.origin+location.pathname,title="सरस्वती शिशु मंदिर — "+(labels[ROLE]||"School Portal");
+ const text="यह विद्यालय का अधिकृत पोर्टल है। प्रवेश के लिए Management द्वारा जारी Access Code इस्तेमाल करें।";
+ try{if(navigator.share){await navigator.share({title,text,url});return}await navigator.clipboard.writeText(url);$("portalStatus").textContent="पोर्टल लिंक कॉपी हो गया।"}catch(error){if(error.name!=="AbortError")$("portalStatus").textContent="शेयर नहीं हुआ। लिंक: "+url}
+});
 // Keep every role portal connected to the shared school app shell for offline opening.
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js",{scope:"/"}).catch(()=>{}));}
 
