@@ -265,3 +265,10 @@ body.app-shell-mode .feature-accordion-closed .feature-slide-actions{display:non
 body.app-shell-mode .feature-category-toggle{margin-bottom:0}
 body.app-shell-mode .feature-accordion:not(.feature-accordion-closed) .feature-shortcut-grid{display:grid!important}
 body.app-shell-mode .feature-accordion:not(.feature-accordion-closed) .feature-slide-actions{display:flex!important}
+
+/* Authenticated screens: release the public app shell and show only the selected working panel */
+body.authenticated-workspace main>:not(#adminPanel):not(#roleDashboard):not(#moduleDetail){display:none!important}
+body.authenticated-workspace #adminPanel:not(.hidden),
+body.authenticated-workspace #roleDashboard:not(.hidden){display:block!important;visibility:visible!important;pointer-events:auto!important}
+body.authenticated-workspace #adminPanel *,
+body.authenticated-workspace #roleDashboard *{pointer-events:auto}
