@@ -366,3 +366,14 @@ body.authenticated-workspace #aiWidget{display:block!important;visibility:visibl
  border-radius:14px!important;
 }
 @media(min-width:700px){#managementQuickActions{grid-template-columns:repeat(6,minmax(0,1fr))!important}}
+
+/* Management dashboard: 16 square tiles and one focused work area */
+.management-dashboard-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 18px}
+.management-dashboard-grid .management-icon-only{aspect-ratio:1/1;min-width:0;min-height:78px;padding:8px 5px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;white-space:normal;line-height:1.15}
+.management-dashboard-grid .management-icon-only span{font-size:25px;line-height:1}
+.management-dashboard-grid .management-icon-only small{font-size:11px;font-weight:700;text-align:center;overflow-wrap:anywhere}
+.management-back{display:block;width:100%;margin:0 0 14px}
+.management-workspace-page[hidden]{display:none!important}
+.management-workspace-page{margin:0 0 18px}
+#managementWorkspaceReady{display:none}
+@media(max-width:420px){.management-dashboard-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.management-dashboard-grid .management-icon-only{min-height:72px;padding:6px 3px}.management-dashboard-grid .management-icon-only span{font-size:22px}.management-dashboard-grid .management-icon-only small{font-size:10px}}
