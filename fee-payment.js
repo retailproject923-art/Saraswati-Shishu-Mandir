@@ -2,7 +2,8 @@ const SUPABASE_URL="https://gnyhushvxqquvxepkinw.supabase.co";
 const SUPABASE_KEY="sb_publishable_lrP4onruHeKnZwgkeBjUPg_Yk3ik6-7";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false}});
 const $=id=>document.getElementById(id);
-let trackingToken=new URLSearchParams(location.search).get("track")||null;\nfunction setTrackingLink(){const link=$("trackingLink");if(link&&trackingToken){link.href=location.origin+location.pathname+"?track="+encodeURIComponent(trackingToken);link.textContent="फीस स्थिति / रसीद खोलें";}}
+let trackingToken=new URLSearchParams(location.search).get("track")||null;
+function setTrackingLink(){const link=$("trackingLink");if(link&&trackingToken){link.href=location.origin+location.pathname+"?track="+encodeURIComponent(trackingToken);link.textContent="फीस स्थिति / रसीद खोलें";}}
 let feeAccount=null,requestData=null;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function monthValue(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")}
@@ -56,4 +57,5 @@ async function refreshStatus(){
 }
 $("checkStatus").addEventListener("click",refreshStatus);$("refreshStatus").addEventListener("click",refreshStatus);
 if(trackingToken){setTrackingLink();$("entrySection").classList.add("hidden");$("paymentSection").classList.remove("hidden");$("requestId").textContent=trackingToken.slice(0,8).toUpperCase();$("trackingSection").classList.remove("hidden");loadFeeAccount();refreshStatus()}else loadFeeAccount();
-\n$("copyTrackingLink")?.addEventListener("click",async()=>{const link=$("trackingLink")?.href;if(!link||link==="#")return;try{await navigator.clipboard.writeText(link);$("referenceStatus").textContent="पेमेंट स्थिति का लिंक कॉपी हो गया।"}catch{$("referenceStatus").textContent="लिंक कॉपी नहीं हुआ; ऊपर दिए लिंक को खोलें।"}});\n
+
+$("copyTrackingLink")?.addEventListener("click",async()=>{const link=$("trackingLink")?.href;if(!link||link==="#")return;try{await navigator.clipboard.writeText(link);$("referenceStatus").textContent="पेमेंट स्थिति का लिंक कॉपी हो गया।"}catch{$("referenceStatus").textContent="लिंक कॉपी नहीं हुआ; ऊपर दिए लिंक को खोलें।"}});
