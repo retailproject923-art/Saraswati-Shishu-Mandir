@@ -4,12 +4,12 @@ const SUPABASE_KEY="sb_publishable_lrP4onruHeKnZwgkeBjUPg_Yk3ik6-7";
 const SCHOOL_ACCESS_ENDPOINT=SUPABASE_URL+"/functions/v1/school-access";
 const client=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id);
-const labels={teacher:"शिक्षक पोर्टल",parent:"अभिभावक पोर्टल",student:"विद्यार्थी पोर्टल",staff:"कर्मचारी पोर्टल",accountant:"लेखाकार पोर्टल"};
+const labels={teacher:"शिक्षक पोर्टल",parent:"अभिभावक पोर्टल",student:"विद्यार्थी पोर्टल",staff:"कर्मचारी पोर्टल",family:"अभिभावक एवं छात्र पोर्टल",teacherstaff:"शिक्षक एवं स्टाफ पोर्टल",accountant:"लेखाकार पोर्टल"};
 const redirectToApp=()=>location.replace("/?portal="+encodeURIComponent(ROLE));
 async function checkSession(session){
  if(!session||!client)return false;
  const {data,error}=await client.from("profiles").select("full_name,role,is_active").eq("id",session.user.id).single();
- const allowedRole=ROLE==="management"?["owner","principal","management","accountant"].includes(data?.role):data?.role===ROLE;
+ const allowedRole=ROLE==="management"?["owner","principal","management","accountant"].includes(data?.role):ROLE==="family"?["parent","student"].includes(data?.role):ROLE==="teacherstaff"?["teacher","staff"].includes(data?.role):data?.role===ROLE;
  if(error||!data||!data.is_active||!allowedRole){
   await client.auth.signOut();
   $("portalStatus").textContent=error?"प्रोफाइल जाँच नहीं हुई: "+error.message:"यह लॉगिन इस पोर्टल की भूमिका के लिए नहीं है। सही रोल वाला अकाउंट इस्तेमाल करें।";
@@ -77,7 +77,7 @@ window.addEventListener("appinstalled",()=>{$("portalInstall").classList.add("hi
   addMessage("user",text);history.push({role:"user",content:text});input.value="";send.disabled=true;status.textContent="ऋषिका AI जवाब तैयार कर रही है…";
   const waiting=addMessage("assistant","सोच रही हूँ…");
   try{
-   const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:history.slice(-8),pageContext:{page:ROLE==="parent"?"Parent Portal / अभिभावक पोर्टल":"Teacher Portal / शिक्षक पोर्टल",visiblePageContent:ROLE==="parent"?"Parent login, child fees, attendance, report card, school store and donation information.":"Teacher login, attendance, homework upload, authorised student records, duty and salary information."},preferredLanguage:"hi"})});
+   const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:history.slice(-8),pageContext:{page:ROLE==="parent"?"Parent Portal / अभिभावक पोर्टल":ROLE==="family"?"Parent & Student Portal / अभिभावक एवं छात्र पोर्टल":ROLE==="teacherstaff"?"Teacher & Staff Portal / शिक्षक एवं स्टाफ पोर्टल":"Teacher Portal / शिक्षक पोर्टल",visiblePageContent:ROLE==="parent"||ROLE==="family"?"Parent and student login, fees, attendance, report card, homework, school store and donation information.":"Teacher and staff login, attendance, homework, authorised student records, duty and salary information."},preferredLanguage:"hi"})});
    const data=await response.json();if(!response.ok)throw new Error(data.error||"AI सेवा अभी उपलब्ध नहीं है।");
    const answer=String(data.answer||"अभी जवाब नहीं मिला।");waiting.textContent=answer;history.push({role:"assistant",content:answer});status.textContent=data.grounded?"जवाब के साथ स्रोत उपलब्ध हैं।":"AI उत्तर गलत हो सकता है; स्कूल की आधिकारिक जानकारी Management से पुष्टि करें।";
   }catch(error){waiting.textContent=error.message||"AI सेवा में समस्या है।";status.textContent="कृपया कुछ देर बाद फिर प्रयास करें।"}
@@ -96,7 +96,7 @@ if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.se
 /* Shared free-tier Gemini AI helper for roles that do not already have a chat widget. */
 (function initSharedRoleAI(){
  if(document.getElementById("portalAIForm"))return;
- const roleNames={management:"Management / प्रबंधन",student:"Student / विद्यार्थी",staff:"Staff / कर्मचारी",accountant:"Accountant / लेखाकार"};
+ const roleNames={management:"Management / प्रबंधन",student:"Student / विद्यार्थी",staff:"Staff / कर्मचारी",family:"Parent & Student / अभिभावक एवं छात्र",teacherstaff:"Teacher & Staff / शिक्षक एवं स्टाफ",accountant:"Accountant / लेखाकार"};
  const roleName=roleNames[ROLE]||labels[ROLE]||"School Portal";
  const style=document.createElement("style");
  style.textContent=`
