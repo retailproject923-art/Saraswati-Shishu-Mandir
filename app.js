@@ -104,7 +104,49 @@ async function loadManagementTasksAdmin(){
  const ids=[...new Set((data||[]).map(t=>t.assigned_to))];const users=ids.length?await client.from("profiles").select("id,full_name,login_id,role").in("id",ids):{data:[]};const byId=new Map((users.data||[]).map(p=>[p.id,p]));
  host.innerHTML=(data||[]).map(t=>{const p=byId.get(t.assigned_to);return '<article class="admin-record"><b>'+escapeHtml(t.title)+'</b><small>'+escapeHtml(p?.full_name||p?.login_id||"यूजर")+' · '+escapeHtml(p?.role||"")+' · अंतिम तिथि '+escapeHtml(roleDate(t.due_date))+' · '+escapeHtml(t.status)+'</small>'+(t.description?'<p>'+escapeHtml(t.description)+'</p>':"")+'</article>'}).join("")||"अभी कोई टास्क असाइन नहीं है।";
 }
-async function showAdmin(session){
+async 
+function liveMeetUrl(code){return "https://meet.jit.si/"+encodeURIComponent("SSM-"+code)}
+function ensureLiveClassManagementPanel(){
+ const p=$("adminPanel");if(!p||$("liveClassManagementSection"))return;
+ const sec=document.createElement("section");sec.id="liveClassManagementSection";sec.className="admin-tool-card";
+ sec.innerHTML='<h2>🎥 लाइव क्लास रिपोर्ट</h2><p>Management सभी लाइव क्लास और विद्यार्थी उपस्थिति देख सकता है। वीडियो Jitsi Meet पर खुलेगा; 80–100 विद्यार्थियों की क्षमता का वास्तविक टेस्ट जरूरी है।</p><button class="outline" id="refreshLiveClassReport">रिपोर्ट रीफ्रेश करें</button><div id="liveClassManagementReport">रिपोर्ट लोड हो रही है…</div>';
+ $("managementQuickActions")?.after(sec)||p.append(sec);
+ $("refreshLiveClassReport").onclick=loadLiveClassReport;
+ sec.onclick=async e=>{const b=e.target.closest("[data-end-live]");if(!b)return;const r=await client.from("live_class_sessions").update({status:"ended",ended_at:new Date().toISOString()}).eq("id",b.dataset.endLive);if(r.error)alert(r.error.message);loadLiveClassReport()};
+ loadLiveClassReport();
+}
+async function loadLiveClassReport(){
+ const h=$("liveClassManagementReport");if(!h)return;
+ const r=await client.from("live_class_sessions").select("id,title,subject,status,teacher_id,started_at,created_at,classes(class_name,section)").order("created_at",{ascending:false}).limit(100);
+ if(r.error){h.textContent="रिपोर्ट नहीं खुली: "+r.error.message;return}
+ const rows=r.data||[],ids=[...new Set(rows.map(x=>x.teacher_id))];
+ const t=ids.length?await client.from("profiles").select("id,full_name,login_id").in("id",ids):{data:[]};const tm=new Map((t.data||[]).map(x=>[x.id,x]));
+ const ar=rows.length?await client.from("live_class_attendance").select("session_id,student_name,login_id,joined_at,left_at").in("session_id",rows.map(x=>x.id)).order("joined_at"): {data:[]};
+ const grouped=new Map();(ar.data||[]).forEach(x=>{if(!grouped.has(x.session_id))grouped.set(x.session_id,[]);grouped.get(x.session_id).push(x)});
+ h.innerHTML=rows.map(x=>{const a=grouped.get(x.id)||[],cl=x.classes?(x.classes.class_name+(x.classes.section?"-"+x.classes.section:"")):"";return '<article class="admin-record"><b>'+escapeHtml(x.title)+'</b><small>'+escapeHtml(cl)+' · '+escapeHtml(x.subject||"")+' · '+escapeHtml(tm.get(x.teacher_id)?.full_name||"Teacher")+' · '+escapeHtml(x.status)+' · जुड़े: '+a.length+'</small><p>'+a.map(y=>escapeHtml(y.student_name)+" ("+escapeHtml(y.login_id)+") · "+new Date(y.joined_at).toLocaleTimeString("hi-IN",{hour:"2-digit",minute:"2-digit"})+(y.left_at?" · "+Math.round((new Date(y.left_at)-new Date(y.joined_at))/60000)+" मिनट":" · उपस्थित")).join("<br>")+'</p>'+(x.status!=="ended"?'<button class="outline" data-end-live="'+x.id+'">क्लास समाप्त करें</button>':"")+'</article>'}).join("")||"अभी कोई लाइव क्लास नहीं।";
+}
+async function addLiveClassRoleUI(session,profile){
+ const host=$("roleDashboardContent");if(!host||$("liveClassRoleSection"))return;
+ const teacher=profile.role==="teacher",student=profile.role==="student";if(!teacher&&!student)return;
+ const sec=document.createElement("section");sec.id="liveClassRoleSection";sec.className="admin-section";
+ if(teacher){
+  const a=await client.from("class_subjects").select("class_id,classes(class_name,section),subjects(subject_name)").eq("teacher_id",session.user.id);const list=a.data||[];
+  sec.innerHTML='<h3>🎥 Live Class शुरू करें</h3><form id="teacherLiveForm" class="login"><label>कक्षा / विषय<select id="liveAssignment" required><option value="">चुनें</option>'+list.map((x,i)=>'<option value="'+i+'">'+escapeHtml((x.classes?.class_name||"कक्षा")+(x.classes?.section?"-"+x.classes.section:"")+" · "+(x.subjects?.subject_name||""))+'</option>').join("")+'</select></label><label>क्लास का नाम<input id="liveTitle" required maxlength="160"></label><button class="primary">लाइव क्लास शुरू करें</button><p id="liveTeacherStatus"></p></form><div id="teacherLiveList"></div>';
+  sec.querySelector("form").onsubmit=async e=>{e.preventDefault();const popup=window.open("about:blank","_blank"),x=list[Number($("liveAssignment").value)];if(!x){popup?.close();return}const code=crypto.randomUUID().replaceAll("-",""),title=$("liveTitle").value.trim();const r=await client.from("live_class_sessions").insert({title,class_id:x.class_id,subject:x.subjects?.subject_name||null,teacher_id:session.user.id,room_code:code,status:"live",started_at:new Date().toISOString()});if(r.error){$("liveTeacherStatus").textContent="क्लास शुरू नहीं हुई: "+r.error.message;popup?.close();return}$("liveTeacherStatus").textContent="क्लास लाइव है। विद्यार्थी जुड़ सकते हैं।";if(popup)popup.location.href=liveMeetUrl(code);else window.open(liveMeetUrl(code),"_blank","noopener");loadTeacherLiveList()};
+  sec.addEventListener("click",e=>{const b=e.target.closest("[data-open-meet]");if(b)window.open(liveMeetUrl(b.dataset.openMeet),"_blank","noopener")});
+  async function loadTeacherLiveList(){const r=await client.from("live_class_sessions").select("title,room_code,status,classes(class_name,section)").eq("teacher_id",session.user.id).order("created_at",{ascending:false}).limit(30);$("teacherLiveList").innerHTML=(r.data||[]).map(x=>'<article class="admin-record"><b>'+escapeHtml(x.title)+'</b><small>'+escapeHtml(x.classes?.class_name||"")+' · '+escapeHtml(x.status)+'</small>'+(x.status==="live"?'<button class="outline" data-open-meet="'+escapeAttr(x.room_code)+'">क्लास खोलें</button>':"")+'</article>').join("")||"अभी कोई क्लास नहीं।"}
+  loadTeacherLiveList();
+ }else{
+  const st=await client.from("students").select("id,student_name,class_id,classes(class_name,section)").eq("student_user_id",session.user.id).eq("is_active",true);const kids=st.data||[];
+  const p=await client.from("profiles").select("login_id").eq("id",session.user.id).maybeSingle();
+  const ls=await client.from("live_class_sessions").select("id,title,subject,room_code,class_id,classes(class_name,section)").eq("status","live").order("started_at",{ascending:false}).limit(50);
+  sec.innerHTML='<h3>🎥 Live Class में जुड़ें</h3><p>User ID, नाम और कक्षा की पुष्टि करें।</p><form id="studentLiveForm" class="login"><label>Student User ID<input id="liveLoginId" required value="'+escapeAttr(p.data?.login_id||"")+'"></label><label>नाम<input id="liveStudentName" required value="'+escapeAttr(kids[0]?.student_name||profile.full_name||"")+'"></label><label>कक्षा<select id="liveClassId" required><option value="">कक्षा चुनें</option>'+kids.map(x=>'<option value="'+x.class_id+'">'+escapeHtml((x.classes?.class_name||"कक्षा")+(x.classes?.section?"-"+x.classes.section:""))+'</option>').join("")+'</select></label><label>Live Class<select id="liveSessionId" required><option value="">लाइव क्लास चुनें</option>'+(ls.data||[]).map(x=>'<option value="'+x.id+'" data-room="'+escapeAttr(x.room_code)+'" data-class="'+x.class_id+'">'+escapeHtml(x.title+" · "+(x.classes?.class_name||"")+" · "+(x.subject||""))+'</option>').join("")+'</select></label><button class="primary">लाइव क्लास में जुड़ें</button><p id="liveStudentStatus" role="status"></p></form>';
+  sec.querySelector("form").onsubmit=async e=>{e.preventDefault();const popup=window.open("about:blank","_blank"),login=$("liveLoginId").value.trim(),name=$("liveStudentName").value.trim(),classId=$("liveClassId").value,op=$("liveSessionId").selectedOptions[0],sessionId=$("liveSessionId").value;const profileRow=await client.from("profiles").select("login_id").eq("id",session.user.id).maybeSingle();if(!profileRow.data?.login_id||profileRow.data.login_id.toLowerCase()!==login.toLowerCase()||op.dataset.class!==classId){$("liveStudentStatus").textContent="User ID या कक्षा आपके अकाउंट से मेल नहीं खाती।";popup?.close();return}const studentRow=await client.from("students").select("id").eq("student_user_id",session.user.id).eq("class_id",classId).eq("is_active",true).maybeSingle();if(!studentRow.data){$("liveStudentStatus").textContent="इस कक्षा का विद्यार्थी रिकॉर्ड नहीं मिला।";popup?.close();return}const saved=await client.from("live_class_attendance").insert({session_id:sessionId,student_user_id:session.user.id,student_id:studentRow.data.id,student_name:name,login_id:login,class_id:classId});if(saved.error&&saved.error.code!=="23505"){$("liveStudentStatus").textContent="उपस्थिति दर्ज नहीं हुई: "+saved.error.message;popup?.close();return}$("liveStudentStatus").textContent="उपस्थिति दर्ज हो गई। वीडियो खुल रहा है…";if(popup)popup.location.href=liveMeetUrl(op.dataset.room);else window.open(liveMeetUrl(op.dataset.room),"_blank","noopener")};
+ }
+ host.prepend(sec);
+}
+
+function showAdmin(session){
  const {data:profile,error}=await client.from("profiles").select("full_name,role,is_active").eq("id",session.user.id).single();
  if(error||!profile||!profile.is_active){$("loginStatus").textContent=error?"प्रोफाइल जाँच नहीं हुई: "+error.message:"यह अकाउंट सक्रिय नहीं है।";await client.auth.signOut();if(!$("loginDialog").open)$("loginDialog").showModal();return}
  if(portalMode){
@@ -121,7 +163,7 @@ async function showAdmin(session){
   return;
  }
  prepareAuthenticatedWorkspace("adminPanel");
- $("adminPanel").classList.remove("hidden");ensureManagementQuickActions();ensureManagementTaskPanel();loadTeacherClassAssignmentOptions();loadManagementNotices();loadSchoolGalleryAdmin();loadSchoolDonationsAdmin();$("adminPanel").scrollIntoView({behavior:"smooth"});
+ $("adminPanel").classList.remove("hidden");ensureManagementQuickActions();ensureManagementTaskPanel();ensureLiveClassManagementPanel();loadTeacherClassAssignmentOptions();loadManagementNotices();loadSchoolGalleryAdmin();loadSchoolDonationsAdmin();$("adminPanel").scrollIntoView({behavior:"smooth"});
  loadCodeAssignmentStudentOptions();loadAdminAds();loadPaymentAccountsAdmin();loadProductsAdmin();loadStoreOrdersAdmin();loadSchoolUsers();loadManagementDistributionAdmin();loadFeesAdmin();loadTeacherAttendanceAdmin();loadSalaryAdmin();loadSystemHealthAdmin();loadManagementAccessAdmin();
  const targets={overview:"adminPanel",users:"userApprovalSection",classes:"teacherClassAssignmentSection",tasks:"managementTaskSection",students:"studentManagementForm",parents:"userApprovalSection",fees:"feeManagementSection",paymentinfo:"paymentAccountForm",expenses:"adminPanel",salary:"salaryManagementSection",attendance:"teacherAttendanceSection",staffattendance:"teacherAttendanceSection",timetable:"adminPanel",results:"adminPanel",notices:"adminPanel",grievance:"adminPanel",ads:"adForm",store:"productForm"};
  const target=$(targets[requestedModule]||"adminPanel");target?.scrollIntoView({behavior:"smooth",block:"start"});
@@ -1362,6 +1404,7 @@ async function renderRoleDashboard(session,profile){
   content+='<section class="admin-section"><h3>'+(english?"Your school account":"आपका स्कूल खाता")+'</h3><p>'+(english?"Your account is active. Your role-specific data and available modules will appear here as they are enabled by management.":"आपका खाता सक्रिय है। प्रबंधन द्वारा आपके रोल के लिए उपलब्ध मॉड्यूल यहाँ दिखाई देंगे।")+'</p></section>';
  }
  host.innerHTML=content;
+ await addLiveClassRoleUI(session,profile);
  if(!host.dataset.taskActionBound){host.dataset.taskActionBound="1";host.addEventListener("click",async e=>{const b=e.target.closest("[data-complete-task]");if(!b)return;b.disabled=true;const {error}=await client.from("school_tasks").update({status:"completed",completed_at:new Date().toISOString()}).eq("id",b.dataset.completeTask);if(error){b.disabled=false;alert("टास्क अपडेट नहीं हुआ: "+error.message)}else await renderRoleDashboard(session,profile)})}
  await enhanceRoleDashboard(session,profile,host,roleAssignments);
  if(roleHomeworkFiles.some(h=>h.attachment_path)){
