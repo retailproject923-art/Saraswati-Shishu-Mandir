@@ -208,3 +208,10 @@ body.app-shell-mode .school-app-hub>.section-head p{font-size:13px;margin-top:4p
 @media(max-width:520px){body.app-shell-mode .top h1{font-size:17px}body.app-shell-mode .top p{font-size:11px}.feature-shortcut-grid{gap:7px}.feature-shortcut{padding:9px}.feature-shortcut b{font-size:12px}.feature-shortcut small{font-size:9px}.portal-slide{padding:12px}.portal-slide-heading{margin-bottom:10px}}
 
 .gallery-back-app{margin:0 0 12px;min-height:38px;padding:8px 12px;font-size:13px}
+
+/* Public, password-free notice board */
+.public-notice-board{margin-top:24px;padding:18px;border:1px solid var(--border,#dce3ea);border-radius:18px;background:var(--surface,#fff)}
+.public-notice-board h3{margin:0 0 8px}.public-notice-board>p{margin:0 0 14px;color:var(--muted,#64748b)}
+.public-notice-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.public-notice-card{padding:14px;border:1px solid var(--border,#e2e8f0);border-radius:14px;background:var(--card,#fff)}
+.public-notice-card strong{display:block;font-size:1rem}.public-notice-card small{display:block;margin:6px 0;color:var(--muted,#64748b)}.public-notice-card p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
