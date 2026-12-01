@@ -104,3 +104,18 @@ body.role-portal-mode #moduleDetail:not(.hidden),body.role-portal-mode #donation
 .portal-slide-dots button[aria-current="true"]{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
 .portal-slider-controls button:focus-visible,.portal-slide-dots button:focus-visible{outline:3px solid #d9a441;outline-offset:3px}
 @media(max-width:520px){.portal-slider-controls{gap:6px}.portal-slider-controls .outline,.portal-slider-controls .primary{padding:9px 11px;font-size:.85rem}.portal-slide{padding:14px}.portal-slide-heading{gap:10px}.portal-slide-heading>span{width:46px;height:46px;font-size:23px}}
+
+
+/* Three portal slide labels and full-screen AI assistant on any portal */
+.portal-slide-count{letter-spacing:.05em}
+.access-code-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin:12px 0}
+.access-code-item{min-width:0}.access-code-item b{font-family:ui-monospace,monospace;letter-spacing:.06em;font-size:1rem}
+#schoolAccessCodeList .record-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#aiWidget:has(#aiWindow:not(.hidden)) #aiWindow{position:fixed;inset:0;width:100vw;height:100dvh;max-height:none;border-radius:0;z-index:2147483646}
+#aiWidget:has(#aiWindow:not(.hidden)) #aiLauncher{display:none}
+#portalAIWidget:has(#portalAI:not([hidden])) #portalAI{position:fixed;inset:0;width:100vw;height:100dvh;max-height:none;border-radius:0;z-index:2147483646}
+#portalAIWidget:has(#portalAI:not([hidden])) #portalAIChatToggle{display:none}
+#portalAI:not([hidden]) .ai-help-messages{max-height:none}
+#sharedRoleAI:has(#sraiPanel:not([hidden])) .srai-panel{position:fixed;inset:0;width:100vw;height:100dvh;margin:0;max-height:none;border-radius:0;z-index:2147483646}
+#sharedRoleAI:has(#sraiPanel:not([hidden])) #sraiLaunch{display:none}
+@media(max-width:520px){.access-code-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
