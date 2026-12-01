@@ -99,9 +99,10 @@ body.role-portal-mode #moduleDetail:not(.hidden),body.role-portal-mode #donation
 .portal-slide .school-app-grid{margin-top:0}
 .portal-slider-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 0}
 .portal-slider-controls button{font:inherit;cursor:pointer;min-height:42px}
-.portal-slide-dots{display:flex;align-items:center;gap:7px}
-.portal-slide-dots button{width:34px;height:34px;border:1px solid #e4d5c5;border-radius:50%;background:#fff;color:#6d5c4d;font-size:.85rem}
-.portal-slide-dots button[aria-current="true"]{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.portal-slide-dots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:7px;margin-top:12px}
+.portal-slide-dots button{min-width:0;min-height:42px;padding:8px 6px;border:1px solid #e4d5c5;border-radius:12px;background:#fff;color:#6d5c4d;font-size:clamp(11px,2.8vw,14px);font-weight:700;line-height:1.2;white-space:normal}
+.portal-slide-dots button[aria-current="true"]{background:var(--red);border-color:var(--red);color:#fff;font-weight:800}
+.portal-slide-dots button:focus-visible{outline:3px solid #d9a441;outline-offset:3px}
 .portal-slider-controls button:focus-visible,.portal-slide-dots button:focus-visible{outline:3px solid #d9a441;outline-offset:3px}
 @media(max-width:520px){.portal-slider-controls{gap:6px}.portal-slider-controls .outline,.portal-slider-controls .primary{padding:9px 11px;font-size:.85rem}.portal-slide{padding:14px}.portal-slide-heading{gap:10px}.portal-slide-heading>span{width:46px;height:46px;font-size:23px}}
 
