@@ -563,6 +563,8 @@ function renderModules(items){
 }
 function openModule(id){
  const m=moduleData.find(x=>x.id===id);if(!m)return;
+ const detail=$("moduleDetail");
+ if(detail){detail.classList.remove("hidden");detail.setAttribute("aria-hidden","false")}
  const host=$("detailContent");host.innerHTML="";
  const english=document.documentElement.lang==="en";
  const addText=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;host.append(el);return el};
@@ -595,7 +597,7 @@ function openModule(id){
  host.append(actions);
  const back=document.createElement("button");back.type="button";back.className="outline";back.textContent=english?"Back":"वापस जाएँ";back.style.marginTop="12px";back.addEventListener("click",closeModule);host.append(back);
 }
-function closeModule(){$("moduleDetail").classList.add("hidden")}
+function closeModule(){const detail=$("moduleDetail");if(detail){detail.classList.add("hidden");detail.setAttribute("aria-hidden","true")}}
 const helpItems=[
 {id:"manual",title:"पूरा User Manual",en:"Complete User Manual",desc:"सभी यूजर के लिए चरण-दर-चरण गाइड।",body:"पहले अपनी भूमिका चुनें। विद्यालय द्वारा जारी ID और पासवर्ड से लॉगिन करें। लॉगिन के बाद केवल आपकी अनुमति वाले मेन्यू दिखने चाहिए। किसी जानकारी में गलती हो तो विद्यालय कार्यालय से संपर्क करें।"},
 {id:"ownerhelp",title:"Owner / मालिक गाइड",en:"Owner Guide",desc:"यूजर, कक्षाएँ, सेटिंग और विज्ञापन।",body:"मालिक यूजर अकाउंट, कक्षा, विषय, स्टाफ भूमिका, विज्ञापन और रिपोर्ट नियंत्रित करेगा। अकाउंट प्रबंधन सुविधा सुरक्षित रूप से तैयार होने के बाद लाइव होगी।"},
