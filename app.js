@@ -104,7 +104,6 @@ async function loadManagementTasksAdmin(){
  const ids=[...new Set((data||[]).map(t=>t.assigned_to))];const users=ids.length?await client.from("profiles").select("id,full_name,login_id,role").in("id",ids):{data:[]};const byId=new Map((users.data||[]).map(p=>[p.id,p]));
  host.innerHTML=(data||[]).map(t=>{const p=byId.get(t.assigned_to);return '<article class="admin-record"><b>'+escapeHtml(t.title)+'</b><small>'+escapeHtml(p?.full_name||p?.login_id||"यूजर")+' · '+escapeHtml(p?.role||"")+' · अंतिम तिथि '+escapeHtml(roleDate(t.due_date))+' · '+escapeHtml(t.status)+'</small>'+(t.description?'<p>'+escapeHtml(t.description)+'</p>':"")+'</article>'}).join("")||"अभी कोई टास्क असाइन नहीं है।";
 }
-async 
 function liveMeetUrl(code){return "https://meet.jit.si/"+encodeURIComponent("SSM-"+code)}
 function ensureLiveClassManagementPanel(){
  const p=$("adminPanel");if(!p||$("liveClassManagementSection"))return;
