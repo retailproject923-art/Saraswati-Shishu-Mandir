@@ -934,7 +934,7 @@ $("payQrFile")?.addEventListener("change",e=>{
 });
 async function loadPaymentAccountsAdmin(){
  if(!client)return;
- const {data,error}=await client.from("school_payment_accounts").select("*").order("updated_at",{ascending:false});
+ const {data,error}=await client.from("school_payment_accounts").select("*").eq("account_purpose","donation").order("updated_at",{ascending:false});
  $("paymentAccountList").innerHTML=error?"अकाउंट सूची लोड नहीं हुई: "+escapeHtml(error.message):(data||[]).map(a=>`<div class="ad-row"><b>${escapeHtml(a.account_holder)}</b> — ${escapeHtml(a.bank_name)} — ${a.is_active?"Active":"Inactive"} ${a.qr_image_url?" · QR फोटो अपलोड है":" · QR फोटो नहीं"} · ${a.upi_id?"UPI ID उपलब्ध":"UPI ID नहीं"} <button class="outline" data-pay-edit="${a.id}">बदलें</button> <button class="outline" data-pay-toggle="${a.id}" data-active="${a.is_active}">${a.is_active?"बंद करें":"चालू करें"}</button></div>`).join("");
 }
 $("paymentAccountForm").addEventListener("submit",async e=>{
