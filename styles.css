@@ -289,3 +289,12 @@ body.authenticated-workspace #aiWidget{display:block!important;visibility:visibl
 
 /* No public/outside advertisements; management settings remain available. */
 #adsSection{display:none!important}
+
+/* Role login shortcuts and single-module views */
+.role-module-icon-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.role-module-icon-grid .feature-shortcut{min-width:0}
+.role-module-launcher .role-module-back{margin-top:10px}
+.portal-role-login{border:2px solid #e5c9a7}
+.portal-role-login b{font-size:13px}
+#managementFocusBack{white-space:nowrap}
+@media(max-width:520px){.role-module-icon-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.role-module-icon-grid .feature-shortcut{padding:10px 6px}}
