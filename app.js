@@ -1512,11 +1512,17 @@ async function loadPublicNoticeBoard(){
  slides.forEach((slide,index)=>{
   slide.innerHTML="";slide.setAttribute("aria-label","स्लाइड "+(index+1));
   const count=document.createElement("span");count.className="portal-slide-count";count.textContent=String(index+1).padStart(2,"0")+" / 03";slide.append(count);
-  const head=document.createElement("div");head.className="portal-slide-heading";head.innerHTML='<span aria-hidden="true">'+["🛡️","🎒","👩‍🏫"][index]+'</span><div><h3>'+titles[index]+'</h3><p>'+subtitles[index]+'</p></div>';slide.append(head);
-  const grid=document.createElement("div");grid.className="feature-shortcut-grid";
+  slide.classList.add("feature-accordion","feature-accordion-closed");
+  const head=document.createElement("button");head.type="button";head.className="portal-slide-heading feature-category-toggle";head.setAttribute("aria-expanded","false");head.innerHTML='<span aria-hidden="true">'+["🛡️","🎒","👩‍🏫"][index]+'</span><div><h3>'+titles[index]+'</h3><p>'+subtitles[index]+'</p></div><span class="feature-category-chevron" aria-hidden="true">⌄</span>';slide.append(head);
+  const grid=document.createElement("div");grid.className="feature-shortcut-grid";grid.hidden=true;
   buckets[index].forEach(id=>{const m=id==="donation"?donationFeature:byId.get(id);if(!m)return;const b=document.createElement("button");b.type="button";b.className="feature-shortcut";if(id==="donation")b.dataset.publicDonation="1";else b.dataset.module=id;b.setAttribute("aria-label",m.title+" — खोलें");b.innerHTML='<span>'+ (iconMap[id]||"📱")+'</span><b>'+m.title+'</b><small>खोलने के लिए टैप करें</small>';grid.append(b)});
   slide.append(grid);
-  const extra=document.createElement("div");extra.className="feature-slide-actions";
+  const extra=document.createElement("div");extra.className="feature-slide-actions";extra.hidden=true;
+  head.addEventListener("click",()=>{
+   const opening=slide.classList.contains("feature-accordion-closed");
+   slides.forEach(other=>{other.classList.add("feature-accordion-closed");const toggle=other.querySelector(".feature-category-toggle"),items=other.querySelector(".feature-shortcut-grid"),tools=other.querySelector(".feature-slide-actions");if(toggle)toggle.setAttribute("aria-expanded","false");if(items)items.hidden=true;if(tools)tools.hidden=true});
+   if(opening){slide.classList.remove("feature-accordion-closed");head.setAttribute("aria-expanded","true");grid.hidden=false;extra.hidden=false;slide.scrollIntoView({behavior:"smooth",block:"nearest"})}
+  });
   const gallery=document.createElement("button");gallery.type="button";gallery.className="outline";gallery.textContent="🖼️ स्कूल गैलरी";gallery.addEventListener("click",()=>showPortal("schoolGallery"));extra.append(gallery);
   const share=document.createElement("button");share.type="button";share.className="outline";share.textContent="↗ इस पेज को शेयर करें";share.addEventListener("click",()=>shareSchoolApp(schoolPortalModeByIndex[index]));extra.append(share);
   const install=document.createElement("button");install.type="button";install.className="primary";install.textContent="⬇ इंस्टॉल";install.addEventListener("click",()=>{const b=document.getElementById("installBtn");if(b&&!b.classList.contains("hidden"))b.click();else showInstallHelp()});extra.append(install);
