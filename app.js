@@ -35,9 +35,10 @@ async function openAdmin(moduleId=null){closeModule();pendingLoginRole="manageme
 function ensureManagementQuickActions(){
  const panel=$("adminPanel");if(!panel||$("managementQuickActions"))return;
  const bar=document.createElement("div");bar.id="managementQuickActions";bar.className="admin-quick-actions";
- const en=document.documentElement.lang==="en";bar.style.cssText="display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 18px";const actions=[["schoolUserForm",en?"👤 Add User":"👤 यूजर जोड़ें"],["userApprovalSection",en?"🔑 Access Codes":"🔑 Access Codes"],["studentManagementForm",en?"🎓 Add Student":"🎓 विद्यार्थी जोड़ें"],["feeManagementSection",en?"💳 Fees & Records":"💳 फीस / रिकॉर्ड"],["salaryManagementSection",en?"💼 Payroll":"💼 पेरोल"],["teacherAttendanceSection",en?"📍 Attendance":"📍 अटेंडेंस"],["schoolGallerySection",en?"🖼️ School Gallery":"🖼️ स्कूल गैलरी"],["productForm",en?"🛍️ Store / Clothing":"🛍️ स्टोर / कपड़े"],["managementAccessSection",en?"🔐 Permissions":"🔐 एक्सेस अनुमति"],["managementDonationSection",en?"🙏 Donations":"🙏 दान प्रबंधन"],["adForm",en?"📣 Advertisements":"📣 विज्ञापन"],["store",en?"🛒 Open Store":"🛒 स्टोर खोलें"]];
+ const en=document.documentElement.lang==="en";bar.style.cssText="display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 18px";const actions=[["schoolUserForm",en?"👤 Add User":"👤 यूजर जोड़ें"],["userApprovalSection",en?"🔑 Access Codes":"🔑 Access Codes"],["studentManagementForm",en?"🎓 Add Student":"🎓 विद्यार्थी जोड़ें"],["feeManagementSection",en?"💳 Fees & Records":"💳 फीस / रिकॉर्ड"],["salaryManagementSection",en?"💼 Payroll":"💼 पेरोल"],["teacherAttendanceSection",en?"📍 Attendance":"📍 अटेंडेंस"],["schoolGallerySection",en?"🖼️ School Gallery":"🖼️ स्कूल गैलरी"],["productForm",en?"🛍️ Store / Clothing":"🛍️ स्टोर / कपड़े"],["managementAccessSection",en?"🔐 Permissions":"🔐 एक्सेस अनुमति"],["managementDonationSection",en?"🙏 Donations":"🙏 दान प्रबंधन"],["adForm",en?"📣 Advertisements":"📣 विज्ञापन"],["store",en?"🛒 Open Store":"🛒 स्टोर खोलें"],["managementNoticeSection",en?"📢 Notices":"📢 नोटिस"]];
  actions.forEach(([target,label])=>{const b=document.createElement("button");b.type="button";b.className="primary";b.textContent=label;b.dataset.quickAdmin=target;bar.appendChild(b)});
  const head=panel.querySelector(".section-head");if(head)head.after(bar);else panel.prepend(bar);
+ ensureManagementNoticePanel();
  bar.addEventListener("click",e=>{const target=e.target.dataset.quickAdmin;if(!target)return;if(target==="store"){openStorePage();$("moduleDetail").classList.remove("hidden");return}$(target)?.scrollIntoView({behavior:"smooth",block:"start"})});
  ensureParentLinkField();
 }
@@ -77,12 +78,42 @@ async function showAdmin(session){
   $("roleDashboard").scrollIntoView({behavior:"smooth",block:"start"});
   return;
  }
- $("adminPanel").classList.remove("hidden");ensureManagementQuickActions();loadSchoolGalleryAdmin();loadSchoolDonationsAdmin();$("adminPanel").scrollIntoView({behavior:"smooth"});
+ $("adminPanel").classList.remove("hidden");ensureManagementQuickActions();loadManagementNotices();loadSchoolGalleryAdmin();loadSchoolDonationsAdmin();$("adminPanel").scrollIntoView({behavior:"smooth"});
  loadAdminAds();loadPaymentAccountsAdmin();loadProductsAdmin();loadStoreOrdersAdmin();loadSchoolUsers();loadManagementDistributionAdmin();loadFeesAdmin();loadTeacherAttendanceAdmin();loadSalaryAdmin();loadSystemHealthAdmin();loadManagementAccessAdmin();
  const targets={overview:"adminPanel",users:"userApprovalSection",classes:"classManagementForm",students:"studentManagementForm",parents:"userApprovalSection",fees:"feeManagementSection",paymentinfo:"paymentAccountForm",expenses:"adminPanel",salary:"salaryManagementSection",attendance:"teacherAttendanceSection",staffattendance:"teacherAttendanceSection",timetable:"adminPanel",results:"adminPanel",notices:"adminPanel",grievance:"adminPanel",ads:"adForm",store:"productForm"};
  const target=$(targets[requestedModule]||"adminPanel");target?.scrollIntoView({behavior:"smooth",block:"start"});
 }
 
+function ensureManagementNoticePanel(){
+ const panel=$("adminPanel");if(!panel||$("managementNoticeSection"))return;
+ const section=document.createElement("section");section.id="managementNoticeSection";section.className="admin-tool-card";
+ section.innerHTML='<h2>📢 विद्यालय नोटिस / सूचना भेजें</h2><p>Teacher चुनने पर Teacher और Staff दोनों को नोटिस दिखाई देगा।</p><form id="managementNoticeForm" class="form"><label>नोटिस का शीर्षक<input id="managementNoticeTitle" maxlength="160" required placeholder="जैसे कल विद्यालय बंद रहेगा"></label><label>नोटिस / संदेश<textarea id="managementNoticeBody" maxlength="5000" required placeholder="पूरी सूचना लिखें…"></textarea></label><label>किसे भेजना है?<select id="managementNoticeAudience" required><option value="teacher">Teacher / शिक्षक + Staff</option><option value="parent">Parent / अभिभावक</option><option value="student">Student / विद्यार्थी</option><option value="all">ALL / सभी तीनों वर्ग</option></select></label><label class="check"><input id="managementNoticePublish" type="checkbox" checked> अभी प्रकाशित करें</label><button class="primary" type="submit">नोटिस प्रकाशित करें</button><p id="managementNoticeStatus" role="status"></p></form><div id="managementNoticeList"></div>';
+ const quick=$("managementQuickActions");if(quick)quick.after(section);else panel.prepend(section);
+ $("managementNoticeForm").addEventListener("submit",async e=>{
+  e.preventDefault();const status=$("managementNoticeStatus");if(!client){status.textContent="डेटाबेस कनेक्शन उपलब्ध नहीं है।";return}
+  const {data:{session}}=await client.auth.getSession();if(!session){status.textContent="पहले Management लॉगिन करें।";return}
+  const published=$("managementNoticePublish").checked;
+  const payload={title:$("managementNoticeTitle").value.trim(),body:$("managementNoticeBody").value.trim(),target_audience:$("managementNoticeAudience").value,is_published:published,published_at:published?new Date().toISOString():null,created_by:session.user.id};
+  if(!payload.title||!payload.body){status.textContent="शीर्षक और नोटिस दोनों लिखें।";return}
+  status.textContent="नोटिस सेव हो रहा है…";
+  const {error}=await client.from("notices").insert(payload);
+  status.textContent=error?"सेव नहीं हुआ: "+error.message:(published?"नोटिस प्रकाशित हो गया।":"ड्राफ्ट सेव हो गया।");
+  if(!error){$("managementNoticeForm").reset();$("managementNoticePublish").checked=true;loadManagementNotices();}
+ });
+}
+async function loadManagementNotices(){
+ const host=$("managementNoticeList");if(!host||!client)return;
+ const {data,error}=await client.from("notices").select("id,title,body,target_audience,is_published,published_at").order("created_at",{ascending:false}).limit(50);
+ if(error){host.textContent="नोटिस सूची नहीं खुली: "+error.message;return}
+ const labels={teacher:"Teacher + Staff",parent:"Parents",student:"Students",all:"ALL"};
+ host.innerHTML=(data||[]).map(n=>'<article class="admin-record"><b>'+escapeHtml(n.title)+'</b><small>प्राप्तकर्ता: '+escapeHtml(labels[n.target_audience]||"ALL")+' · '+(n.is_published?"Published":"Draft")+'</small><p>'+escapeHtml(n.body||"")+'</p><button class="outline" type="button" data-notice-delete="'+escapeAttr(n.id)+'">नोटिस हटाएँ</button></article>').join("")||'<p>अभी कोई नोटिस नहीं है।</p>';
+ host.querySelectorAll("[data-notice-delete]").forEach(button=>button.addEventListener("click",async()=>{
+  if(!confirm("क्या यह नोटिस हटाना है?"))return;
+  const {error}=await client.from("notices").delete().eq("id",button.dataset.noticeDelete);
+  if(error){$("managementNoticeStatus").textContent="नोटिस हटाया नहीं गया: "+error.message;return}
+  loadManagementNotices();
+ }));
+}
 async function loadSystemHealthAdmin(){
  const host=$("systemHealthList");if(!host||!client)return;
  host.textContent="सिस्टम रिकॉर्ड जाँचे जा रहे हैं…";
@@ -339,7 +370,7 @@ $("loginForm").addEventListener("submit",async e=>{
  if(["teacher","student","parent","staff"].includes(pendingLoginRole)){
   const code=$("loginAccessCode").value.trim().toUpperCase();
   if(!/^SSM-[A-F0-9]{20}$/.test(code)){$("loginStatus").textContent="Management से मिला सही Access Code डालें।";return}
-  try{const r=await fetch(SCHOOL_ACCESS_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY},body:JSON.stringify({action:"code_login",code})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Access Code से प्रवेश नहीं हुआ।");const {data,error}=await client.auth.setSession(d.session);if(error)throw error;session=data.session}catch(error){$("loginStatus").textContent="लॉगिन नहीं हुआ: "+error.message;return}
+  try{const r=await fetch(SCHOOL_ACCESS_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY},body:JSON.stringify({action:"code_login",code})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Access Code से प्रवेश नहीं हुआ।");const {data,error}=await client.auth.setSession(d.session);if(error)throw error;session=data.session}catch(error){$("loginStatus").textContent="लॉगिन नहीं हुआ: "+error.message;return}
  }else{
   const login=$("loginEmail").value.trim(),password=$("loginPassword").value;
   if(login.includes("@")){const {data,error}=await client.auth.signInWithPassword({email:login,password});if(error){$("loginStatus").textContent="लॉगिन नहीं हुआ: "+error.message;return}session=data.session}
@@ -1138,9 +1169,9 @@ async function renderRoleDashboard(session,profile){
  host.innerHTML='<p class="muted">'+(english?"Loading your school information…":"आपकी स्कूल जानकारी लोड हो रही है…")+'</p>';
  $("roleDashboard").classList.remove("hidden");
  $("roleDashboard").scrollIntoView({behavior:"smooth",block:"start"});
- const noticeRes=await client.from("notices").select("title,body,published_at").eq("is_published",true).order("published_at",{ascending:false}).limit(5);
+ const noticeRes=await client.from("notices").select("title,body,target_audience,published_at").eq("is_published",true).order("published_at",{ascending:false}).limit(50);
  let content="";
- const notices=noticeRes.data||[];
+ const notices=(noticeRes.data||[]).filter(n=>!n.target_audience||n.target_audience==="all"||(n.target_audience==="teacher"&&["teacher","staff"].includes(profile.role))||n.target_audience===profile.role).slice(0,10);
  content+=roleList(english?"School notices":"विद्यालय सूचनाएँ",notices,n=>roleRecord(n.title,roleDate(n.published_at)+" · "+String(n.body||"").slice(0,180)),english?"No published notices.":"अभी कोई प्रकाशित सूचना नहीं है।");
  if(profile.role==="teacher"){
   const [assignRes,homeworkRes,attendanceRes,salaryRes]=await Promise.all([
