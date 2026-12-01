@@ -451,7 +451,7 @@ $("studentManagementForm")?.addEventListener("submit",async e=>{
  status.textContent=error?"विद्यार्थी सेव नहीं हुआ: "+error.message:"विद्यार्थी सेव हो गया।";
  if(!error){e.target.reset();loadParentAccountOptions();loadStudentAccountOptions();loadClassAndStudentManagement();loadFeesAdmin()}
 });
-async function loadFeesAdmin(){
+async async function loadFeesAdmin(){
  if(!client)return;
  await loadClassAndStudentManagement();
  const [rates,students]=await Promise.all([
@@ -906,7 +906,7 @@ $("paymentAccountList").addEventListener("click",async e=>{
 async function renderParentPaymentInfo(host){
  host.innerHTML="<h2>स्कूल फीस भुगतान / School Fee Payment</h2><p>अभिभावक वर्तमान सक्रिय बैंक अकाउंट या QR से भुगतान कर सकते हैं। भुगतान करने से पहले विवरण की पुष्टि विद्यालय कार्यालय से कर लें।</p><div class='payment-public-list'>लोड हो रहा है…</div>";
  const list=host.querySelector(".payment-public-list");
- const {data,error}=await client.from("school_payment_accounts").select("account_holder,bank_name,account_number,ifsc_code,upi_id,qr_image_url,payment_instructions").eq("is_active",true).order("updated_at",{ascending:false});
+ const {data,error}=await client.from("school_payment_accounts").select("account_holder,bank_name,account_number,ifsc_code,upi_id,qr_image_url,payment_instructions").eq("is_active",true).eq("account_purpose","fee").order("updated_at",{ascending:false});
  if(error){list.textContent="भुगतान विवरण अभी उपलब्ध नहीं हैं। कृपया विद्यालय कार्यालय से संपर्क करें।";return}
  if(!data?.length){list.textContent="अभी विद्यालय ने बैंक अकाउंट/QR प्रकाशित नहीं किया है।";return}
  list.innerHTML=data.map(a=>`<article class="payment-public-card"><h3>${escapeHtml(a.bank_name)}</h3><p><b>खाताधारक:</b> ${escapeHtml(a.account_holder)}</p><p><b>अकाउंट नंबर:</b> <span class="account-number">${escapeHtml(a.account_number)}</span></p><p><b>IFSC:</b> ${escapeHtml(a.ifsc_code||"—")}</p><p><b>UPI ID:</b> ${escapeHtml(a.upi_id||"—")}</p>${a.qr_image_url?`<img class="payment-qr" src="${escapeAttr(a.qr_image_url)}" alt="School fee payment QR code" loading="lazy">`:""}${a.upi_id?`<p><a class="primary" href="upi://pay?pa=${encodeURIComponent(a.upi_id)}&pn=${encodeURIComponent(a.account_holder)}&cu=INR">UPI ऐप से भुगतान करें (PhonePe / Google Pay / BHIM आदि)</a></p>`:""}<p>${escapeHtml(a.payment_instructions||"भुगतान के बाद Transaction ID / UTR सुरक्षित रखें और विद्यालय से भुगतान की पुष्टि करवाएँ।")}</p></article>`).join("");
