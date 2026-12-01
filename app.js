@@ -608,7 +608,7 @@ function openModule(id){
  const actions=document.createElement("div");actions.className="module-actions";actions.style.cssText="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px";
  const button=(label,fn,kind="primary")=>{const b=document.createElement("button");b.type="button";b.className=kind;b.textContent=label;b.addEventListener("click",fn);actions.append(b)};
  const mgmt=(target=id)=>{if(activeSchoolPortalMode==="management")button(english?"Management Login":"मैनेजमेंट लॉगिन",()=>openAdmin(target));};
- const role=(r,label,target=id)=>button(label||({teacher:"शिक्षक लॉगिन",student:"विद्यार्थी लॉगिन",parent:"अभिभावक लॉगिन"}[r]),()=>openRoleLogin(r,target));
+ const role=(r,label,target=id)=>{const allowed=activeSchoolPortalMode==="management"?[]:activeSchoolPortalMode==="family"?["parent","student"]:["teacher","staff"];if(!allowed.includes(r))return;button(label||({teacher:"शिक्षक लॉगिन",staff:"स्टाफ लॉगिन",student:"विद्यार्थी लॉगिन",parent:"अभिभावक लॉगिन"}[r]),()=>openRoleLogin(r,target));};
  switch(id){
   case "teacher": role("teacher",english?"Teacher Login":"शिक्षक लॉगिन"); break;
   case "parents": role("parent",english?"Parent Login":"अभिभावक लॉगिन"); break;
@@ -619,7 +619,7 @@ function openModule(id){
   case "paymentinfo": mgmt("paymentinfo");role("parent",english?"Parent: Payment details":"अभिभावक लॉगिन: भुगतान विवरण");break;
   case "store": button(english?"Open School Store":"स्कूल स्टोर खोलें",async()=>{closeModule();await openStorePage();$("moduleDetail").classList.remove("hidden")});role("parent",english?"Parent Login to order":"ऑर्डर के लिए अभिभावक लॉगिन");mgmt("store");break;
   case "attendance": mgmt("attendance");role("teacher",english?"Teacher Login":"शिक्षक लॉगिन");role("student",english?"Student Login":"विद्यार्थी लॉगिन");break;
-  case "staffattendance": mgmt("staffattendance");role("teacher",english?"Teacher Login":"शिक्षक लॉगिन");break;
+  case "staffattendance": mgmt("staffattendance");role("teacher",english?"Teacher Login":"शिक्षक लॉगिन");role("staff",english?"Staff Login":"स्टाफ लॉगिन");break;
   case "results": mgmt("results");role("student",english?"Student: View result":"विद्यार्थी लॉगिन: परिणाम देखें");role("parent",english?"Parent: View result":"अभिभावक लॉगिन: परिणाम देखें");break;
   case "notices": mgmt("notices");role("student",english?"Student Login":"विद्यार्थी लॉगिन");role("parent",english?"Parent Login":"अभिभावक लॉगिन");break;
   case "grievance": mgmt("grievance");role("parent",english?"Parent: Submit issue":"अभिभावक लॉगिन: शिकायत दें");role("student",english?"Student Login":"विद्यार्थी लॉगिन");break;
