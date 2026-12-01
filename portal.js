@@ -1,6 +1,7 @@
 const ROLE=document.body.dataset.role;
 const SUPABASE_URL="https://gnyhushvxqquvxepkinw.supabase.co";
 const SUPABASE_KEY="sb_publishable_lrP4onruHeKnZwgkeBjUPg_Yk3ik6-7";
+const SCHOOL_ACCESS_ENDPOINT=SUPABASE_URL+"/functions/v1/school-access";
 const client=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id);
 const labels={teacher:"शिक्षक पोर्टल",parent:"अभिभावक पोर्टल",student:"विद्यार्थी पोर्टल",staff:"कर्मचारी पोर्टल",accountant:"लेखाकार पोर्टल"};
@@ -26,7 +27,7 @@ $("portalLoginForm").addEventListener("submit",async e=>{
   if(!/^SSM-[A-F0-9]{10}$/.test(code)){$("portalStatus").textContent="Management द्वारा दिया गया सही Access Code डालें।";return}
   $("portalStatus").textContent="Access Code जाँचा जा रहा है…";$("portalSubmit").disabled=true;
   try{
-   const response=await fetch("/api/school-users",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"code_login",code})});
+   const response=await fetch(SCHOOL_ACCESS_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY},body:JSON.stringify({action:"code_login",code})};
    const result=await response.json();if(!response.ok)throw new Error(result.error||"Access Code से प्रवेश नहीं हुआ।");
    const {data,error}=await client.auth.setSession(result.session);if(error)throw error;
    if(!await checkSession(data.session))return;
