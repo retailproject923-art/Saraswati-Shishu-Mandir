@@ -236,3 +236,18 @@ body.module-dialog-open> :not(main){display:none!important}
 body.module-dialog-open main> :not(#moduleDetail){display:none!important}
 body.module-dialog-open main>#moduleDetail:not(.hidden){display:grid!important;visibility:visible!important;pointer-events:auto!important}
 body.module-dialog-open main>#moduleDetail:not(.hidden) .detail-card{visibility:visible!important;pointer-events:auto!important}
+
+
+/* Collapsible school feature groups: show only one group's options after tap */
+.feature-accordion{display:block!important;min-width:0}
+.feature-category-toggle{display:flex!important;width:100%;align-items:center;gap:12px;text-align:left;cursor:pointer;border:1px solid #eaded2;border-radius:16px;background:#fff;padding:16px;margin:0 0 10px;color:inherit}
+.feature-category-toggle>div{flex:1;min-width:0}
+.feature-category-toggle h3{margin:0 0 4px}
+.feature-category-toggle p{margin:0;font-size:13px;color:var(--muted)}
+.feature-category-chevron{font-size:24px;transition:transform .15s ease}
+.feature-category-toggle[aria-expanded="true"] .feature-category-chevron{transform:rotate(180deg)}
+.feature-accordion-closed .feature-shortcut-grid,.feature-accordion-closed .feature-slide-actions{display:none!important}
+.feature-accordion .feature-shortcut-grid[hidden],.feature-accordion .feature-slide-actions[hidden]{display:none!important}
+.feature-accordion:not(.feature-accordion-closed) .feature-shortcut-grid{margin:10px 0 14px}
+.feature-accordion:not(.feature-accordion-closed) .feature-slide-actions{margin:10px 0 18px}
+@media(max-width:520px){.feature-category-toggle{padding:12px;gap:9px}.feature-category-toggle p{font-size:11px}}
