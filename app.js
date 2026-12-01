@@ -654,7 +654,7 @@ async function renderDonationPage(){
  const {data,error}=await client.from("school_payment_accounts").select("account_holder,bank_name,account_number,ifsc_code,upi_id,qr_image_url,payment_instructions").eq("is_active",true).order("updated_at",{ascending:false});
  if(error){host.textContent="भुगतान विवरण अभी उपलब्ध नहीं हैं। विद्यालय प्रबंधन से संपर्क करें।";return}
  if(!data?.length){host.textContent="विद्यालय ने अभी दान के लिए बैंक/UPI विवरण प्रकाशित नहीं किए हैं।";return}
- host.innerHTML=data.map(a=>`<article class="payment-public-card"><h3>${escapeHtml(a.bank_name)}</h3><p><b>खाताधारक:</b> ${escapeHtml(a.account_holder)}</p><p><b>अकाउंट नंबर:</b> ${escapeHtml(a.account_number)}</p><p><b>IFSC:</b> ${escapeHtml(a.ifsc_code||"—")}</p><p><b>UPI ID:</b> ${escapeHtml(a.upi_id||"—")}</p>${a.qr_image_url?`<img class="payment-qr" src="${escapeAttr(a.qr_image_url)}" alt="विद्यालय दान QR" loading="lazy">`:""}<p>${escapeHtml(a.payment_instructions||"दान करने से पहले प्राप्तकर्ता विवरण की पुष्टि करें।")}</p><div class="donation-upi-link" data-upi="${escapeAttr(a.upi_id||"")}" data-holder="${escapeAttr(a.account_holder)}"></div></article>`).join("");
+ host.innerHTML=data.map(a=>`<article class="payment-public-card"><h3>🏦 ${escapeHtml(a.bank_name||"विद्यालय बैंक खाता")}</h3><p><b>खाताधारक का नाम:</b> ${escapeHtml(a.account_holder)}</p><p><b>बैंक अकाउंट नंबर:</b> <span class="account-number">${escapeHtml(a.account_number)}</span></p><p><b>IFSC कोड:</b> ${escapeHtml(a.ifsc_code||"—")}</p><p><b>UPI ID:</b> <span class="account-number">${escapeHtml(a.upi_id||"—")}</span></p>${a.qr_image_url?`<h4>दान QR कोड</h4><img class="payment-qr" src="${escapeAttr(a.qr_image_url)}" alt="विद्यालय दान QR कोड" loading="lazy">`:""}${a.upi_id?`<p><a class="primary donation-pay" href="upi://pay?pa=${encodeURIComponent(a.upi_id)}&pn=${encodeURIComponent(a.account_holder||"Saraswati Shishu Mandir")}&cu=INR">UPI ऐप से भुगतान करें</a></p>`:""}<p>${escapeHtml(a.payment_instructions||"दान करने से पहले प्राप्तकर्ता का नाम, बैंक विवरण और राशि की पुष्टि करें।")}</p><div class="donation-upi-link" data-upi="${escapeAttr(a.upi_id||"")}" data-holder="${escapeAttr(a.account_holder)}"></div></article>`).join("");
 }
 $("donationForm")?.addEventListener("submit",async e=>{
  e.preventDefault();
@@ -668,7 +668,7 @@ $("donationForm")?.addEventListener("submit",async e=>{
  links.forEach(el=>{
   const upi=el.dataset.upi;if(!upi)return;
   const params=new URLSearchParams({pa:upi,pn:el.dataset.holder||"Saraswati Shishu Mandir",am:amount.toFixed(2),cu:"INR",tn:"Donation - "+purpose+" - Ref "+donation.id.slice(0,8)});
-  const a=document.createElement("a");a.className="primary donation-pay";a.href="upi://pay?"+params.toString();a.textContent="UPI ऐप से ₹"+amount+" दान करें";a.target="_blank";el.append(a);count++;
+  const a=document.createElement("a");a.className="primary donation-pay";a.href="upi://pay?"+params.toString();a.textContent="₹"+amount+" दान करें (UPI ऐप)";a.target="_blank";el.replaceChildren(a);count++;
  });
  $("donationStatus").textContent=count?"दान अनुरोध दर्ज हो गया है। अब UPI लिंक/QR से भुगतान करें। भुगतान की पुष्टि विद्यालय प्रबंधन करेगा।":"दान अनुरोध दर्ज हो गया है, लेकिन UPI ID नहीं मिली। बैंक/QR विवरण से भुगतान करें और प्रबंधन से पुष्टि कराएँ।";
 });
@@ -861,10 +861,10 @@ $("payQrFile")?.addEventListener("change",e=>{
  if(!/^image\/(jpeg|png|webp)$/i.test(file.type)||file.size>5*1024*1024){e.target.value="";$("paymentAdminStatus").textContent="केवल JPG, PNG या WEBP फोटो (5 MB तक) चुनें।";return}
  const img=document.createElement("img");img.alt="चुने गए QR की फोटो";img.style.cssText="max-width:180px;max-height:180px;object-fit:contain;border-radius:10px";img.src=URL.createObjectURL(file);host.append(img);
 });
-function loadPaymentAccountsAdmin(){
+async function loadPaymentAccountsAdmin(){
  if(!client)return;
- const {data,error}=client.from("school_payment_accounts").select("*").order("updated_at",{ascending:false});
- $("paymentAccountList").innerHTML=error?"अकाउंट सूची लोड नहीं हुई: "+escapeHtml(error.message):(data||[]).map(a=>`<div class="ad-row"><b>${escapeHtml(a.account_holder)}</b> — ${escapeHtml(a.bank_name)} — ${a.is_active?"Active":"Inactive"} ${a.qr_image_url?" · QR फोटो अपलोड है":" · QR फोटो नहीं"} <button class="outline" data-pay-edit="${a.id}">बदलें</button> <button class="outline" data-pay-toggle="${a.id}" data-active="${a.is_active}">${a.is_active?"बंद करें":"चालू करें"}</button></div>`).join("");
+ const {data,error}=await client.from("school_payment_accounts").select("*").order("updated_at",{ascending:false});
+ $("paymentAccountList").innerHTML=error?"अकाउंट सूची लोड नहीं हुई: "+escapeHtml(error.message):(data||[]).map(a=>`<div class="ad-row"><b>${escapeHtml(a.account_holder)}</b> — ${escapeHtml(a.bank_name)} — ${a.is_active?"Active":"Inactive"} ${a.qr_image_url?" · QR फोटो अपलोड है":" · QR फोटो नहीं"} · ${a.upi_id?"UPI ID उपलब्ध":"UPI ID नहीं"} <button class="outline" data-pay-edit="${a.id}">बदलें</button> <button class="outline" data-pay-toggle="${a.id}" data-active="${a.is_active}">${a.is_active?"बंद करें":"चालू करें"}</button></div>`).join("");
 }
 $("paymentAccountForm").addEventListener("submit",async e=>{
  e.preventDefault();
