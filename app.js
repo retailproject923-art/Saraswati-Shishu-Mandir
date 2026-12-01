@@ -298,7 +298,7 @@ $("classManagementForm")?.addEventListener("submit",async e=>{
 });
 $("studentManagementForm")?.addEventListener("submit",async e=>{
  e.preventDefault();const status=$("studentManagementStatus");status.textContent="विद्यार्थी सेव हो रहा है…";
- const payload={student_name:$("newStudentName").value.trim(),admission_no:$("newStudentAdmission").value.trim(),class_id:$("newStudentClass").value,parent_name:$("newStudentParent").value.trim()||null,parent_phone:$("newStudentPhone").value.trim()||null,parent_user_id:$("newStudentParentAccount")?.value||null,student_user_id:$("newStudentStudentAccount")?.value||null,address:$("newStudentAddress").value.trim()||null,is_active:true};
+ const payload={student_name:$("newStudentName").value.trim(),admission_no:$("newStudentAdmission").value.trim(),roll_number:$("newStudentRoll").value.trim()||null,class_id:$("newStudentClass").value,parent_name:$("newStudentParent").value.trim()||null,parent_phone:$("newStudentPhone").value.trim()||null,parent_user_id:$("newStudentParentAccount")?.value||null,student_user_id:$("newStudentStudentAccount")?.value||null,address:$("newStudentAddress").value.trim()||null,is_active:true};
  const {error}=await client.from("students").insert(payload);
  status.textContent=error?"विद्यार्थी सेव नहीं हुआ: "+error.message:"विद्यार्थी सेव हो गया।";
  if(!error){e.target.reset();loadParentAccountOptions();loadStudentAccountOptions();loadClassAndStudentManagement();loadFeesAdmin()}
@@ -308,13 +308,13 @@ async function loadFeesAdmin(){
  await loadClassAndStudentManagement();
  const [rates,students]=await Promise.all([
   client.from("fee_class_rates").select("*").order("class_name"),
-  client.from("students").select("id,student_name,admission_no,class_id,classes(class_name,section)").eq("is_active",true).order("student_name")
+  client.from("students").select("id,student_name,admission_no,roll_number,parent_name,parent_phone,class_id,student_user_id,classes(class_name,section)").eq("is_active",true).order("student_name")
  ]);
  if(rates.error)$("feeRateList").textContent="कक्षा फीस नहीं खुली: "+rates.error.message;
  else $("feeRateList").innerHTML=(rates.data||[]).map(r=>'<div class="admin-record"><b>'+escapeHtml(r.class_name)+' — '+escapeHtml(r.academic_year)+'</b><small>Admission ₹'+Number(r.admission_fee).toFixed(2)+' | Monthly ₹'+Number(r.monthly_fee).toFixed(2)+' | Annual ₹'+Number(r.annual_fee).toFixed(2)+' | Other ₹'+Number(r.other_fee).toFixed(2)+'</small><small>'+escapeHtml(r.notes||"")+'</small></div>').join("")||"अभी कक्षा फीस दर्ज नहीं है।";
  const select=$("feeStudent");
  if(students.error){select.innerHTML='<option value="">विद्यार्थी सूची नहीं खुली</option>'}
- else select.innerHTML='<option value="">विद्यार्थी चुनें</option>'+(students.data||[]).map(s=>'<option value="'+s.id+'">'+escapeHtml(s.student_name)+' — '+escapeHtml(s.admission_no)+' — '+escapeHtml(s.classes?.class_name||"कक्षा तय नहीं")+'</option>').join("");
+ else select.innerHTML='<option value="">विद्यार्थी चुनें</option>'+(students.data||[]).map(s=>'<option value="'+s.id+'">'+escapeHtml(s.student_name)+' — '+escapeHtml(s.admission_no)+' — '+escapeHtml(s.classes?.class_name||"कक्षा तय नहीं")+(s.roll_number?' — Roll '+escapeHtml(s.roll_number):"")+'</option>').join("");
  await loadStudentFeeCards();
 }
 $("feeRateForm")?.addEventListener("submit",async e=>{
@@ -331,7 +331,7 @@ $("feeRateForm")?.addEventListener("submit",async e=>{
 $("studentFeeForm")?.addEventListener("submit",async e=>{
  e.preventDefault();const status=$("studentFeeStatus");const studentId=$("feeStudent").value;if(!studentId){status.textContent="विद्यार्थी चुनें।";return}
  status.textContent="फीस कार्ड बनाया जा रहा है…";
- const payload={student_id:studentId,invoice_no:"SSM-"+Date.now(),fee_month:$("feeInvoiceMonth").value,amount:Number($("feeInvoiceAmount").value),due_date:$("feeDueDate").value||null,status:"pending",description:$("feeInvoiceNote").value.trim()||null};
+ const {data:student,error:studentError}=await client.from("students").select("id,student_name,parent_name,admission_no,roll_number,student_user_id,classes(class_name,section)").eq("id",studentId).single();if(studentError||!student){status.textContent="विद्यार्थी विवरण नहीं मिला।";return}let assignedLoginId=null;if(student.student_user_id){const {data:profile}=await client.from("profiles").select("login_id").eq("id",student.student_user_id).maybeSingle();assignedLoginId=profile?.login_id||null}const payload={student_id:studentId,invoice_no:"SSM-"+Date.now(),fee_month:$("feeInvoiceMonth").value,amount:Number($("feeInvoiceAmount").value),due_date:$("feeDueDate").value||null,status:"pending",description:$("feeInvoiceNote").value.trim()||null,student_name_snapshot:student.student_name,parent_name_snapshot:student.parent_name||null,class_name_snapshot:student.classes?.class_name||null,section_snapshot:student.classes?.section||null,admission_no_snapshot:student.admission_no||null,roll_number_snapshot:student.roll_number||null,user_id_snapshot:assignedLoginId};
  const {error}=await client.from("fee_invoices").insert(payload);
  status.textContent=error?"फीस कार्ड नहीं बना: "+error.message:"बच्चे का फीस कार्ड बन गया।";
  if(!error){e.target.reset();loadStudentFeeCards()}
