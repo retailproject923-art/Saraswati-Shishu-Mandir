@@ -1451,7 +1451,7 @@ async function buildTeacherGrantedAccessSection(session,english){
 }
 
 if(client)loadSchoolGalleryPublic();
-/* Accessible one-app portal carousel. */
+/* One visible role page at a time: navigation arrows/dots or horizontal swipe. */
 let activeSchoolPortalMode="management";
 const schoolPortalModeByIndex=["management","family","teacherstaff"];
 (function initSchoolPortalSlider(){
@@ -1459,29 +1459,22 @@ const schoolPortalModeByIndex=["management","family","teacherstaff"];
  if(!track||!dots)return;
  const slides=[...track.children],dotButtons=[...dots.querySelectorAll("button")];
  const prev=document.getElementById("portalPrev"),next=document.getElementById("portalNext");
- let active=0,scrollTimer=null;
- function goTo(index){active=Math.max(0,Math.min(slides.length-1,index));track.scrollTo({left:slides[active].offsetLeft,behavior:"smooth"});update();}
+ let active=0,touchStartX=null,touchStartY=null;
  function update(){
   activeSchoolPortalMode=schoolPortalModeByIndex[active]||"management";
+  slides.forEach((slide,i)=>{slide.hidden=i!==active;slide.setAttribute("aria-hidden",i!==active?"true":"false")});
   dotButtons.forEach((b,i)=>{if(i===active)b.setAttribute("aria-current","true");else b.removeAttribute("aria-current")});
   if(prev)prev.disabled=active===0;if(next)next.disabled=active===slides.length-1;
  }
- track.addEventListener("scroll",()=>{
-  clearTimeout(scrollTimer);scrollTimer=setTimeout(()=>{
-   const center=track.scrollLeft+track.clientWidth/2;
-   let nearest=0,dist=Infinity;
-   slides.forEach((s,i)=>{const d=Math.abs(s.offsetLeft+s.offsetWidth/2-center);if(d<dist){dist=d;nearest=i}});
-   active=nearest;update();
-  },70);
- },{passive:true});
+ function goTo(index){active=Math.max(0,Math.min(slides.length-1,index));update();track.scrollLeft=0;slides[active].scrollIntoView({block:"nearest",behavior:"smooth"});}
  dotButtons.forEach((b,i)=>b.addEventListener("click",()=>goTo(i)));
  prev?.addEventListener("click",()=>goTo(active-1));next?.addEventListener("click",()=>goTo(active+1));
- const requested=new URLSearchParams(location.search).get("portal");const requestedIndex={management:0,family:1,teacherstaff:2}[requested];if(Number.isInteger(requestedIndex))goTo(requestedIndex);
+ track.addEventListener("touchstart",e=>{const t=e.changedTouches[0];touchStartX=t.clientX;touchStartY=t.clientY},{passive:true});
+ track.addEventListener("touchend",e=>{if(touchStartX===null)return;const t=e.changedTouches[0],dx=t.clientX-touchStartX,dy=t.clientY-touchStartY;touchStartX=touchStartY=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy))goTo(active+(dx<0?1:-1))},{passive:true});
  track.addEventListener("keydown",e=>{if(e.key==="ArrowLeft"){e.preventDefault();goTo(active-1)}if(e.key==="ArrowRight"){e.preventDefault();goTo(active+1)}});
- window.addEventListener("resize",()=>track.scrollTo({left:slides[active].offsetLeft,behavior:"auto"}));
+ const requested=new URLSearchParams(location.search).get("portal"),requestedIndex={management:0,family:1,teacherstaff:2}[requested];if(Number.isInteger(requestedIndex))active=requestedIndex;
  update();
 })();
-
 
 async function loadPublicNoticeBoard(){
  const section=document.getElementById("notices");if(!section||!client)return;
