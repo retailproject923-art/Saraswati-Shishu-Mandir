@@ -1891,28 +1891,55 @@ async function buildTeacherGrantedAccessSection(session,english){
 }
 
 if(client)loadSchoolGalleryPublic();
-/* One visible role page at a time: navigation arrows/dots or horizontal swipe. */
+/* Three role portals: always provide labelled tabs, arrows and touch swipe. */
 let activeSchoolPortalMode="management";
 const schoolPortalModeByIndex=["management","teacherstaff","family"];
 (function initSchoolPortalSlider(){
  const track=document.getElementById("portalSlideTrack"),dots=document.getElementById("portalSlideDots");
  if(!track||!dots)return;
- const slides=[...track.children],dotButtons=[...dots.querySelectorAll("button")];
+ const slides=[...track.querySelectorAll(".portal-slide")],tabButtons=[...dots.querySelectorAll("[data-portal-index]")];
  const prev=document.getElementById("portalPrev"),next=document.getElementById("portalNext");
+ if(slides.length!==3||tabButtons.length!==3)return;
  let active=0,touchStartX=null,touchStartY=null;
  function update(){
-  activeSchoolPortalMode=schoolPortalModeByIndex[active]||"management";
-  slides.forEach((slide,i)=>{slide.hidden=i!==active;slide.setAttribute("aria-hidden",i!==active?"true":"false")});
-  dotButtons.forEach((b,i)=>{if(i===active)b.setAttribute("aria-current","true");else b.removeAttribute("aria-current")});
-  if(prev)prev.disabled=active===0;if(next)next.disabled=active===slides.length-1;
+  activeSchoolPortalMode=schoolPortalModeByIndex[active];
+  slides.forEach((slide,i)=>{
+   slide.hidden=i!==active;
+   slide.setAttribute("aria-hidden",String(i!==active));
+   slide.inert=i!==active;
+  });
+  tabButtons.forEach((b,i)=>{
+   if(i===active){b.setAttribute("aria-selected","true");b.setAttribute("aria-current","true");}
+   else{b.setAttribute("aria-selected","false");b.removeAttribute("aria-current");}
+  });
+  if(prev)prev.disabled=active===0;
+  if(next)next.disabled=active===slides.length-1;
  }
- function goTo(index){active=Math.max(0,Math.min(slides.length-1,index));update();track.scrollLeft=0;slides[active].scrollIntoView({block:"nearest",behavior:"smooth"});}
- dotButtons.forEach((b,i)=>b.addEventListener("click",()=>goTo(i)));
- prev?.addEventListener("click",()=>goTo(active-1));next?.addEventListener("click",()=>goTo(active+1));
- track.addEventListener("touchstart",e=>{const t=e.changedTouches[0];touchStartX=t.clientX;touchStartY=t.clientY},{passive:true});
- track.addEventListener("touchend",e=>{if(touchStartX===null)return;const t=e.changedTouches[0],dx=t.clientX-touchStartX,dy=t.clientY-touchStartY;touchStartX=touchStartY=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy))goTo(active+(dx<0?1:-1))},{passive:true});
- track.addEventListener("keydown",e=>{if(e.key==="ArrowLeft"){e.preventDefault();goTo(active-1)}if(e.key==="ArrowRight"){e.preventDefault();goTo(active+1)}});
- const requested=new URLSearchParams(location.search).get("portal"),requestedIndex={management:0,family:1,teacherstaff:2}[requested];if(Number.isInteger(requestedIndex))active=requestedIndex;
+ function goTo(index){
+  const target=Math.max(0,Math.min(slides.length-1,index));
+  if(target===active)return;
+  active=target;update();
+  slides[active].scrollIntoView({block:"nearest",behavior:"smooth"});
+ }
+ tabButtons.forEach((b,i)=>b.addEventListener("click",()=>goTo(i)));
+ prev?.addEventListener("click",()=>goTo(active-1));
+ next?.addEventListener("click",()=>goTo(active+1));
+ track.addEventListener("touchstart",e=>{
+  const t=e.changedTouches[0];touchStartX=t.clientX;touchStartY=t.clientY;
+ },{passive:true});
+ track.addEventListener("touchend",e=>{
+  if(touchStartX===null)return;
+  const t=e.changedTouches[0],dx=t.clientX-touchStartX,dy=t.clientY-touchStartY;
+  touchStartX=touchStartY=null;
+  if(Math.abs(dx)>35&&Math.abs(dx)>Math.abs(dy)*1.15)goTo(active+(dx<0?1:-1));
+ },{passive:true});
+ track.addEventListener("keydown",e=>{
+  if(e.key==="ArrowLeft"){e.preventDefault();goTo(active-1);}
+  if(e.key==="ArrowRight"){e.preventDefault();goTo(active+1);}
+ });
+ const requested=new URLSearchParams(location.search).get("portal");
+ const requestedIndex={management:0,teacherstaff:1,family:2,parent:2,student:2}[requested];
+ if(Number.isInteger(requestedIndex))active=requestedIndex;
  update();
 })();
 
