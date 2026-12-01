@@ -215,3 +215,17 @@ body.app-shell-mode .school-app-hub>.section-head p{font-size:13px;margin-top:4p
 .public-notice-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
 .public-notice-card{padding:14px;border:1px solid var(--border,#e2e8f0);border-radius:14px;background:var(--card,#fff)}
 .public-notice-card strong{display:block;font-size:1rem}.public-notice-card small{display:block;margin:6px 0;color:var(--muted,#64748b)}.public-notice-card p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+
+
+/* Single-choice navigation: keep only the selected module interactive */
+body.module-dialog-open{overflow:hidden}
+body.module-dialog-open .detail-overlay{overscroll-behavior:contain;touch-action:pan-y}
+body.module-dialog-open .detail-card{outline:none}
+.detail-overlay[aria-hidden="true"]{visibility:hidden;pointer-events:none}
+.detail-overlay:not(.hidden) .detail-card{animation:moduleDialogIn .14s ease-out}
+@keyframes moduleDialogIn{from{opacity:.7;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:520px){
+ .detail-overlay:not(.hidden){padding:0;place-items:stretch}
+ .detail-overlay:not(.hidden) .detail-card{width:100%;max-height:100dvh;height:100dvh;border-radius:0;padding:calc(20px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom))}
+ .detail-overlay:not(.hidden) .close-detail{position:sticky;float:right;top:0;margin:0 0 6px 8px;z-index:2}
+}
