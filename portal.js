@@ -27,7 +27,7 @@ $("portalLoginForm").addEventListener("submit",async e=>{
   if(!/^SSM-[A-F0-9]{10}$/.test(code)){$("portalStatus").textContent="Management द्वारा दिया गया सही Access Code डालें।";return}
   $("portalStatus").textContent="Access Code जाँचा जा रहा है…";$("portalSubmit").disabled=true;
   try{
-   const response=await fetch(SCHOOL_ACCESS_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY},body:JSON.stringify({action:"code_login",code})};
+   const response=await fetch(SCHOOL_ACCESS_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY},body:JSON.stringify({action:"code_login",code})});
    const result=await response.json();if(!response.ok)throw new Error(result.error||"Access Code से प्रवेश नहीं हुआ।");
    const {data,error}=await client.auth.setSession(result.session);if(error)throw error;
    if(!await checkSession(data.session))return;
