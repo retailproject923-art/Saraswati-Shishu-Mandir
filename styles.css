@@ -159,3 +159,33 @@ body.role-portal-mode #moduleDetail:not(.hidden),body.role-portal-mode #donation
 .ai-head{padding-top:max(14px,env(safe-area-inset-top))}
 .ai-footnote{padding-bottom:max(9px,env(safe-area-inset-bottom))}
 @media(max-width:480px){.ai-launcher{width:48px;height:48px;min-width:48px;padding:0}.ai-window{right:0;bottom:0;width:100vw;height:100dvh}}
+
+/* School Gallery profile page, compact and responsive. */
+.school-gallery-public{scroll-margin-top:12px;padding-top:18px}
+.school-gallery-profile{display:flex;align-items:center;gap:18px;padding:18px 22px;border:1px solid #eaded2;border-radius:22px;background:linear-gradient(120deg,#fffaf0,#fff);box-shadow:0 8px 26px #43270c0a;margin-bottom:18px}
+.school-gallery-logo{width:82px;height:82px;object-fit:contain;border-radius:18px;background:#fff;padding:4px}
+.school-gallery-profile h2{margin:4px 0;font-size:clamp(20px,3vw,28px)}
+.school-gallery-profile p{margin:3px 0;color:var(--muted)}
+.school-gallery-profile-tagline{font-weight:700;color:#7b2d26!important}
+.school-gallery-page-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 16px}
+.school-gallery-page-head h2{margin:0}
+.school-gallery-page-head p{margin:4px 0;color:var(--muted)}
+.school-gallery-post-count{border-radius:999px;padding:8px 12px;background:#f7eee3;color:#7b2d26;font-weight:700;white-space:nowrap}
+.school-gallery-public-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:16px}
+.school-gallery-card{overflow:hidden;border:1px solid #eaded2;background:#fff;border-radius:18px;box-shadow:0 8px 24px #43270c0a}
+.school-gallery-card>img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:#f6f0e7}
+.school-gallery-card-copy{padding:14px 16px 16px}
+.school-gallery-card-copy time{font-size:12px;color:var(--muted)}
+.school-gallery-card-copy h3{font-size:17px;margin:5px 0 8px}
+.school-gallery-card-copy p{font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;color:#433b33}
+.school-gallery-pdf{display:flex;align-items:center;gap:12px;padding:24px 18px;background:#fff6ee;color:#7b2d26;min-height:125px}
+.school-gallery-pdf span{font-size:42px}
+.school-gallery-pdf b{flex:1}
+.gallery-empty{padding:24px;border:1px dashed #d8c7b5;border-radius:16px;text-align:center;color:var(--muted);grid-column:1/-1}
+.school-gallery-post-form{max-width:850px}
+.school-gallery-post-form textarea{width:100%;min-height:140px;resize:vertical}
+.gallery-word-meter{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:13px;margin-top:-6px}
+.gallery-admin-pdf{width:80px;height:80px;display:grid;place-items:center;background:#fff0e8;border-radius:10px;color:#8a3026;font-weight:700}
+.gallery-admin-item p{font-size:12px;color:var(--muted);max-width:280px;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:700px){.school-gallery-profile{padding:14px;gap:12px}.school-gallery-logo{width:64px;height:64px}.school-gallery-page-head{align-items:flex-start;flex-direction:column}.school-gallery-post-count{font-size:12px}.school-gallery-public-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}}
+@media(min-width:1000px){.school-gallery-public-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
