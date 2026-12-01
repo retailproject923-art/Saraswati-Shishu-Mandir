@@ -63,6 +63,15 @@ async function loadStudentAccountOptions(){
  if(error)return;
  select.innerHTML="<option value=\"\">Student Login जोड़ें (वैकल्पिक)</option>"+(data||[]).map(p=>'<option value="'+escapeAttr(p.id)+'">'+escapeHtml(p.full_name||p.login_id||"Student")+' — '+escapeHtml(p.login_id||p.phone||"")+'</option>').join("");
 }
+function prepareAuthenticatedWorkspace(targetId){
+ document.body.classList.remove("app-shell-mode");
+ document.body.classList.add("authenticated-workspace");
+ const main=document.querySelector("main");
+ if(main)[...main.children].forEach(el=>{
+  if(el.id===targetId){el.classList.remove("hidden");el.setAttribute("aria-hidden","false")}
+  else if(el.id!=="moduleDetail"){el.classList.add("hidden");el.setAttribute("aria-hidden","true")}
+ });
+}
 async function showAdmin(session){
  const {data:profile,error}=await client.from("profiles").select("full_name,role,is_active").eq("id",session.user.id).single();
  if(error||!profile||!profile.is_active){$("loginStatus").textContent=error?"प्रोफाइल जाँच नहीं हुई: "+error.message:"यह अकाउंट सक्रिय नहीं है।";await client.auth.signOut();if(!$("loginDialog").open)$("loginDialog").showModal();return}
@@ -73,11 +82,13 @@ async function showAdmin(session){
  }
  if(pendingLoginRole){const allowed=pendingLoginRole==="management"?["owner","principal","management","accountant"].includes(profile.role):profile.role===pendingLoginRole;if(!allowed){$("loginStatus").textContent="इस सेक्शन के लिए सही भूमिका वाला अकाउंट इस्तेमाल करें।";await client.auth.signOut();$("loginDialog").showModal();return}}
  const requestedModule=pendingModuleId;pendingLoginRole=null;pendingModuleId=null;
+ prepareAuthenticatedWorkspace("roleDashboard");
  if(!["owner","principal","management","accountant"].includes(profile.role)){
   await renderRoleDashboard(session,profile);
   $("roleDashboard").scrollIntoView({behavior:"smooth",block:"start"});
   return;
  }
+ prepareAuthenticatedWorkspace("adminPanel");
  $("adminPanel").classList.remove("hidden");ensureManagementQuickActions();loadManagementNotices();loadSchoolGalleryAdmin();loadSchoolDonationsAdmin();$("adminPanel").scrollIntoView({behavior:"smooth"});
  loadCodeAssignmentStudentOptions();loadAdminAds();loadPaymentAccountsAdmin();loadProductsAdmin();loadStoreOrdersAdmin();loadSchoolUsers();loadManagementDistributionAdmin();loadFeesAdmin();loadTeacherAttendanceAdmin();loadSalaryAdmin();loadSystemHealthAdmin();loadManagementAccessAdmin();
  const targets={overview:"adminPanel",users:"userApprovalSection",classes:"classManagementForm",students:"studentManagementForm",parents:"userApprovalSection",fees:"feeManagementSection",paymentinfo:"paymentAccountForm",expenses:"adminPanel",salary:"salaryManagementSection",attendance:"teacherAttendanceSection",staffattendance:"teacherAttendanceSection",timetable:"adminPanel",results:"adminPanel",notices:"adminPanel",grievance:"adminPanel",ads:"adForm",store:"productForm"};
@@ -451,7 +462,7 @@ function translateWholePage(lang){
   document.title="सरस्वती शिशु मंदिर | रसूलपुर, मऊ";
  }
 }
-function setLanguage(lang){lang=lang==="en"?"en":"hi";const dict=uiText[lang]||uiText.hi;document.documentElement.lang=lang;const navLabels=lang==="en"?{home:"Home",management:"Management",students:"Students",teachers:"Teachers",fees:"Fees & Accounts",donation:"Donation",store:"School Store",attendance:"Attendance",reports:"Reports",help:"Help"}:{home:"होम",management:"प्रबंधन",students:"विद्यार्थी",teachers:"शिक्षक",fees:"फीस एवं खाते",donation:"दान",store:"विद्यालय स्टोर",attendance:"उपस्थिति",reports:"रिपोर्ट",help:"सहायता"};document.querySelectorAll(".nav-item").forEach(el=>{const label=navLabels[el.dataset.page];if(label)el.textContent=label});document.querySelectorAll("[data-i18n]").forEach(el=>{const key=el.dataset.i18n;if(dict[key])el.textContent=dict[key]});translateWholePage(lang);document.querySelectorAll("[data-brand-name]").forEach(el=>el.textContent=lang==="en"?"Rishika Mishra":"ऋषिका मिश्रा");document.querySelectorAll("[data-brand-ai]").forEach(el=>el.textContent=lang==="en"?"Rishika AI":"ऋषिका AI");$("chatInput").placeholder=dict.chatPlaceholder;$("langHi").setAttribute("aria-pressed",String(lang==="hi"));$("langEn").setAttribute("aria-pressed",String(lang==="en"));localStorage.setItem("school_ui_language",lang);window.schoolAiVoiceLanguage=lang==="en"?"en-IN":"hi-IN";const voiceLangButton=document.getElementById("aiVoiceLang");if(voiceLangButton)voiceLangButton.textContent=lang==="en"?"Language: English":"भाषा: हिंदी";}
+function setLanguage(lang){lang=lang==="en"?"en":"hi";const dict=uiText[lang]||uiText.hi;document.documentElement.lang=lang;const navLabels=lang==="en"?{home:"Home",management:"Management",students:"Students",teachers:"Teachers",fees:"Fees & Accounts",donation:"Donation",store:"School Store",attendance:"Attendance",reports:"Reports",help:"Help"}:{home:"होम",management:"प्रबंधन",students:"विद्यार्थी",teachers:"शिक्षक",fees:"फीस एवं खाते",donation:"दान",store:"विद्यालय स्टोर",attendance:"उपस्थिति",reports:"रिपोर्ट",help:"सहायता"};document.querySelectorAll(".nav-item").forEach(el=>{const label=navLabels[el.dataset.page];if(label)el.textContent=label});document.querySelectorAll("[data-i18n]").forEach(el=>{const key=el.dataset.i18n;if(dict[key])el.textContent=dict[key]});translateWholePage(lang);document.querySelectorAll("[data-brand-ai]").forEach(el=>el.textContent=lang==="en"?"Rishika AI":"ऋषिका AI");$("chatInput").placeholder=dict.chatPlaceholder;$("langHi").setAttribute("aria-pressed",String(lang==="hi"));$("langEn").setAttribute("aria-pressed",String(lang==="en"));localStorage.setItem("school_ui_language",lang);window.schoolAiVoiceLanguage=lang==="en"?"en-IN":"hi-IN";const voiceLangButton=document.getElementById("aiVoiceLang");if(voiceLangButton)voiceLangButton.textContent=lang==="en"?"Language: English":"भाषा: हिंदी";}
 $("langHi").addEventListener("click",()=>setLanguage("hi"));$("langEn").addEventListener("click",()=>setLanguage("en"));
 setLanguage(localStorage.getItem("school_ui_language")==="en"?"en":"hi");
 const schoolLanguageObserver=new MutationObserver(()=>translateWholePage(document.documentElement.lang==="en"?"en":"hi"));
