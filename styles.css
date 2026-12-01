@@ -278,3 +278,10 @@ body.app-shell-mode #aiWidget{position:fixed!important;right:12px!important;bott
 body.app-shell-mode .ai-launcher{width:48px!important;height:48px!important;min-width:48px!important;padding:0!important;justify-content:center!important;border-radius:50%!important}
 body.app-shell-mode .ai-launcher-icon{width:28px!important;height:28px!important}
 body.app-shell-mode .ai-online-dot{position:absolute!important;right:1px!important;top:1px!important;width:9px!important;height:9px!important}
+
+/* Hard isolation: one authenticated role workspace at a time */
+body.authenticated-workspace main>*{display:none!important;visibility:hidden!important;pointer-events:none!important}
+body.authenticated-workspace[data-auth-workspace="adminPanel"] main>#adminPanel,
+body.authenticated-workspace[data-auth-workspace="roleDashboard"] main>#roleDashboard{display:block!important;visibility:visible!important;pointer-events:auto!important}
+body.authenticated-workspace main>#moduleDetail:not(.hidden){display:block!important;visibility:visible!important;pointer-events:auto!important}
+body.authenticated-workspace #aiWidget{display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;position:fixed!important;right:12px!important;bottom:12px!important;z-index:2147483000!important}
