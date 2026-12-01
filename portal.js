@@ -24,7 +24,7 @@ $("portalLoginForm").addEventListener("submit",async e=>{
  e.preventDefault();const codeInput=$("portalAccessCode");
  if(codeInput){
   const code=codeInput.value.trim().toUpperCase();
-  if(!/^SSM-[A-F0-9]{10}$/.test(code)){$("portalStatus").textContent="Management द्वारा दिया गया सही Access Code डालें।";return}
+  if(!/^SSM-[A-F0-9]{20}$/.test(code)){$("portalStatus").textContent="Management द्वारा दिया गया सही Access Code डालें।";return}
   $("portalStatus").textContent="Access Code जाँचा जा रहा है…";$("portalSubmit").disabled=true;
   try{
    const response=await fetch(SCHOOL_ACCESS_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY},body:JSON.stringify({action:"code_login",code})});
