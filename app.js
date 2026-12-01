@@ -745,16 +745,42 @@ $("donationForm")?.addEventListener("submit",async e=>{
  const trackingPanel=$("donationTrackingPanel");if(trackingPanel&&donation.donation_tracking_token){trackingPanel.classList.remove("hidden");trackingPanel.dataset.token=donation.donation_tracking_token;$("donationTrackingLink").value=location.origin+location.pathname+"?donation_status="+donation.donation_tracking_token;$("donationReferenceForm").classList.remove("hidden");$("donationReferenceStatus").textContent="UPI भुगतान के बाद UTR जमा करें। जमा करने के बाद 4 घंटे के भीतर Management बैंक में मिलान करके पुष्टि करेगा।";loadDonationStatus(donation.donation_tracking_token);}
 });
 async function loadDonationStatus(token){
- const host=$("donationStatusCard");if(!host||!client||!token)return;host.classList.remove("hidden");host.textContent="डोनेशन की स्थिति जाँची जा रही है…";
- const {data,error}=await client.rpc("get_school_donation_status",{p_token:token});const d=Array.isArray(data)?data[0]:data;
+ const host=$("donationStatusCard");if(!host||!client||!token)return;
+ host.classList.remove("hidden");host.textContent="डोनेशन की स्थिति जाँची जा रही है…";
+ const {data,error}=await client.rpc("get_school_donation_status",{p_token:token});
+ const d=Array.isArray(data)?data[0]:data;
  if(error||!d){host.textContent="डोनेशन की स्थिति नहीं मिली। सुरक्षित लिंक सही होने की पुष्टि करें।";return}
  const verified=d.payment_status==="verified";
- host.innerHTML="<article class=\\"admin-record\\"><b>डोनेशन स्थिति: "+escapeHtml(verified?"Confirmed / Verified":d.payment_status||"Pending")+"</b><p>राशि: ₹"+Number(d.amount||0).toLocaleString("en-IN")+" · उद्देश्य: "+escapeHtml(d.purpose||"")+"</p>"+(d.transaction_reference?"<p>UTR: "+escapeHtml(d.transaction_reference)+"</p>":"")+(d.confirmation_deadline_at?"<p>पुष्टि की समय-सीमा: "+escapeHtml(new Date(d.confirmation_deadline_at).toLocaleString("en-IN"))+"</p>":"<p>UTR जमा करने के बाद 4 घंटे के भीतर बैंक मिलान/पुष्टि होगी।</p>")+(verified?"<p><strong>रसीद संख्या: "+escapeHtml(d.receipt_no||"")+"</strong></p><button type=\\"button\\" class=\\"primary\\" id=\\"printDonationReceipt\\">रसीद प्रिंट / PDF</button>":"<p>रसीद केवल Management द्वारा बैंक भुगतान Confirm करने के बाद जारी होगी।</p>")+"</article>";
- if(verified)$("printDonationReceipt")?.addEventListener("click",()=>{const w=window.open("","_blank","width=700,height=700");if(!w){alert("रसीद प्रिंट करने के लिए पॉप-अप अनुमति दें।");return}w.document.write("<html><head><meta charset=\\"utf-8\\"><title>Donation Receipt</title><style>body{font:16px Arial;padding:30px}article{border:2px solid #333;padding:24px;max-width:600px;margin:auto}h1,h2{text-align:center}</style></head><body><article><h1>सरस्वती शिशु मंदिर</h1><p style=\\"text-align:center\\">रसूलपुर, मऊ, उत्तर प्रदेश</p><h2>डोनेशन रसीद</h2><p>रसीद संख्या: <b>"+escapeHtml(d.receipt_no||"")+"</b></p><p>दानदाता: "+escapeHtml(d.donor_name||"गुमनाम दानदाता")+"</p><p>राशि: ₹"+Number(d.amount||0).toLocaleString("en-IN")+"</p><p>उद्देश्य: "+escapeHtml(d.purpose||"")+"</p><p>UTR: "+escapeHtml(d.transaction_reference||"")+"</p><p>पुष्टि: "+escapeHtml(d.verified_at?new Date(d.verified_at).toLocaleString("en-IN"):"")+"</p><p>भुगतान की पुष्टि के बाद जारी रसीद।</p><p style=\\"margin-top:40px\\">विद्यालय मुहर / प्रबंधन</p></article><script>window.onload=function(){window.print()}<\\/script></body></html>");w.document.close()});
+ host.replaceChildren();
+ const card=document.createElement("article");card.className="admin-record";
+ const title=document.createElement("b");title.textContent="डोनेशन स्थिति: "+(verified?"Confirmed / Verified":d.payment_status||"Pending");card.append(title);
+ const details=document.createElement("p");details.textContent="राशि: ₹"+Number(d.amount||0).toLocaleString("en-IN")+" · उद्देश्य: "+(d.purpose||"");card.append(details);
+ if(d.transaction_reference){const ref=document.createElement("p");ref.textContent="UTR: "+d.transaction_reference;card.append(ref)}
+ const deadline=document.createElement("p");deadline.textContent=d.confirmation_deadline_at?"पुष्टि की समय-सीमा: "+new Date(d.confirmation_deadline_at).toLocaleString("en-IN"):"UTR जमा करने के बाद 4 घंटे के भीतर बैंक मिलान/पुष्टि होगी।";card.append(deadline);
+ if(verified){
+  const receipt=document.createElement("p");receipt.textContent="डोनेशन रसीद संख्या: "+(d.receipt_no||"");card.append(receipt);
+  const print=document.createElement("button");print.type="button";print.className="primary";print.textContent="रसीद प्रिंट / PDF";
+  print.addEventListener("click",()=>{const w=window.open("","_blank","width=700,height=700");if(!w){alert("रसीद प्रिंट करने के लिए पॉप-अप अनुमति दें।");return}w.document.body.textContent=["सरस्वती शिशु मंदिर","रसूलपुर, मऊ, उत्तर प्रदेश","डोनेशन रसीद / Donation Receipt","रसीद संख्या: "+(d.receipt_no||""),"दानदाता: "+(d.donor_name||"गुमनाम दानदाता"),"दान राशि: ₹"+Number(d.amount||0).toLocaleString("en-IN"),"उद्देश्य: "+(d.purpose||""),"Transaction/UTR: "+(d.transaction_reference||""),"पुष्टि दिनांक: "+(d.verified_at?new Date(d.verified_at).toLocaleString("en-IN"):""),"यह रसीद भुगतान की पुष्टि के बाद जारी की गई है।","विद्यालय मुहर / प्रबंधन"].join("\n");w.document.body.style.cssText="font:16px Arial,sans-serif;white-space:pre-wrap;padding:32px;line-height:2";w.print()});
+  card.append(print);
+ }else{
+  const pending=document.createElement("p");pending.textContent="रसीद केवल Management द्वारा बैंक भुगतान Confirm करने के बाद जारी होगी।";card.append(pending);
+ }
+ host.append(card);
 }
-$("donationReferenceForm")?.addEventListener("submit",async e=>{e.preventDefault();const token=$("donationTrackingPanel")?.dataset.token||new URLSearchParams(location.search).get("donation_status"),ref=$("donationTransactionReference")?.value.trim();if(!token||!ref){$("donationReferenceStatus").textContent="UTR / Transaction ID भरें।";return}const {data,error}=await client.rpc("submit_school_donation_reference",{p_token:token,p_reference:ref});if(error||data!==true){$("donationReferenceStatus").textContent="UTR सेव नहीं हुआ। कृपया Management से संपर्क करें।";return}$("donationReferenceStatus").textContent="UTR सेव हो गया। Management 4 घंटे के भीतर बैंक में मिलान करके Confirm करेगा।";loadDonationStatus(token)});
-$("copyDonationTrackingLink")?.addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("donationTrackingLink").value);$("donationReferenceStatus").textContent="स्थिति लिंक कॉपी हो गया।"}catch{$("donationReferenceStatus").textContent="लिंक को कॉपी करके सुरक्षित रखें।"}});
-const donationStatusToken=new URLSearchParams(location.search).get("donation_status");if(donationStatusToken){$("donationPage")?.classList.remove("hidden");loadDonationStatus(donationStatusToken)}
+$("donationReferenceForm")?.addEventListener("submit",async e=>{
+ e.preventDefault();const token=$("donationTrackingPanel")?.dataset.token||new URLSearchParams(location.search).get("donation_status"),ref=$("donationTransactionReference")?.value.trim();
+ if(!token||!ref){$("donationReferenceStatus").textContent="UTR / Transaction ID भरें।";return}
+ const {data,error}=await client.rpc("submit_school_donation_reference",{p_token:token,p_reference:ref});
+ if(error||data!==true){$("donationReferenceStatus").textContent="UTR सेव नहीं हुआ। कृपया Management से संपर्क करें।";return}
+ $("donationReferenceStatus").textContent="UTR सेव हो गया। Management 4 घंटे के भीतर बैंक में मिलान करके Confirm करेगा।";loadDonationStatus(token)
+});
+$("copyDonationTrackingLink")?.addEventListener("click",async()=>{
+ try{await navigator.clipboard.writeText($("donationTrackingLink").value);$("donationReferenceStatus").textContent="स्थिति लिंक कॉपी हो गया。"}
+ catch{$("donationReferenceStatus").textContent="लिंक को कॉपी करके सुरक्षित रखें。"}
+});
+const donationStatusToken=new URLSearchParams(location.search).get("donation_status");
+if(donationStatusToken){$("donationPage")?.classList.remove("hidden");loadDonationStatus(donationStatusToken)}
+
 async function loadSchoolDonationsAdmin(){
  const host=$("schoolDonationsAdminList");if(!host||!client)return;host.textContent="दान रिकॉर्ड लोड हो रहे हैं…";
  const {data,error}=await client.from("school_donations").select("id,donor_name,donor_phone,purpose,amount,payment_method,transaction_reference,payment_status,receipt_no,created_at,payment_submitted_at,confirmation_deadline_at").order("created_at",{ascending:false}).limit(200);
