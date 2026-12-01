@@ -189,3 +189,20 @@ body.role-portal-mode #moduleDetail:not(.hidden),body.role-portal-mode #donation
 .gallery-admin-item p{font-size:12px;color:var(--muted);max-width:280px;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:700px){.school-gallery-profile{padding:14px;gap:12px}.school-gallery-logo{width:64px;height:64px}.school-gallery-page-head{align-items:flex-start;flex-direction:column}.school-gallery-post-count{font-size:12px}.school-gallery-public-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}}
 @media(min-width:1000px){.school-gallery-public-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+
+/* Compact mobile app shell and feature cards */
+body.app-shell-mode .main-nav,body.app-shell-mode main>.hero,body.app-shell-mode #notices,body.app-shell-mode #adsSection{display:none!important}
+body.app-shell-mode .top{padding:10px 14px}
+body.app-shell-mode .school-app-hub{padding-top:12px;margin-top:0}
+body.app-shell-mode .school-app-hub>.section-head{margin-bottom:8px}
+body.app-shell-mode .school-app-hub>.section-head p{font-size:13px;margin-top:4px}
+.feature-shortcut-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+.feature-shortcut{min-width:0;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:4px;padding:10px 12px;border:1px solid #eaded2;border-radius:14px;background:#fff;cursor:pointer;box-shadow:0 4px 14px #43270c08}
+.feature-shortcut>span{font-size:22px;line-height:1.1}
+.feature-shortcut b{font-size:13px;line-height:1.25;color:var(--red)}
+.feature-shortcut small{font-size:10px;color:var(--muted)}
+.feature-shortcut:active{transform:scale(.98)}
+.feature-slide-actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+.feature-slide-actions button{min-height:38px;padding:8px 12px;font-size:12px}
+@media(max-width:520px){body.app-shell-mode .top h1{font-size:17px}body.app-shell-mode .top p{font-size:11px}.feature-shortcut-grid{gap:7px}.feature-shortcut{padding:9px}.feature-shortcut b{font-size:12px}.feature-shortcut small{font-size:9px}.portal-slide{padding:12px}.portal-slide-heading{margin-bottom:10px}}
