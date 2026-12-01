@@ -60,7 +60,7 @@ async function showAdmin(session){
   $("roleDashboard").scrollIntoView({behavior:"smooth",block:"start"});
   return;
  }
- $("adminPanel").classList.remove("hidden");ensureManagementQuickActions();loadSchoolGalleryAdmin();$("adminPanel").scrollIntoView({behavior:"smooth"});
+ $("adminPanel").classList.remove("hidden");ensureManagementQuickActions();loadSchoolGalleryAdmin();loadSchoolDonationsAdmin();$("adminPanel").scrollIntoView({behavior:"smooth"});
  loadAdminAds();loadPaymentAccountsAdmin();loadProductsAdmin();loadStoreOrdersAdmin();loadSchoolUsers();loadManagementDistributionAdmin();loadFeesAdmin();loadTeacherAttendanceAdmin();loadSalaryAdmin();loadSystemHealthAdmin();loadManagementAccessAdmin();
  const targets={overview:"adminPanel",users:"userApprovalSection",classes:"classManagementForm",students:"studentManagementForm",parents:"userApprovalSection",fees:"feeManagementSection",paymentinfo:"paymentAccountForm",expenses:"adminPanel",salary:"salaryManagementSection",attendance:"teacherAttendanceSection",staffattendance:"teacherAttendanceSection",timetable:"adminPanel",results:"adminPanel",notices:"adminPanel",grievance:"adminPanel",ads:"adForm",store:"productForm"};
  const target=$(targets[requestedModule]||"adminPanel");target?.scrollIntoView({behavior:"smooth",block:"start"});
@@ -461,6 +461,14 @@ $("donationForm")?.addEventListener("submit",async e=>{
  });
  $("donationStatus").textContent=count?"दान अनुरोध दर्ज हो गया है। अब UPI लिंक/QR से भुगतान करें। भुगतान की पुष्टि विद्यालय प्रबंधन करेगा।":"दान अनुरोध दर्ज हो गया है, लेकिन UPI ID नहीं मिली। बैंक/QR विवरण से भुगतान करें और प्रबंधन से पुष्टि कराएँ।";
 });
+async function loadSchoolDonationsAdmin(){
+ const host=$("schoolDonationsAdminList");if(!host||!client)return;host.textContent="दान रिकॉर्ड लोड हो रहे हैं…";
+ const {data,error}=await client.from("school_donations").select("id,donor_name,donor_phone,purpose,amount,payment_method,transaction_reference,payment_status,receipt_no,created_at").order("created_at",{ascending:false}).limit(200);
+ if(error){host.textContent="दान रिकॉर्ड नहीं खुला: "+error.message;return}
+ host.innerHTML=(data||[]).map(x=>'<article class="admin-record donation-admin-record"><b>'+escapeHtml(x.donor_name||"गुमनाम दानदाता")+' · ₹'+Number(x.amount||0).toLocaleString("en-IN")+'</b><small>'+escapeHtml(x.purpose||"विद्यालय सहयोग")+' · '+escapeHtml(x.payment_status||"pending")+' · '+escapeHtml(x.payment_method||"UPI")+' · '+escapeHtml(x.created_at?new Date(x.created_at).toLocaleDateString("en-IN"):"")+(x.transaction_reference?" · Ref: "+escapeHtml(x.transaction_reference):"")+(x.receipt_no?" · Receipt: "+escapeHtml(x.receipt_no):"")+'</small>'+(x.payment_status==="pending"?'<label>Transaction Ref (यदि उपलब्ध)<input data-donation-ref="'+escapeAttr(x.id)+'" maxlength="120" placeholder="UTR / Reference"></label><button type="button" class="primary" data-donation-verify="'+escapeAttr(x.id)+'">भुगतान जाँचकर Verified करें</button>':"")+'</article>').join("")||"अभी कोई दान रिकॉर्ड नहीं है।";
+ host.querySelectorAll("[data-donation-verify]").forEach(b=>b.addEventListener("click",async()=>{const id=b.dataset.donationVerify,ref=host.querySelector('[data-donation-ref="'+id+'"]')?.value.trim()||null;if(!confirm("क्या आपने बैंक/UPI में भुगतान जाँच लिया है और इसे Verified करना चाहते हैं?"))return;const receipt="SSM-DON-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+id.slice(0,6).toUpperCase();const {data:{session}}=await client.auth.getSession();const {error}=await client.from("school_donations").update({payment_status:"verified",transaction_reference:ref,receipt_no:receipt,verified_by:session?.user?.id||null,verified_at:new Date().toISOString()}).eq("id",id);if(error){alert("Verified नहीं हुआ: "+error.message);return}loadSchoolDonationsAdmin()}));
+}
+
 async function loadSchoolGalleryAdmin(){
  const host=$("schoolGalleryAdminList");if(!host||!client)return;host.textContent="फोटो लोड हो रही हैं…";
  const {data,error}=await client.from("school_gallery").select("id,title,image_path,image_type,is_published,created_at").order("created_at",{ascending:false}).limit(100);
