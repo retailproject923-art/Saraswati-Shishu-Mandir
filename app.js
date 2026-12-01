@@ -1788,3 +1788,61 @@ async function shareSchoolApp(portal="management"){
  try{if(navigator.share)await navigator.share({title,text:labels[portal]+" का पेज खोलें। नोटिस बिना लॉगिन देखा जा सकता है।",url});else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);alert(labels[portal]+" पेज का लिंक कॉपी हो गया।")}else prompt("इस पेज का लिंक कॉपी करें:",url)}catch(e){if(e.name!=="AbortError")alert("शेयर नहीं हो पाया। लिंक: "+url)}
 }
 function showInstallHelp(){const english=document.documentElement.lang==="en";alert(english?"To install: open browser menu (⋮) and choose 'Install app' or 'Add to Home screen'.":"इंस्टॉल करने के लिए ब्राउज़र का मेन्यू (⋮) खोलें और 'Install app' या 'Add to Home screen' चुनें।")}
+
+/* Parent fee payment requests: public fee entry -> management verification -> numbered receipt */
+(function initParentFeeRequestManagement(){
+ const section=$("parentFeeRequestsSection"),host=$("parentFeeRequestAdminList");
+ if(!section||!host||!client)return;
+ const filter=$("parentFeeRequestFilter");
+ const esc=escapeHtml;
+ const statusLabel=s=>({pending:"Pending — पुष्टि बाकी",confirmed:"Paid / Confirmed",rejected:"Rejected"}[s]||s);
+ async function authorised(){
+  const {data:{session}}=await client.auth.getSession();if(!session)return false;
+  const {data,error}=await client.from("profiles").select("role,is_active").eq("id",session.user.id).maybeSingle();
+  return !error&&data?.is_active&&["owner","principal","management","accountant"].includes(data.role);
+ }
+ async function load(){
+  if(!await authorised()){host.textContent="Management लॉगिन करने पर अभिभावक के फीस अनुरोध यहाँ दिखेंगे।";return}
+  host.textContent="रिकॉर्ड लोड हो रहे हैं…";
+  let q=client.from("fee_payment_requests").select("*").order("created_at",{ascending:false}).limit(250);
+  if(filter?.value&&filter.value!=="all")q=q.eq("status",filter.value);
+  const {data,error}=await q;
+  if(error){host.textContent="फीस अनुरोध नहीं खुले: "+error.message;return}
+  host.innerHTML=(data||[]).map(r=>{
+   const actions=r.status==="pending"?'<button type="button" class="primary" data-fee-request-confirm="'+r.id+'">पेमेंट कन्फर्म करें</button> <button type="button" class="outline" data-fee-request-reject="'+r.id+'">Reject</button>':"";
+   const share=r.status==="confirmed"&&r.receipt_no?'<button type="button" class="outline" data-fee-request-share="'+r.id+'">रसीद WhatsApp पर शेयर करें</button>':"";
+   const receipt=r.status==="confirmed"&&r.receipt_no?'<button type="button" class="outline" data-fee-request-print="'+r.id+'">रसीद प्रिंट</button>':"";
+   return '<article class="admin-record"><b>'+esc(r.student_name)+' · '+esc(r.class_name)+(r.section?' / '+esc(r.section):'')+'</b><small>मोबाइल: '+esc(r.parent_phone)+' | Admission: '+esc(r.admission_no||"—")+' | फीस: '+esc(r.fee_month)+' | ₹'+Number(r.amount).toFixed(2)+'</small><small>UTR / Transaction: '+esc(r.transaction_reference||"अभी दर्ज नहीं")+' | '+esc(statusLabel(r.status))+' | '+new Date(r.created_at).toLocaleString("hi-IN")+'</small>'+(r.receipt_no?'<small><b>रसीद नंबर: '+esc(r.receipt_no)+'</b> · पुष्टि: '+(r.confirmed_at?new Date(r.confirmed_at).toLocaleString("hi-IN"):"")+'</small>':"")+(r.management_note?'<small>Management: '+esc(r.management_note)+'</small>':"")+'<div class="record-actions">'+actions+receipt+share+'</div></article>';
+  }).join("")||"इस स्थिति में कोई फीस अनुरोध नहीं है।";
+ }
+ $("refreshParentFeeRequests")?.addEventListener("click",load);
+ filter?.addEventListener("change",load);
+ host.addEventListener("click",async e=>{
+  const confirmId=e.target.dataset.feeRequestConfirm,rejectId=e.target.dataset.feeRequestReject,printId=e.target.dataset.feeRequestPrint,shareId=e.target.dataset.feeRequestShare;
+  if(confirmId||rejectId){
+   if(!await authorised()){alert("Management लॉगिन आवश्यक है।");return}
+   const status=rejectId?"rejected":"confirmed";
+   if(!confirm(rejectId?"इस फीस अनुरोध को Reject करना है?":"क्या Transaction/UTR जाँचकर फीस Confirm कर दी है? Confirm करने पर रसीद जारी होगी।"))return;
+   const {data:{session}}=await client.auth.getSession();
+   const {error}=await client.from("fee_payment_requests").update({status,confirmed_by:session.user.id}).eq("id",confirmId||rejectId).eq("status","pending");
+   if(error){alert("स्थिति अपडेट नहीं हुई: "+error.message);return}
+   await load();return;
+  }
+  if(printId||shareId){
+   const id=printId||shareId;
+   const {data:r,error}=await client.from("fee_payment_requests").select("*").eq("id",id).single();
+   if(error||!r||r.status!=="confirmed"){alert("Confirmed receipt उपलब्ध नहीं है।");return}
+   const url=location.origin+"/fee-payment.html?track="+encodeURIComponent(r.tracking_token);
+   if(shareId){
+    const msg="सरस्वती शिशु मंदिर, रसूलपुर मऊ\nफीस रसीद: "+r.receipt_no+"\nविद्यार्थी: "+r.student_name+"\nकक्षा: "+r.class_name+"\nराशि: ₹"+Number(r.amount).toFixed(2)+"\nस्थिति: Paid / Confirmed\nरसीद देखें: "+url;
+    const phone=(r.parent_phone||"").replace(/\\D/g,"");
+    window.open("https://wa.me/"+phone+"?text="+encodeURIComponent(msg),"_blank","noopener");return;
+   }
+   const w=window.open("","_blank");if(!w){alert("रसीद प्रिंट करने के लिए Pop-up अनुमति दें।");return}
+   w.document.write("<!doctype html><html><head><meta charset='utf-8'><title>Fee Receipt</title><style>body{font:16px Arial;padding:28px;color:#222}h1,h2{text-align:center}table{width:100%;border-collapse:collapse;margin:20px 0}td{border:1px solid #aaa;padding:10px}.muted{color:#555}</style></head><body><h1>सरस्वती शिशु मंदिर</h1><p style='text-align:center'>रसूलपुर, मऊ, उत्तर प्रदेश</p><h2>फीस रसीद / Fee Receipt</h2><p><b>रसीद नंबर:</b> "+esc(r.receipt_no)+"</p><table><tr><td>विद्यार्थी</td><td>"+esc(r.student_name)+"</td></tr><tr><td>कक्षा / सेक्शन</td><td>"+esc(r.class_name+" "+(r.section||""))+"</td></tr><tr><td>Admission No.</td><td>"+esc(r.admission_no||"—")+"</td></tr><tr><td>मोबाइल</td><td>"+esc(r.parent_phone)+"</td></tr><tr><td>फीस अवधि</td><td>"+esc(r.fee_month)+"</td></tr><tr><td>राशि</td><td>₹"+Number(r.amount).toFixed(2)+"</td></tr><tr><td>Transaction / UTR</td><td>"+esc(r.transaction_reference||"—")+"</td></tr><tr><td>स्थिति</td><td>Paid / Confirmed</td></tr><tr><td>पुष्टि दिनांक</td><td>"+esc(r.confirmed_at?new Date(r.confirmed_at).toLocaleString("hi-IN"):"")+"</td></tr></table><p class='muted'>यह रसीद विद्यालय Management द्वारा पेमेंट कन्फर्म होने के बाद जारी की गई है।</p><button onclick='window.print()'>Print / Save PDF</button></body></html>");
+   w.document.close();
+  }
+ });
+ client.auth.onAuthStateChange(()=>{setTimeout(load,0)});
+ load();
+})();
