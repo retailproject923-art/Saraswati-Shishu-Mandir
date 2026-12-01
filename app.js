@@ -180,12 +180,23 @@ async function loadSchoolAccessCodes(){
   accessCodesCache=result.codes||[];accessCodesPage=0;renderAccessCodes();
  }catch(error){host.textContent="Access Code सूची नहीं खुली: "+error.message}
 }
+let accessCodesCategory="teacherstaff";
 function renderAccessCodes(){
  const host=$("schoolAccessCodeList");if(!host)return;
- const pageSize=100,start=accessCodesPage*pageSize,items=accessCodesCache.slice(start,start+pageSize);
- host.innerHTML='<p><b>'+accessCodesCache.length+'</b> कुल कोड · '+(accessCodesCache.filter(x=>!x.assigned_user_id&&x.is_active).length)+' अप्रयुक्त · '+(accessCodesCache.filter(x=>x.assigned_user_id&&x.is_active).length)+' जारी</p>'+
- '<div class="access-code-grid">'+items.map(x=>'<article class="admin-record access-code-item"><b>'+escapeHtml(x.code)+'</b><small>'+escapeHtml(x.assigned_role||"अप्रयुक्त / किसी यूजर को नहीं दिया")+' · '+(x.assigned_user_id?"जारी":"Available")+'</small><div class="record-actions"><button class="outline" type="button" data-copy-access-code="'+escapeAttr(x.code)+'">कोड कॉपी</button></div></article>').join("")+'</div>'+
- '<div class="record-actions"><button class="outline" type="button" id="accessCodesPrev" '+(accessCodesPage===0?"disabled":"")+'>पिछले 100</button><span>पेज '+(accessCodesPage+1)+' / '+Math.max(1,Math.ceil(accessCodesCache.length/pageSize))+'</span><button class="outline" type="button" id="accessCodesNext" '+(start+pageSize>=accessCodesCache.length?"disabled":"")+'>अगले 100</button></div>';
+ const groups={
+  teacherstaff:{title:"👩‍🏫 Teacher & Staff Codes / शिक्षक और स्टाफ",roles:["teacher","staff"],items:accessCodesCache.filter(x=>["teacher","staff"].includes(String(x.assigned_role||"").toLowerCase()))},
+  family:{title:"🎒 Student & Parent Codes / विद्यार्थी और अभिभावक",roles:["student","parent"],items:accessCodesCache.filter(x=>["student","parent"].includes(String(x.assigned_role||"").toLowerCase()))},
+  unused:{title:"🗃️ Unused Codes / अप्रयुक्त कोड",roles:[],items:accessCodesCache.filter(x=>!x.assigned_user_id)},
+  other:{title:"Management & Accountant Codes / अन्य",roles:[],items:accessCodesCache.filter(x=>x.assigned_user_id&&!["teacher","staff","student","parent"].includes(String(x.assigned_role||"").toLowerCase()))}
+ };
+ const active=groups[accessCodesCategory]||groups.teacherstaff;
+ const pageSize=100,start=accessCodesPage*pageSize,items=active.items.slice(start,start+pageSize);
+ host.innerHTML='<p><b>'+accessCodesCache.length+'</b> कुल कोड · '+accessCodesCache.filter(x=>!x.assigned_user_id&&x.is_active).length+' अप्रयुक्त · '+accessCodesCache.filter(x=>x.assigned_user_id&&x.is_active).length+' जारी</p>'+
+ '<div class="access-code-category-tabs">'+Object.entries(groups).map(([key,g])=>'<button type="button" class="'+(key===accessCodesCategory?"primary":"outline")+'" data-access-category="'+key+'">'+g.title+' ('+g.items.length+')</button>').join("")+'</div>'+
+ '<section class="access-code-category"><h3>'+active.title+'</h3><p>इस सेक्शन में इसी भूमिका को जारी किए गए कोड दिखेंगे। अप्रयुक्त कोड अलग सेक्शन में हैं।</p>'+
+ (items.length?'<div class="access-code-grid">'+items.map(x=>'<article class="admin-record access-code-item"><b>'+escapeHtml(x.code)+'</b><small>'+escapeHtml(x.assigned_role||"अप्रयुक्त")+' · '+(x.assigned_user_id?"जारी":"Available")+'</small><div class="record-actions"><button class="outline" type="button" data-copy-access-code="'+escapeAttr(x.code)+'">कोड कॉपी</button></div></article>').join("")+'</div>':'<p class="muted">इस सेक्शन में अभी कोई कोड जारी नहीं हुआ है। Management से इस भूमिका का अकाउंट बनाएँ, कोड यहाँ दिखाई देगा।</p>')+
+ '<div class="record-actions"><button class="outline" type="button" id="accessCodesPrev" '+(accessCodesPage===0?"disabled":"")+'>पिछले 100</button><span>पेज '+(accessCodesPage+1)+' / '+Math.max(1,Math.ceil(active.items.length/pageSize))+'</span><button class="outline" type="button" id="accessCodesNext" '+(start+pageSize>=active.items.length?"disabled":"")+'>अगले 100</button></div></section>';
+ host.querySelectorAll("[data-access-category]").forEach(b=>b.addEventListener("click",()=>{accessCodesCategory=b.dataset.accessCategory;accessCodesPage=0;renderAccessCodes()}));
  host.querySelector("#accessCodesPrev")?.addEventListener("click",()=>{accessCodesPage=Math.max(0,accessCodesPage-1);renderAccessCodes()});
  host.querySelector("#accessCodesNext")?.addEventListener("click",()=>{accessCodesPage++;renderAccessCodes()});
  host.querySelectorAll("[data-copy-access-code]").forEach(b=>b.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(b.dataset.copyAccessCode);b.textContent="कॉपी हो गया";}catch{alert("कोड: "+b.dataset.copyAccessCode)}}));
@@ -1001,6 +1012,14 @@ async function renderRoleDashboard(session,profile){
  let content="";
  const notices=noticeRes.data||[];
  content+=roleList(english?"School notices":"विद्यालय सूचनाएँ",notices,n=>roleRecord(n.title,roleDate(n.published_at)+" · "+String(n.body||"").slice(0,180)),english?"No published notices.":"अभी कोई प्रकाशित सूचना नहीं है।");
+ if(["student","parent"].includes(profile.role)){
+  content+='<section class="student-parent-shortcuts"><h3>आपकी जरूरी सेवाएँ</h3><div class="student-parent-service-grid">'+
+   '<button type="button" data-role-service="homework"><span>📚</span><b>होमवर्क</b><small>दिया गया काम देखें</small></button>'+
+   '<button type="button" data-role-service="donation"><span>🙏</span><b>दान / Donation</b><small>विद्यालय सहयोग</small></button>'+
+   '<button type="button" data-role-service="store"><span>🛍️</span><b>School Store</b><small>स्कूल सामान</small></button>'+
+   '<button type="button" data-role-service="complaint"><span>📝</span><b>शिकायत</b><small>Management को बताएं</small></button>'+
+   '</div></section>';
+ }
  if(profile.role==="teacher"){
   const [assignRes,homeworkRes,attendanceRes,salaryRes]=await Promise.all([
    client.from("class_subjects").select("class_id,subject_id,classes(class_name,section),subjects(subject_name)").eq("teacher_id",session.user.id),
@@ -1068,6 +1087,13 @@ async function renderRoleDashboard(session,profile){
   content+='<section class="admin-section"><h3>'+(english?"Your school account":"आपका स्कूल खाता")+'</h3><p>'+(english?"Your account is active. Your role-specific data and available modules will appear here as they are enabled by management.":"आपका खाता सक्रिय है। प्रबंधन द्वारा आपके रोल के लिए उपलब्ध मॉड्यूल यहाँ दिखाई देंगे।")+'</p></section>';
  }
  host.innerHTML=content;
+ host.querySelectorAll("[data-role-service]").forEach(button=>button.addEventListener("click",()=>{
+  const action=button.dataset.roleService;
+  if(action==="homework"){const target=[...host.querySelectorAll("h3")].find(h=>/होमवर्क|homework/i.test(h.textContent));target?.scrollIntoView({behavior:"smooth",block:"start"});return}
+  if(action==="store"){openStorePage();$("moduleDetail")?.classList.remove("hidden");return}
+  if(action==="donation"){document.querySelector('[data-page="donation"]')?.click();return}
+  if(action==="complaint"){document.querySelector('[data-page="help"]')?.click();return}
+ }));
  if($("roleHomeworkForm")){
   $("roleHomeworkForm").addEventListener("submit",async e=>{
    e.preventDefault();const status=$("roleHomeworkStatus");const selected=roleAssignments[Number($("roleHomeworkAssignment").value)];
