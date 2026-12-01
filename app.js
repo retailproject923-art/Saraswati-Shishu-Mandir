@@ -464,8 +464,78 @@ async async function loadFeesAdmin(){
  if(students.error){select.innerHTML='<option value="">विद्यार्थी सूची नहीं खुली</option>'}
  else select.innerHTML='<option value="">विद्यार्थी चुनें</option>'+(students.data||[]).map(s=>'<option value="'+s.id+'">'+escapeHtml(s.student_name)+' — '+escapeHtml(s.admission_no)+' — '+escapeHtml(s.classes?.class_name||"कक्षा तय नहीं")+(s.roll_number?' — Roll '+escapeHtml(s.roll_number):"")+'</option>').join("");
  await loadStudentFeeCards();
+ await loadFeePaymentAccountsAdmin();await loadFeePaymentHistoryAdmin();
  const assignmentPreview=$("feeStudentAssignmentPreview"),studentSelect=$("feeStudent");if(studentSelect&&assignmentPreview){studentSelect.onchange=async()=>{const selected=(students.data||[]).find(x=>x.id===studentSelect.value);if(!selected){assignmentPreview.textContent="विद्यार्थी चुनने पर नाम, पिता का नाम, कक्षा, रोल नंबर और User ID यहाँ दिखेंगे।";return}let loginId="—";if(selected.student_user_id){const {data:profile}=await client.from("profiles").select("login_id").eq("id",selected.student_user_id).maybeSingle();loginId=profile?.login_id||"—"}assignmentPreview.innerHTML="<b>विद्यार्थी:</b> "+escapeHtml(selected.student_name)+" | <b>पिता/अभिभावक:</b> "+escapeHtml(selected.parent_name||"—")+" | <b>कक्षा:</b> "+escapeHtml(selected.classes?.class_name||"—")+" "+escapeHtml(selected.classes?.section||"")+" | <b>रोल नंबर:</b> "+escapeHtml(selected.roll_number||"—")+" | <b>Admission:</b> "+escapeHtml(selected.admission_no||"—")+" | <b>User ID:</b> "+escapeHtml(loginId)};if(studentSelect.value)studentSelect.dispatchEvent(new Event("change"))}
 }
+
+/* Dedicated fee-payment bank / QR / UPI settings and full payment history */
+let editingFeePayAccountId=null,editingFeePayQrUrl=null;
+function resetFeePayAccountForm(){
+ editingFeePayAccountId=null;editingFeePayQrUrl=null;
+ ["feePayHolder","feePayBank","feePayNumber","feePayIfsc","feePayUpi","feePayInstructions"].forEach(id=>{const el=$(id);if(el)el.value=""});
+ const file=$("feePayQrFile");if(file)file.value="";
+ const preview=$("feePayQrPreview");if(preview)preview.innerHTML="";
+ const active=$("feePayActive");if(active)active.checked=true;
+}
+$("feePayQrFile")?.addEventListener("change",e=>{
+ const file=e.target.files?.[0],host=$("feePayQrPreview");if(!host)return;host.innerHTML="";
+ if(!file)return;
+ if(!/^image\/(jpeg|png|webp)$/i.test(file.type)||file.size>5*1024*1024){e.target.value="";$("feePayAccountStatus").textContent="केवल JPG, PNG या WEBP फोटो (5 MB तक) चुनें।";return}
+ const img=document.createElement("img");img.alt="फीस QR Preview";img.style.cssText="max-width:180px;max-height:180px;object-fit:contain;border-radius:10px";img.src=URL.createObjectURL(file);host.append(img);
+});
+async function loadFeePaymentAccountsAdmin(){
+ const host=$("feePaymentAccountList");if(!host||!client)return;
+ const {data,error}=await client.from("school_payment_accounts").select("*").eq("account_purpose","fee").order("updated_at",{ascending:false});
+ if(error){host.textContent="फीस भुगतान अकाउंट नहीं खुले: "+error.message;return}
+ host.innerHTML=(data||[]).map(a=>'<article class="admin-record"><b>'+escapeHtml(a.account_holder)+' — '+escapeHtml(a.bank_name)+'</b><small>Account: '+escapeHtml(a.account_number)+' | IFSC: '+escapeHtml(a.ifsc_code||"—")+' | UPI: '+escapeHtml(a.upi_id||"—")+' | '+(a.is_active?"Active":"Inactive")+(a.qr_image_url?" | QR फोटो उपलब्ध":" | QR नहीं")+'</small><button type="button" class="outline" data-fee-account-edit="'+a.id+'">बदलें</button> <button type="button" class="outline" data-fee-account-toggle="'+a.id+'" data-active="'+a.is_active+'">'+(a.is_active?"बंद करें":"चालू करें")+'</button></article>').join("")||"अभी फीस के लिए बैंक/QR/UPI विवरण सेव नहीं हैं।";
+}
+$("feePaymentAccountForm")?.addEventListener("submit",async e=>{
+ e.preventDefault();const status=$("feePayAccountStatus"),file=$("feePayQrFile")?.files?.[0];
+ const {data:{session}}=await client.auth.getSession();if(!session){status.textContent="पहले Management लॉगिन करें।";return}
+ let qrUrl=editingFeePayQrUrl;
+ if(file){
+  if(!/^image\/(jpeg|png|webp)$/i.test(file.type)||file.size>5*1024*1024){status.textContent="केवल JPG, PNG या WEBP फोटो (5 MB तक) चुनें।";return}
+  const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+  const path="fee-payment-qr/"+session.user.id+"/"+Date.now()+"-"+crypto.randomUUID()+"."+ext;
+  const {error:uploadError}=await client.storage.from("school-store-products").upload(path,file,{contentType:file.type,upsert:false});
+  if(uploadError){status.textContent="फीस QR फोटो अपलोड नहीं हुई: "+uploadError.message;return}
+  qrUrl=client.storage.from("school-store-products").getPublicUrl(path).data.publicUrl;
+ }
+ const payload={account_purpose:"fee",account_holder:$("feePayHolder").value.trim(),bank_name:$("feePayBank").value.trim(),account_number:$("feePayNumber").value.trim(),ifsc_code:$("feePayIfsc").value.trim()||null,upi_id:$("feePayUpi").value.trim()||null,qr_image_url:qrUrl||null,payment_instructions:$("feePayInstructions").value.trim()||null,is_active:$("feePayActive").checked,created_by:session.user.id};
+ const q=editingFeePayAccountId?client.from("school_payment_accounts").update(payload).eq("account_purpose","fee").eq("id",editingFeePayAccountId):client.from("school_payment_accounts").insert(payload);
+ const {error}=await q;status.textContent=error?"सेव नहीं हुआ: "+error.message:"फीस भुगतान बैंक/QR/UPI विवरण सेव हो गया।";
+ if(!error){resetFeePayAccountForm();await loadFeePaymentAccountsAdmin();await renderParentPaymentInfo($("detailContent"))}
+});
+$("feePayReset")?.addEventListener("click",resetFeePayAccountForm);
+$("feePaymentAccountList")?.addEventListener("click",async e=>{
+ const edit=e.target.dataset.feeAccountEdit,toggle=e.target.dataset.feeAccountToggle,id=edit||toggle;if(!id)return;
+ if(edit){
+  const {data,error}=await client.from("school_payment_accounts").select("*").eq("account_purpose","fee").eq("id",id).single();
+  if(error||!data){$("feePayAccountStatus").textContent="फीस अकाउंट रिकॉर्ड नहीं खुला।";return}
+  resetFeePayAccountForm();editingFeePayAccountId=id;editingFeePayQrUrl=data.qr_image_url||null;
+  $("feePayHolder").value=data.account_holder||"";$("feePayBank").value=data.bank_name||"";$("feePayNumber").value=data.account_number||"";$("feePayIfsc").value=data.ifsc_code||"";$("feePayUpi").value=data.upi_id||"";$("feePayInstructions").value=data.payment_instructions||"";$("feePayActive").checked=!!data.is_active;
+  if(editingFeePayQrUrl){const img=document.createElement("img");img.alt="मौजूदा फीस QR";img.src=editingFeePayQrUrl;img.style.cssText="max-width:180px;max-height:180px";$("feePayQrPreview").append(img)}
+  $("feePaymentAccountForm").scrollIntoView({behavior:"smooth",block:"start"});
+ }else{
+  const active=e.target.dataset.active==="true";
+  const {error}=await client.from("school_payment_accounts").update({is_active:!active}).eq("account_purpose","fee").eq("id",id);
+  $("feePayAccountStatus").textContent=error?"स्थिति अपडेट नहीं हुई: "+error.message:"फीस अकाउंट की स्थिति अपडेट हो गई।";await loadFeePaymentAccountsAdmin();
+ }
+});
+async function loadFeePaymentHistoryAdmin(){
+ const host=$("feePaymentHistoryAdmin");if(!host||!client)return;
+ host.textContent="फीस हिस्ट्री लोड हो रही है…";
+ const {data,error}=await client.from("fee_payments").select("id,amount,payment_mode,transaction_reference,payment_status,paid_at,created_at,fee_invoices(invoice_no,description,fee_month,student_name_snapshot,admission_no_snapshot,roll_number_snapshot,user_id_snapshot,class_name_snapshot,section_snapshot,students(student_name,admission_no,roll_number,student_user_id,classes(class_name,section)))").order("created_at",{ascending:false}).limit(500);
+ if(error){host.textContent="फीस हिस्ट्री नहीं खुली: "+error.message;return}
+ host.innerHTML=(data||[]).map(p=>{
+  const i=p.fee_invoices||{},st=i.students||{},cl=st.classes||{};
+  const name=i.student_name_snapshot||st.student_name||"—",admission=i.admission_no_snapshot||st.admission_no||"—";
+  const klass=(i.class_name_snapshot||cl.class_name||"—")+" "+(i.section_snapshot||cl.section||"");
+  const roll=i.roll_number_snapshot||st.roll_number||"—";
+  return '<article class="admin-record"><b>₹'+Number(p.amount||0).toFixed(2)+' — '+escapeHtml(name)+'</b><small>Student ID: '+escapeHtml(i.user_id_snapshot||st.student_user_id||"—")+' | Admission ID: '+escapeHtml(admission)+' | Class: '+escapeHtml(klass.trim())+' | Roll: '+escapeHtml(roll)+'</small><small>फीस: '+escapeHtml(i.description||i.invoice_no||"—")+' | महीना: '+escapeHtml(i.fee_month||"—")+'</small><small>भुगतान: '+escapeHtml(p.payment_mode||"—")+' | Transaction/UTR: '+escapeHtml(p.transaction_reference||"—")+' | स्थिति: '+escapeHtml(p.payment_status||"—")+' | तारीख: '+escapeHtml(p.paid_at?new Date(p.paid_at).toLocaleString("en-IN"):p.created_at?new Date(p.created_at).toLocaleString("en-IN"):"—")+'</small></article>';
+ }).join("")||"अभी कोई फीस भुगतान रिकॉर्ड नहीं है।";
+}
+
 $("feeRateForm")?.addEventListener("submit",async e=>{
  e.preventDefault();const status=$("feeRateStatus");status.textContent="फीस सेव हो रही है…";
  const name=$("feeClassName").value.trim(),year=$("feeAcademicYear").value.trim();
