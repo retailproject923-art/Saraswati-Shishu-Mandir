@@ -7,8 +7,12 @@ let disabledAccessLockShown=false;
 async function verifyActiveSchoolAccount(){
  if(!client||disabledAccessLockShown)return;
  const {data:{session}}=await client.auth.getSession();if(!session)return;
- const {data:profile,error}=await client.from("profiles").select("is_active,role").eq("id",session.user.id).maybeSingle();
- if(error||!profile||profile.is_active!==false)return;
+ let statusResponse,statusData;
+ try{
+  statusResponse=await fetch(SCHOOL_ACCESS_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY,Authorization:"Bearer "+session.access_token},body:JSON.stringify({action:"check_account_status"})});
+  statusData=await statusResponse.json();
+ }catch{return}
+ if(!statusResponse.ok||statusData.active!==false)return;
  disabledAccessLockShown=true;
  const lock=document.createElement("div");lock.id="disabledSchoolAccountLock";lock.setAttribute("role","alertdialog");lock.setAttribute("aria-modal","true");
  lock.style.cssText="position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:24px;background:#16110f;color:#fff;text-align:center;font:600 18px system-ui";
