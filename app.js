@@ -1416,19 +1416,20 @@ if(client)loadSchoolGalleryPublic();
  const slides=[...track.querySelectorAll(".portal-slide")];
  const buckets=[
   ["overview","users","classes","ads","fees","paymentinfo","expenses","salary"],
-  ["students","parents","homework","attendance","results","grievance","store","notices"],
+  ["students","parents","homework","attendance","results","grievance","store","notices","donation"],
   ["teacher","timetable","staffattendance","attendance","homework","results","notices","fees"]
  ];
  const titles=["प्रबंधन एवं स्कूल सेवाएँ","विद्यार्थी एवं अभिभावक","शिक्षक एवं कर्मचारी"];
  const subtitles=["Management • Accounts • School services","Parent • Student • Homework • Fees","Teacher • Staff • Attendance • Payroll"];
  const iconMap={overview:"🏫",users:"🔐",classes:"📘",ads:"📣",fees:"💳",paymentinfo:"🏦",expenses:"🧾",salary:"💼",students:"🎒",parents:"👨‍👩‍👧",homework:"📚",attendance:"✅",results:"📊",grievance:"💬",store:"🛍️",notices:"📢",teacher:"👩‍🏫",timetable:"🗓️",staffattendance:"🕘"};
  const byId=new Map(moduleData.map(m=>[m.id,m]));
+ const donationFeature={id:"donation",title:"विद्यालय सहयोग / Donation"};
  slides.forEach((slide,index)=>{
   slide.innerHTML="";slide.setAttribute("aria-label","स्लाइड "+(index+1));
   const count=document.createElement("span");count.className="portal-slide-count";count.textContent=String(index+1).padStart(2,"0")+" / 03";slide.append(count);
   const head=document.createElement("div");head.className="portal-slide-heading";head.innerHTML='<span aria-hidden="true">'+["🛡️","🎒","👩‍🏫"][index]+'</span><div><h3>'+titles[index]+'</h3><p>'+subtitles[index]+'</p></div>';slide.append(head);
   const grid=document.createElement("div");grid.className="feature-shortcut-grid";
-  buckets[index].forEach(id=>{const m=byId.get(id);if(!m)return;const b=document.createElement("button");b.type="button";b.className="feature-shortcut";b.dataset.module=id;b.setAttribute("aria-label",m.title+" — लॉगिन/विकल्प");b.innerHTML='<span>'+ (iconMap[id]||"📱")+'</span><b>'+m.title+'</b><small>खोलने के लिए टैप करें</small>';grid.append(b)});
+  buckets[index].forEach(id=>{const m=id==="donation"?donationFeature:byId.get(id);if(!m)return;const b=document.createElement("button");b.type="button";b.className="feature-shortcut";if(id==="donation")b.dataset.publicDonation="1";else b.dataset.module=id;b.setAttribute("aria-label",m.title+" — खोलें");b.innerHTML='<span>'+ (iconMap[id]||"📱")+'</span><b>'+m.title+'</b><small>खोलने के लिए टैप करें</small>';grid.append(b)});
   slide.append(grid);
   const extra=document.createElement("div");extra.className="feature-slide-actions";
   const gallery=document.createElement("button");gallery.type="button";gallery.className="outline";gallery.textContent="🖼️ स्कूल गैलरी";gallery.addEventListener("click",()=>showPortal("schoolGallery"));extra.append(gallery);
@@ -1436,7 +1437,8 @@ if(client)loadSchoolGalleryPublic();
   const install=document.createElement("button");install.type="button";install.className="primary";install.textContent="⬇ इंस्टॉल";install.addEventListener("click",()=>{const b=document.getElementById("installBtn");if(b&&!b.classList.contains("hidden"))b.click();else showInstallHelp()});extra.append(install);
   slide.append(extra);
  });
- track.addEventListener("click",e=>{const card=e.target.closest("[data-module]");if(card&&track.contains(card))openModule(card.dataset.module)});
+ track.addEventListener("click",e=>{const donation=e.target.closest("[data-public-donation]");if(donation){showPortal("donation");return}const card=e.target.closest("[data-module]");if(card&&track.contains(card))openModule(card.dataset.module)});
+ const gallery=document.getElementById("schoolGalleryPublic");if(gallery&&!gallery.querySelector(".gallery-back-app")){const back=document.createElement("button");back.type="button";back.className="outline gallery-back-app";back.textContent="← ऐप के फीचर पर वापस";back.addEventListener("click",()=>showPortal("home"));gallery.prepend(back)} 
 })();
 async function shareSchoolApp(){
  const url=location.href.split("#")[0],title="सरस्वती शिशु मंदिर — रसूलपुर, मऊ";
