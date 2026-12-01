@@ -56,10 +56,10 @@ export default async function handler(req,res){
    return json(res,200,{codes});
   }
   const fullName=String(body.full_name||"").trim();
-  const phone=String(body.phone||"").replace(/[\\s()-]/g,"");
+  const phone=String(body.phone||"").replace(/[\s()-]/g,"");
   const role=String(body.role||"");
   const allowed=["management","accountant","teacher","staff","parent","student"];
-  if(!fullName||!/^\\+[1-9]\\d{7,14}$/.test(phone)||!allowed.includes(role))return json(res,400,{error:"नाम, +91 सहित सही फोन और सही भूमिका भरें।"});
+  if(!fullName||!/^\+[1-9]\d{7,14}$/.test(phone)||!allowed.includes(role))return json(res,400,{error:"नाम, +91 सहित सही फोन और सही भूमिका भरें।"});
   const pool=await fetch(SUPABASE_URL+"/rest/v1/school_access_codes?assigned_user_id=is.null&is_active=eq.true&select=id,code&limit=1",{headers});
   const available=await pool.json().catch(()=>[]);
   if(!pool.ok||!available?.[0])return json(res,503,{error:"अभी कोई खाली Access Code नहीं है।"});
