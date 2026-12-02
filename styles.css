@@ -255,7 +255,7 @@ body.module-dialog-open main>#moduleDetail:not(.hidden) .detail-card{visibility:
 
 
 /* Strict single-page app shell: no unrelated sections beneath the role menu */
-body.app-shell-mode main>:not(#schoolApps):not(#moduleDetail){display:none!important}
+body.app-shell-mode main>:not(#schoolApps):not(#moduleDetail):not(#adminPanel){display:none!important}
 body.app-shell-mode footer{display:none!important}body.app-shell-mode #aiWidget{display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
 body.app-shell-mode #schoolApps{display:block!important}
 #portalSlideTrack>.portal-slide[hidden]{display:none!important}
@@ -515,3 +515,6 @@ body.app-shell-mode .feature-shortcut>b{font-size:clamp(10px,2.8vw,13px)!importa
 body.app-shell-mode .feature-shortcut[hidden]{display:none!important}
 body.app-shell-mode #moduleDetail:not(.hidden){display:grid!important}
 @media(min-width:700px){body.app-shell-mode .feature-shortcut-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}body.app-shell-mode .management-maa-image{height:clamp(120px,22vh,190px)!important}}
+
+/* Management workspace is shown only after its feature is selected and login succeeds. */
+body.app-shell-mode main>#adminPanel:not(.hidden){display:block!important;min-height:calc(100dvh - 64px)!important;height:auto!important;overflow:visible!important;padding:12px!important}
