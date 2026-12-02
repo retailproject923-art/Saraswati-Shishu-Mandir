@@ -1913,15 +1913,13 @@ const schoolPortalModeByIndex=["management","teacherstaff","family"];
  const track=document.getElementById("portalSlideTrack"),dots=document.getElementById("portalSlideDots");if(!track||!dots)return;
  const slides=[...track.querySelectorAll(".portal-slide")],tabs=[...dots.querySelectorAll("[data-portal-index]")],prev=document.getElementById("portalPrev"),next=document.getElementById("portalNext");
  if(slides.length!==3||tabs.length!==3)return;
- const requested=new URLSearchParams(location.search).get("portal"),map={management:0,teacherstaff:1,teacher:1,staff:1,family:2,parent:2,student:2},locked=Object.prototype.hasOwnProperty.call(map,requested);
- let active=locked?map[requested]:0;
- function update(){active=Math.max(0,Math.min(2,Math.round(track.scrollLeft/Math.max(1,track.clientWidth))));activeSchoolPortalMode=schoolPortalModeByIndex[active];tabs.forEach((b,i)=>{b.setAttribute("aria-selected",String(i===active));b.toggleAttribute("data-active",i===active)});if(prev)prev.disabled=locked||active===0;if(next)next.disabled=locked||active===2}
+ let active=0;
+ function update(){active=Math.max(0,Math.min(2,Math.round(track.scrollLeft/Math.max(1,track.clientWidth))));activeSchoolPortalMode=schoolPortalModeByIndex[active];tabs.forEach((b,i)=>{b.setAttribute("aria-selected",String(i===active));b.toggleAttribute("data-active",i===active)});if(prev)prev.disabled=active===0;if(next)next.disabled=active===2}
  function go(i){if(locked)return;const target=Math.max(0,Math.min(2,i));track.scrollTo({left:target*track.clientWidth,behavior:"smooth"});active=target;activeSchoolPortalMode=schoolPortalModeByIndex[target];tabs.forEach((b,n)=>{b.setAttribute("aria-selected",String(n===target));b.toggleAttribute("data-active",n===target)});if(prev)prev.disabled=target===0;if(next)next.disabled=target===2}
  tabs.forEach((b,i)=>b.addEventListener("click",()=>go(i)));prev?.addEventListener("click",()=>go(active-1));next?.addEventListener("click",()=>go(active+1));
  track.addEventListener("scroll",()=>{window.requestAnimationFrame(update)},{passive:true});
- track.addEventListener("keydown",e=>{if(locked)return;if(e.key==="ArrowLeft"){e.preventDefault();go(active-1)}if(e.key==="ArrowRight"){e.preventDefault();go(active+1)}});
- if(locked){slides.forEach((slide,i)=>{slide.hidden=i!==map[requested]});dots.hidden=true;if(prev)prev.hidden=true;if(next)next.hidden=true;track.style.overflowX="hidden";track.scrollLeft=0}
- else{slides.forEach(slide=>slide.hidden=false);track.scrollLeft=0}
+ track.addEventListener("keydown",e=>{if(e.key==="ArrowLeft"){e.preventDefault();go(active-1)}if(e.key==="ArrowRight"){e.preventDefault();go(active+1)}});
+ slides.forEach(slide=>slide.hidden=false);track.scrollLeft=0;
  update();
 })();
 async function loadPublicNoticeBoard(){
@@ -1943,21 +1941,11 @@ async function loadPublicNoticeBoard(){
  {id:"add-user",title:"यूजर जोड़ें",icon:"👤",page:"managementAddUserPage"},{id:"access-codes",title:"Access Code",icon:"🔑",page:"managementAccessCodesPage"},{id:"add-student",title:"विद्यार्थी जोड़ें",icon:"🎓",page:"managementAddStudentPage"},{id:"fees",title:"Fee Records",icon:"💳",page:"managementFeesPage"},{id:"payroll",title:"Payroll",icon:"💼",page:"managementPayrollPage"},{id:"gallery",title:"School Gallery",icon:"🖼️",page:"managementGalleryPage"},{id:"store",title:"School Store",icon:"🛍️",page:"managementStorePage"},{id:"donation",title:"Donation",icon:"🙏",page:"managementDonationPage"},{id:"ads",title:"Advertisement",icon:"📣",page:"managementAdsPage"},{id:"notices",title:"Notices",icon:"📢",page:"managementNoticesPage"},{id:"classes",title:"कक्षा / विषय",icon:"📚",page:"managementClassesPage"},{id:"liveclass",title:"Live Class रिपोर्ट",icon:"🎥",page:"managementLivePage"},{id:"bookdonation",title:"किताब दान",icon:"📖",page:"managementBookDonationPage"},{id:"expenses",title:"Expenses",icon:"🧾",page:"managementExpensesPage"},{id:"contacts",title:"School Contacts",icon:"☎️",page:"managementContactsPage"},{id:"manual",title:"User Manual",icon:"📘",page:"managementManualPage"}];
  const teacher=[{id:"staffattendance",title:"हाजिरी और वेतन",icon:"🕘"},{id:"homework",title:"होमवर्क अपलोड",icon:"📝"},{id:"liveclass",title:"Live Classes",icon:"🎥"},{id:"notices",title:"स्कूल सूचना",icon:"📢"},{id:"gallery",title:"School Gallery",icon:"🖼️"},{id:"contacts",title:"School Contact",icon:"☎️"},{id:"grievance",title:"शिकायत",icon:"💬"},{id:"donation",title:"Donation",icon:"🙏"},{id:"results",title:"Report Card",icon:"📊"},{id:"manual",title:"User Manual",icon:"📘"}];
  const family=[{id:"homework",title:"Homework",icon:"📝"},{id:"liveclass",title:"Live Classes",icon:"🎥"},{id:"donation",title:"Donation",icon:"🙏"},{id:"gallery",title:"School Gallery",icon:"🖼️"},{id:"notices",title:"Notice",icon:"📢"},{id:"grievance",title:"Complaint",icon:"💬"},{id:"bookdonation",title:"Book Donation",icon:"📖"},{id:"contacts",title:"School Contact",icon:"☎️"},{id:"store",title:"School Store",icon:"🛍️"},{id:"fees",title:"Fee Deposit / Refund",icon:"💳"},{id:"manual",title:"User Manual",icon:"📘"},{id:"results",title:"Report Card",icon:"📊"}];
- const requested=new URLSearchParams(location.search).get("portal"),specific=["teacher","staff","parent","student"].includes(requested)?requested:null,indexMap={management:0,teacherstaff:1,teacher:1,staff:1,family:2,parent:2,student:2},pageIndex=Object.prototype.hasOwnProperty.call(indexMap,requested)?indexMap[requested]:null;
- if(pageIndex!==null){document.body.classList.add("shared-portal-view");document.body.dataset.sharedPortal=requested;const names={teacher:"शिक्षक पोर्टल",staff:"स्टाफ पोर्टल",parent:"अभिभावक पोर्टल",student:"विद्यार्थी पोर्टल"};if(names[requested]){titles[pageIndex]=names[requested];subs[pageIndex]="आपके अधिकृत पोर्टल के फीचर"}}
+ const pageIndex=null;
  const buckets=[management,teacher,family];
  slides.forEach((slide,index)=>{
   slide.innerHTML="";
   slide.setAttribute("aria-label",titles[index]);
-  if(index===0){
-   const maa=document.createElement("img");
-   maa.className="management-maa-image";
-   maa.src="https://commons.wikimedia.org/wiki/Special:FilePath/Goddess_Saraswati_-_Raja_Ravi_Varma.jpg?width=597";
-   maa.alt="माँ सरस्वती";
-   maa.loading="eager";
-   maa.onerror=()=>maa.remove();
-   slide.append(maa);
-  }
   const grid=document.createElement("div");
   grid.className="feature-shortcut-grid";
   buckets[index].forEach(f=>{
@@ -1979,7 +1967,7 @@ async function loadPublicNoticeBoard(){
    openModule(f.id);
   });
  });
- if(pageIndex!==null){slides.forEach((x,i)=>x.hidden=i!==pageIndex);const h=document.querySelector("#schoolApps .dashboard-head");if(h)h.hidden=true;const c=document.querySelector("#schoolApps .portal-slider-controls");if(c)c.hidden=true;const d=document.getElementById("portalSlideDots");if(d)d.hidden=true}else track.scrollLeft=0;
+ slides.forEach(x=>x.hidden=false);track.scrollLeft=0;
 })();
 async function shareSchoolApp(portal="management"){
  const base=location.href.split("#")[0].split("?")[0],url=base+"?portal="+encodeURIComponent(portal),labels={management:"Management",teacherstaff:"Teacher + Staff",teacher:"Teacher",staff:"Staff",family:"Parent + Student",parent:"Parent",student:"Student"};
