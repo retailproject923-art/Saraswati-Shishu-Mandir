@@ -385,3 +385,9 @@ body.authenticated-workspace #aiWidget{display:block!important;visibility:visibl
 .main-nav,
 #notices { display: none !important; }
 #schoolApps { padding-top: 24px; }
+
+
+/* Show all three role portals together on the same app page. */
+.portal-slide-track{display:flex!important;flex-direction:column!important;overflow:visible!important;gap:12px!important;scroll-snap-type:none!important}
+.portal-slide{flex:0 0 auto!important;width:auto!important;min-width:0!important;scroll-snap-align:none!important}
+.portal-slider{overflow:visible!important}
