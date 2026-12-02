@@ -518,3 +518,20 @@ body.app-shell-mode #moduleDetail:not(.hidden){display:grid!important}
 
 /* Management workspace is shown only after its feature is selected and login succeeds. */
 body.app-shell-mode main>#adminPanel:not(.hidden){display:block!important;min-height:calc(100dvh - 64px)!important;height:auto!important;overflow:visible!important;padding:12px!important}
+
+
+/* Corrected shared portal shell: keep school identity and floating Rishika AI visible. */
+body.app-shell-mode .top{justify-content:flex-start!important}
+body.app-shell-mode .top>div:not(.top-actions){display:block!important;margin-left:10px!important}
+body.app-shell-mode .top>div:not(.top-actions) h1{display:block!important;margin:0!important;font-size:clamp(16px,4vw,21px)!important}
+body.app-shell-mode .top>div:not(.top-actions) p{display:block!important;margin:2px 0 0!important;font-size:12px!important}
+body.app-shell-mode .top-actions{display:none!important}
+body.app-shell-mode .management-maa-image{display:none!important}
+body.app-shell-mode #aiWidget{display:block!important;position:fixed!important;right:14px!important;bottom:14px!important;z-index:2147483000!important}
+body.app-shell-mode #aiLauncher{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
+body.app-shell-mode #aiWindow.hidden{display:none!important}
+body.app-shell-mode footer{display:none!important}
+body.app-shell-mode .portal-slider-controls,body.app-shell-mode #portalSlideDots{display:none!important}
+body.app-shell-mode #schoolApps{height:calc(100dvh - 64px)!important;min-height:0!important;padding-bottom:12px!important}
+body.app-shell-mode #portalSlideTrack{height:100%!important;overflow-x:auto!important;scroll-snap-type:x mandatory!important}
+body.app-shell-mode #portalSlideTrack>.portal-slide{overflow-y:auto!important}
