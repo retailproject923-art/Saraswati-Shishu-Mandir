@@ -458,3 +458,32 @@ body.app-shell-mode #portalSlideTrack>.portal-slide{min-height:55vh}
 .portal-feature-search:focus{outline:2px solid #9b654b;outline-offset:2px}
 #portalSlideTrack .feature-shortcut[hidden]{display:none!important}
 @media(max-width:520px){body.app-shell-mode #schoolApps{padding-left:10px;padding-right:10px}body.app-shell-mode #portalSlideTrack{min-height:58vh}}
+
+
+/* Final focused portal layout: native horizontal swipe + only portal controls/features. */
+body.app-shell-mode{overflow-x:hidden}
+body.app-shell-mode .top{height:66px;min-height:66px;padding:6px 14px}
+body.app-shell-mode .top .brand-mark{display:block!important;width:50px;height:50px}
+body.app-shell-mode #schoolApps{min-height:calc(100dvh - 128px);padding:6px 10px 4px}
+body.app-shell-mode .portal-slider-controls{display:flex!important;align-items:center;justify-content:space-between;max-width:560px;margin:4px auto 8px}
+body.app-shell-mode .portal-slider-controls span{font-size:12px;color:#75675c}
+body.app-shell-mode #portalSlideTrack{display:flex!important;flex-flow:row nowrap!important;width:100%!important;overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory!important;scroll-behavior:smooth!important;overscroll-behavior-x:contain!important;touch-action:pan-x pan-y!important;-webkit-overflow-scrolling:touch;gap:0!important;scrollbar-width:none!important}
+body.app-shell-mode #portalSlideTrack::-webkit-scrollbar{display:none}
+body.app-shell-mode #portalSlideTrack>.portal-slide{display:flex!important;flex:0 0 100%!important;width:100%!important;min-width:100%!important;max-width:100%!important;flex-direction:column!important;scroll-snap-align:start!important;scroll-snap-stop:always!important;min-height:0!important;height:auto!important;padding:8px 8px 14px!important;box-sizing:border-box!important}
+body.app-shell-mode #portalSlideTrack>.portal-slide[hidden]{display:none!important}
+body.app-shell-mode .portal-slide-count,body.app-shell-mode .portal-slide-heading>span,body.app-shell-mode .portal-slide-heading p{display:none!important}
+body.app-shell-mode .portal-slide-heading{margin:0 0 8px!important;padding:0!important}
+body.app-shell-mode .portal-slide-heading h3{margin:0!important;font-size:18px!important}
+body.app-shell-mode .portal-search-wrap{margin:4px 0 8px!important}
+body.app-shell-mode .portal-login-actions{margin:8px 0 0!important}
+body.app-shell-mode .feature-slide-actions{display:none!important}
+body.app-shell-mode #portalSlideDots{display:flex!important;justify-content:center;gap:6px;margin:8px auto 0!important}
+body.app-shell-mode #portalSlideDots button{padding:6px 10px!important;font-size:11px!important}
+body.app-shell-mode #portalSlideDots button[data-active]{background:var(--red)!important;color:#fff!important}
+body.app-shell-mode footer{margin-top:4px!important;padding:8px 10px!important}
+body.app-shell-mode #aiWidget{z-index:10000}
+@media(max-width:520px){
+ body.app-shell-mode #portalSlideTrack>.portal-slide{padding:6px 4px 12px!important}
+ body.app-shell-mode #portalSlideTrack .feature-shortcut-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;margin:8px 0!important}
+ body.app-shell-mode #portalSlideTrack .feature-shortcut{aspect-ratio:1/1!important}
+}
