@@ -932,7 +932,7 @@ function showPortal(page){
  $("modulePortal").classList.toggle("hidden",home||page==="help"||schoolGallery);
  $("helpPortal").classList.toggle("hidden",page!=="help");
  ["adsSection","notices","help","assistant","adminPanel","roleDashboard"].forEach(id=>{const el=$(id);if(el)el.classList.add("hidden")});
- if(home){document.body.classList.add("app-shell-mode");$("adsSection").classList.remove("hidden");$("notices").classList.remove("hidden");$("help").classList.add("hidden")}
+ if(home){document.body.classList.remove("app-shell-mode");$("adsSection").classList.remove("hidden");$("notices").classList.remove("hidden");$("help").classList.add("hidden")}
  if(schoolGallery){loadSchoolGalleryPublic();$("schoolGalleryPublic").scrollIntoView({behavior:"auto",block:"start"});return}
  if(page==="help"){renderHelpOptions();$("helpPortal").scrollIntoView({behavior:"smooth"});return}
  if(donation){renderDonationPage();$("donationPage").scrollIntoView({behavior:"smooth"});return}
@@ -1940,51 +1940,48 @@ async function loadPublicNoticeBoard(){
  const track=document.getElementById("portalSlideTrack");if(!track)return;
  loadPublicNoticeBoard();
  const slides=[...track.querySelectorAll(".portal-slide")];
+ // Exact dashboard counts: Management 16, Teacher + Staff 10, Parent + Student 12.
+ // Login tiles are included in these totals; all tiles remain visible.
  const buckets=[
-  ["overview","users","classes","tasks","ads","fees","paymentinfo","expenses","salary"],
+  ["overview","users","classes","tasks","ads","fees","paymentinfo","expenses","salary","students","attendance","staffattendance","results","notices","store"],
   ["teacher","timetable","staffattendance","attendance","homework","results","notices","fees"],
-  ["students","parents","homework","attendance","results","grievance","store","notices","donation"]
+  ["homework","fees","paymentinfo","store","notices","grievance","students","parents","attendance","results"]
  ];
  const titles=["मैनेजमेंट","शिक्षक + स्टाफ","अभिभावक + छात्र"];
- const subtitles=["विद्यालय का पूरा नियंत्रण • अकाउंट • यूजर प्रबंधन","Teacher • Staff • Attendance • Payroll","Parent • Student • Homework • Fees"];
+ const subtitles=["विद्यालय प्रबंधन • यूजर • फीस • लेखा • रिपोर्ट","Teacher • Staff • Attendance • Payroll","Parent • Student • Homework • Fees"];
  const iconMap={overview:"🏫",users:"🔐",classes:"📘",tasks:"📋",ads:"📣",fees:"💳",paymentinfo:"🏦",expenses:"🧾",salary:"💼",students:"🎒",parents:"👨‍👩‍👧",homework:"📚",attendance:"✅",results:"📊",grievance:"💬",store:"🛍️",notices:"📢",teacher:"👩‍🏫",timetable:"🗓️",staffattendance:"🕘"};
  const byId=new Map(moduleData.map(m=>[m.id,m]));
  const donationFeature={id:"donation",title:"विद्यालय सहयोग / Donation"};
  slides.forEach((slide,index)=>{
-  slide.innerHTML="";slide.setAttribute("aria-label","स्लाइड "+(index+1));
-  const count=document.createElement("span");count.className="portal-slide-count";count.textContent=String(index+1).padStart(2,"0")+" / 03";slide.append(count);
-  slide.classList.add("feature-accordion","feature-accordion-closed");
-  const head=document.createElement("button");head.type="button";head.className="portal-slide-heading feature-category-toggle";head.setAttribute("aria-expanded","false");head.innerHTML='<span aria-hidden="true">'+["🛡️","👩‍🏫","👨‍👩‍👧"][index]+'</span><div><h3>'+titles[index]+'</h3><p>'+subtitles[index]+'</p></div><span class="feature-category-chevron" aria-hidden="true">⌄</span>';slide.append(head);
-  const grid=document.createElement("div");grid.className="feature-shortcut-grid";grid.hidden=true;
-  buckets[index].forEach(id=>{const m=id==="donation"?donationFeature:byId.get(id);if(!m)return;const b=document.createElement("button");b.type="button";b.className="feature-shortcut";if(id==="donation")b.dataset.publicDonation="1";else b.dataset.module=id;b.setAttribute("aria-label",m.title+" — खोलें");b.innerHTML='<span>'+ (iconMap[id]||"📱")+'</span><b>'+m.title+'</b><small>खोलने के लिए टैप करें</small>';grid.append(b)});
-  slide.append(grid);
-  const extra=document.createElement("div");extra.className="feature-slide-actions";extra.hidden=true;
-  head.addEventListener("click",()=>{
-   const opening=slide.classList.contains("feature-accordion-closed");
-   slides.forEach(other=>{other.classList.add("feature-accordion-closed");const toggle=other.querySelector(".feature-category-toggle"),items=other.querySelector(".feature-shortcut-grid"),tools=other.querySelector(".feature-slide-actions");if(toggle)toggle.setAttribute("aria-expanded","false");if(items)items.hidden=true;if(tools)tools.hidden=true});
-   if(opening){slide.classList.remove("feature-accordion-closed");head.setAttribute("aria-expanded","true");grid.hidden=false;extra.hidden=false;slide.scrollIntoView({behavior:"smooth",block:"nearest"})}
+  slide.innerHTML="";slide.setAttribute("aria-label",titles[index]);
+  const count=document.createElement("span");count.className="portal-slide-count";count.textContent=(index===0?"16":index===1?"10":"12")+" विकल्प";slide.append(count);
+  slide.classList.remove("feature-accordion","feature-accordion-closed");
+  const head=document.createElement("div");head.className="portal-slide-heading";head.innerHTML='<span aria-hidden="true">'+["🛡️","👩‍🏫","👨‍👩‍👧"][index]+'</span><div><h3>'+titles[index]+'</h3><p>'+subtitles[index]+'</p></div>';slide.append(head);
+  const grid=document.createElement("div");grid.className="feature-shortcut-grid";grid.hidden=false;
+  buckets[index].forEach(id=>{
+   const m=id==="donation"?donationFeature:byId.get(id);if(!m)return;
+   const b=document.createElement("button");b.type="button";b.className="feature-shortcut";if(id==="donation")b.dataset.publicDonation="1";else b.dataset.module=id;
+   b.setAttribute("aria-label",m.title+" — खोलें");b.innerHTML='<span>'+(iconMap[id]||"📱")+'</span><b>'+m.title+'</b><small>खोलने के लिए टैप करें</small>';grid.append(b);
   });
+  const extra=document.createElement("div");extra.className="feature-slide-actions";
   const gallery=document.createElement("button");gallery.type="button";gallery.className="outline";gallery.textContent="🖼️ स्कूल गैलरी";gallery.addEventListener("click",()=>showPortal("schoolGallery"));extra.append(gallery);
   const share=document.createElement("button");share.type="button";share.className="outline";share.textContent="↗ इस पेज को शेयर करें";share.addEventListener("click",()=>shareSchoolApp(schoolPortalModeByIndex[index]));extra.append(share);
   const install=document.createElement("button");install.type="button";install.className="primary";install.textContent="⬇ इंस्टॉल";install.addEventListener("click",()=>{const b=document.getElementById("installBtn");if(b&&!b.classList.contains("hidden"))b.click();else showInstallHelp()});extra.append(install);
-  const roleOptions=index===0?[["management","🛡️","Management Login"]]:index===1?[["teacher","👩‍🏫","Teacher Login"],["staff","🏫","Staff Login"]]:[["parent","👨‍👩‍👧","Parent Login"],["student","🎒","Student Login"]];
+  const roleOptions=index===0?[["management","🛡️","Management Login"]]:index===1?[["teacher","👩‍🏫","Teacher Login"],["staff","🏫","Staff Login"]]:[["parent","👨‍👩‍👧","Parent + Student Login"],["student","🎒","Student Login"]];
   roleOptions.forEach(([role,icon,label])=>{const b=document.createElement("button");b.type="button";b.className="feature-shortcut portal-role-login";b.dataset.roleLogin=role;b.innerHTML='<span aria-hidden="true">'+icon+'</span><b>'+label+'</b><small>लॉगिन / Login</small>';grid.prepend(b)});
-  slide.append(extra);
+  slide.append(grid,extra);
  });
- /* Open the requested portal on first load, not always Management.
-    All three role portals stay inside this single swipeable app. */
  const requestedPortal=new URLSearchParams(location.search).get("portal");
  const initialPortalIndex={management:0,teacherstaff:1,family:2,parent:2,student:2}[requestedPortal]??0;
- const initialCategory=slides[initialPortalIndex]?.querySelector(".feature-category-toggle");
- if(initialCategory)initialCategory.click();
- slides[initialPortalIndex]?.scrollIntoView({block:"start"});
+ const initialSlide=slides[initialPortalIndex];
+ if(initialSlide)initialSlide.scrollIntoView({block:"nearest"});
  track.addEventListener("click",e=>{
   const roleButton=e.target.closest("[data-role-login]");
   if(roleButton){const role=roleButton.dataset.roleLogin;if(role==="management")openAdmin();else openRoleLogin(role);return}
   const donation=e.target.closest("[data-public-donation]");if(donation){showPortal("donation");return}
   const card=e.target.closest("[data-module]");if(card&&track.contains(card))openModule(card.dataset.module)
  });
- const gallery=document.getElementById("schoolGalleryPublic");if(gallery&&!gallery.querySelector(".gallery-back-app")){const back=document.createElement("button");back.type="button";back.className="outline gallery-back-app";back.textContent="← ऐप के फीचर पर वापस";back.addEventListener("click",()=>showPortal("home"));gallery.prepend(back)} 
+ const gallery=document.getElementById("schoolGalleryPublic");if(gallery&&!gallery.querySelector(".gallery-back-app")){const back=document.createElement("button");back.type="button";back.className="outline gallery-back-app";back.textContent="← ऐप के फीचर पर वापस";back.addEventListener("click",()=>showPortal("home"));gallery.prepend(back)}
 })();
 async function shareSchoolApp(portal="management"){
  const base=location.href.split("#")[0].split("?")[0];const url=base+"?portal="+encodeURIComponent(portal);const labels={management:"Management",family:"Parent & Student",teacherstaff:"Teacher & Staff"};const title="सरस्वती शिशु मंदिर — "+labels[portal];
