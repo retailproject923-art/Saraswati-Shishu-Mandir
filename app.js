@@ -1914,13 +1914,15 @@ const schoolPortalModeByIndex=["management","teacherstaff","family"];
  const slides=[...track.querySelectorAll(".portal-slide")],tabs=[...dots.querySelectorAll("[data-portal-index]")],prev=document.getElementById("portalPrev"),next=document.getElementById("portalNext");
  if(slides.length!==3||tabs.length!==3)return;
  const requested=new URLSearchParams(location.search).get("portal"),map={management:0,teacherstaff:1,teacher:1,staff:1,family:2,parent:2,student:2},locked=Object.prototype.hasOwnProperty.call(map,requested);
- let active=locked?map[requested]:0,startX=null,startY=null;
- function update(){activeSchoolPortalMode=schoolPortalModeByIndex[active];slides.forEach((x,i)=>{x.hidden=locked&&i!==active;x.inert=x.hidden;x.setAttribute("aria-hidden",String(x.hidden))});tabs.forEach((b,i)=>{b.setAttribute("aria-selected",String(i===active));if(i===active)b.setAttribute("aria-current","true");else b.removeAttribute("aria-current")});if(prev)prev.disabled=locked||active===0;if(next)next.disabled=locked||active===2;if(locked){dots.hidden=true;if(prev)prev.hidden=true;if(next)next.hidden=true}}
- function go(i){if(locked)return;active=Math.max(0,Math.min(2,i));update();track.scrollTo({left:active*track.clientWidth,behavior:"smooth"})}
+ let active=locked?map[requested]:0;
+ function update(){active=Math.max(0,Math.min(2,Math.round(track.scrollLeft/Math.max(1,track.clientWidth))));activeSchoolPortalMode=schoolPortalModeByIndex[active];tabs.forEach((b,i)=>{b.setAttribute("aria-selected",String(i===active));b.toggleAttribute("data-active",i===active)});if(prev)prev.disabled=locked||active===0;if(next)next.disabled=locked||active===2}
+ function go(i){if(locked)return;const target=Math.max(0,Math.min(2,i));track.scrollTo({left:target*track.clientWidth,behavior:"smooth"});active=target;activeSchoolPortalMode=schoolPortalModeByIndex[target];tabs.forEach((b,n)=>{b.setAttribute("aria-selected",String(n===target));b.toggleAttribute("data-active",n===target)});if(prev)prev.disabled=target===0;if(next)next.disabled=target===2}
  tabs.forEach((b,i)=>b.addEventListener("click",()=>go(i)));prev?.addEventListener("click",()=>go(active-1));next?.addEventListener("click",()=>go(active+1));
- track.addEventListener("touchstart",e=>{if(locked)return;startX=e.changedTouches[0].clientX;startY=e.changedTouches[0].clientY},{passive:true});
- track.addEventListener("touchend",e=>{if(locked||startX===null)return;const dx=e.changedTouches[0].clientX-startX,dy=e.changedTouches[0].clientY-startY;startX=startY=null;if(Math.abs(dx)>35&&Math.abs(dx)>Math.abs(dy)*1.15)go(active+(dx<0?1:-1))},{passive:true});
- track.addEventListener("keydown",e=>{if(locked)return;if(e.key==="ArrowLeft"){e.preventDefault();go(active-1)}if(e.key==="ArrowRight"){e.preventDefault();go(active+1)}});update();
+ track.addEventListener("scroll",()=>{window.requestAnimationFrame(update)},{passive:true});
+ track.addEventListener("keydown",e=>{if(locked)return;if(e.key==="ArrowLeft"){e.preventDefault();go(active-1)}if(e.key==="ArrowRight"){e.preventDefault();go(active+1)}});
+ if(locked){slides.forEach((slide,i)=>{slide.hidden=i!==map[requested]});dots.hidden=true;if(prev)prev.hidden=true;if(next)next.hidden=true;track.style.overflowX="hidden";track.scrollLeft=0}
+ else{slides.forEach(slide=>slide.hidden=false);track.scrollLeft=0}
+ update();
 })();
 async function loadPublicNoticeBoard(){
  const section=document.getElementById("notices");if(!section||!client)return;
@@ -1945,19 +1947,14 @@ async function loadPublicNoticeBoard(){
  if(pageIndex!==null){document.body.classList.add("shared-portal-view");document.body.dataset.sharedPortal=requested;const names={teacher:"शिक्षक पोर्टल",staff:"स्टाफ पोर्टल",parent:"अभिभावक पोर्टल",student:"विद्यार्थी पोर्टल"};if(names[requested]){titles[pageIndex]=names[requested];subs[pageIndex]="आपके अधिकृत पोर्टल के फीचर"}}
  const buckets=[management,teacher,family];
  slides.forEach((slide,index)=>{
-  slide.innerHTML="";slide.setAttribute("aria-label",titles[index]);const count=document.createElement("span");count.className="portal-slide-count";count.textContent=buckets[index].length+" फीचर";slide.append(count);
+  slide.innerHTML="";slide.setAttribute("aria-label",titles[index]);
   const head=document.createElement("div");head.className="portal-slide-heading";head.innerHTML='<span aria-hidden="true">'+["🛡️","👩‍🏫","👨‍👩‍👧"][index]+'</span><div><h3>'+titles[index]+'</h3><p>'+subs[index]+'</p></div>';slide.append(head);
   const searchWrap=document.createElement("div");searchWrap.className="portal-search-wrap";const search=document.createElement("input");search.type="search";search.className="portal-feature-search";search.placeholder="इस पेज का फीचर खोजें…";search.setAttribute("aria-label",titles[index]+" फीचर खोजें");search.autocomplete="off";searchWrap.append(search);const grid=document.createElement("div");grid.className="feature-shortcut-grid";
   buckets[index].forEach(f=>{const b=document.createElement("button");b.type="button";b.className="feature-shortcut";b.dataset.featureId=f.id;b.setAttribute("aria-label",f.title+" — खोलें");b.innerHTML='<span aria-hidden="true">'+f.icon+'</span><b>'+f.title+'</b>';b.dataset.searchText=(f.title+" "+f.id).toLocaleLowerCase();grid.append(b)});search.addEventListener("input",()=>{const q=search.value.trim().toLocaleLowerCase();grid.querySelectorAll("[data-feature-id]").forEach(b=>{b.hidden=!!q&&!b.dataset.searchText.includes(q)})});
   const login=document.createElement("div");login.className="portal-login-actions";
   const roles=index===0?[["management","🛡️","Management Login"]]:index===1?(specific?[[specific,specific==="teacher"?"👩‍🏫":"🏫",specific==="teacher"?"Teacher Login":"Staff Login"]]:[["teacher","👩‍🏫","Teacher Login"],["staff","🏫","Staff Login"]]):(specific?[[specific,specific==="parent"?"👨‍👩‍👧":"🎒",specific==="parent"?"Parent Login":"Student Login"]]:[["parent","👨‍👩‍👧","Parent Login"],["student","🎒","Student Login"]]);
   roles.forEach(([r,icon,label])=>{const b=document.createElement("button");b.type="button";b.className="primary portal-login-button";b.dataset.roleLogin=r;b.innerHTML='<span aria-hidden="true">'+icon+'</span><b>'+label+'</b>';login.append(b)});
-  const actions=document.createElement("div");actions.className="feature-slide-actions";
-  const share=document.createElement("button");share.type="button";share.className="outline";share.textContent="↗ इस पेज को शेयर करें";share.addEventListener("click",()=>shareSchoolApp(specific||schoolPortalModeByIndex[index]));actions.append(share);
-  if(index===1&&!specific)for(const [r,l] of [["teacher","Teacher लिंक"],["staff","Staff लिंक"]]){const b=document.createElement("button");b.type="button";b.className="outline";b.textContent="↗ "+l;b.addEventListener("click",()=>shareSchoolApp(r));actions.append(b)}
-  if(index===2&&!specific)for(const [r,l] of [["parent","Parent लिंक"],["student","Student लिंक"]]){const b=document.createElement("button");b.type="button";b.className="outline";b.textContent="↗ "+l;b.addEventListener("click",()=>shareSchoolApp(r));actions.append(b)}
-  const install=document.createElement("button");install.type="button";install.className="primary";install.textContent="⬇ इंस्टॉल";install.addEventListener("click",()=>{const x=document.getElementById("installBtn");if(x&&!x.classList.contains("hidden"))x.click();else showInstallHelp()});actions.append(install);
-  slide.append(searchWrap,grid,login,actions);
+  slide.append(searchWrap,grid,login);
   grid.addEventListener("click",e=>{const b=e.target.closest("[data-feature-id]");if(!b)return;const f=buckets[index].find(x=>x.id===b.dataset.featureId);if(!f)return;if(index===0){openAdmin(f.page);return}openModule(f.id)});
  });
  if(pageIndex!==null){slides.forEach((x,i)=>x.hidden=i!==pageIndex);const h=document.querySelector("#schoolApps .dashboard-head");if(h)h.hidden=true;const c=document.querySelector("#schoolApps .portal-slider-controls");if(c)c.hidden=true;const d=document.getElementById("portalSlideDots");if(d)d.hidden=true}else track.scrollLeft=0;
