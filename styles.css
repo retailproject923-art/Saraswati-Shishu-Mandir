@@ -378,3 +378,10 @@ body.authenticated-workspace #aiWidget{display:block!important;visibility:visibl
 .management-workspace-page{margin:0 0 18px}
 #managementWorkspaceReady{display:none}
 @media(max-width:420px){.management-dashboard-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.management-dashboard-grid .management-icon-only{min-height:72px;padding:6px 3px}.management-dashboard-grid .management-icon-only span{font-size:22px}.management-dashboard-grid .management-icon-only small{font-size:10px}}
+
+
+/* SSM restart: keep the app focused on the three swipe portals; remove legacy public sections. */
+.hero,
+.main-nav,
+#notices { display: none !important; }
+#schoolApps { padding-top: 24px; }
