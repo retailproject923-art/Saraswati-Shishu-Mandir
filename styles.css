@@ -436,3 +436,25 @@ body.authenticated-workspace #aiWidget{display:block!important;visibility:visibl
  .portal-login-actions{gap:7px}
  .portal-login-button{flex-basis:120px;font-size:13px;padding:10px 8px}
 }
+
+
+/* Clean single-app landing shell: three swipe portals only. */
+body.app-shell-mode .top{min-height:68px;padding:8px 14px;display:flex;align-items:center;justify-content:flex-start}
+body.app-shell-mode .top>div:not(.top-actions){display:none!important}
+body.app-shell-mode .top-actions{display:none!important}
+body.app-shell-mode .brand-mark{width:52px;height:52px;object-fit:contain}
+body.app-shell-mode .main-nav,body.app-shell-mode #heroSection{display:none!important}
+body.app-shell-mode main>:not(#schoolApps):not(#moduleDetail){display:none!important}
+body.app-shell-mode footer{display:block!important;text-align:center;padding:14px 12px;margin-top:14px}
+body.app-shell-mode footer>strong,body.app-shell-mode footer>.powered-by{display:block}
+body.app-shell-mode footer>p:not(.powered-by),body.app-shell-mode footer>small{display:none!important}
+body.app-shell-mode #schoolApps{display:block!important;min-height:calc(100dvh - 132px);padding:12px 12px 8px;margin:0 auto;max-width:900px}
+body.app-shell-mode #schoolApps .dashboard-head{display:none!important}
+body.app-shell-mode .portal-slider-controls{display:flex!important}
+body.app-shell-mode #portalSlideTrack{touch-action:pan-y;min-height:55vh}
+body.app-shell-mode #portalSlideTrack>.portal-slide{min-height:55vh}
+.portal-search-wrap{width:100%;margin:10px 0 12px}
+.portal-feature-search{display:block;width:100%;min-height:44px;border:1px solid #d8c7b8;border-radius:12px;padding:10px 14px;font:inherit;background:#fff}
+.portal-feature-search:focus{outline:2px solid #9b654b;outline-offset:2px}
+#portalSlideTrack .feature-shortcut[hidden]{display:none!important}
+@media(max-width:520px){body.app-shell-mode #schoolApps{padding-left:10px;padding-right:10px}body.app-shell-mode #portalSlideTrack{min-height:58vh}}
