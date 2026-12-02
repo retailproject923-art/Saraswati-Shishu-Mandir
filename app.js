@@ -1947,15 +1947,37 @@ async function loadPublicNoticeBoard(){
  if(pageIndex!==null){document.body.classList.add("shared-portal-view");document.body.dataset.sharedPortal=requested;const names={teacher:"शिक्षक पोर्टल",staff:"स्टाफ पोर्टल",parent:"अभिभावक पोर्टल",student:"विद्यार्थी पोर्टल"};if(names[requested]){titles[pageIndex]=names[requested];subs[pageIndex]="आपके अधिकृत पोर्टल के फीचर"}}
  const buckets=[management,teacher,family];
  slides.forEach((slide,index)=>{
-  slide.innerHTML="";slide.setAttribute("aria-label",titles[index]);
-  const head=document.createElement("div");head.className="portal-slide-heading";head.innerHTML='<span aria-hidden="true">'+["🛡️","👩‍🏫","👨‍👩‍👧"][index]+'</span><div><h3>'+titles[index]+'</h3><p>'+subs[index]+'</p></div>';slide.append(head);
-  const searchWrap=document.createElement("div");searchWrap.className="portal-search-wrap";const search=document.createElement("input");search.type="search";search.className="portal-feature-search";search.placeholder="इस पेज का फीचर खोजें…";search.setAttribute("aria-label",titles[index]+" फीचर खोजें");search.autocomplete="off";searchWrap.append(search);const grid=document.createElement("div");grid.className="feature-shortcut-grid";
-  buckets[index].forEach(f=>{const b=document.createElement("button");b.type="button";b.className="feature-shortcut";b.dataset.featureId=f.id;b.setAttribute("aria-label",f.title+" — खोलें");b.innerHTML='<span aria-hidden="true">'+f.icon+'</span><b>'+f.title+'</b>';b.dataset.searchText=(f.title+" "+f.id).toLocaleLowerCase();grid.append(b)});search.addEventListener("input",()=>{const q=search.value.trim().toLocaleLowerCase();grid.querySelectorAll("[data-feature-id]").forEach(b=>{b.hidden=!!q&&!b.dataset.searchText.includes(q)})});
-  const login=document.createElement("div");login.className="portal-login-actions";
-  const roles=index===0?[["management","🛡️","Management Login"]]:index===1?(specific?[[specific,specific==="teacher"?"👩‍🏫":"🏫",specific==="teacher"?"Teacher Login":"Staff Login"]]:[["teacher","👩‍🏫","Teacher Login"],["staff","🏫","Staff Login"]]):(specific?[[specific,specific==="parent"?"👨‍👩‍👧":"🎒",specific==="parent"?"Parent Login":"Student Login"]]:[["parent","👨‍👩‍👧","Parent Login"],["student","🎒","Student Login"]]);
-  roles.forEach(([r,icon,label])=>{const b=document.createElement("button");b.type="button";b.className="primary portal-login-button";b.dataset.roleLogin=r;b.innerHTML='<span aria-hidden="true">'+icon+'</span><b>'+label+'</b>';login.append(b)});
-  slide.append(searchWrap,grid,login);
-  grid.addEventListener("click",e=>{const b=e.target.closest("[data-feature-id]");if(!b)return;const f=buckets[index].find(x=>x.id===b.dataset.featureId);if(!f)return;if(index===0){openAdmin(f.page);return}openModule(f.id)});
+  slide.innerHTML="";
+  slide.setAttribute("aria-label",titles[index]);
+  if(index===0){
+   const maa=document.createElement("img");
+   maa.className="management-maa-image";
+   maa.src="https://commons.wikimedia.org/wiki/Special:FilePath/Goddess_Saraswati_-_Raja_Ravi_Varma.jpg?width=597";
+   maa.alt="माँ सरस्वती";
+   maa.loading="eager";
+   maa.onerror=()=>maa.remove();
+   slide.append(maa);
+  }
+  const grid=document.createElement("div");
+  grid.className="feature-shortcut-grid";
+  buckets[index].forEach(f=>{
+   const b=document.createElement("button");
+   b.type="button";
+   b.className="feature-shortcut";
+   b.dataset.featureId=f.id;
+   b.setAttribute("aria-label",f.title+" — खोलें");
+   b.innerHTML='<span aria-hidden="true">'+f.icon+'</span><b>'+f.title+'</b>';
+   grid.append(b);
+  });
+  slide.append(grid);
+  grid.addEventListener("click",e=>{
+   const b=e.target.closest("[data-feature-id]");
+   if(!b)return;
+   const f=buckets[index].find(x=>x.id===b.dataset.featureId);
+   if(!f)return;
+   if(index===0){openAdmin(f.page);return}
+   openModule(f.id);
+  });
  });
  if(pageIndex!==null){slides.forEach((x,i)=>x.hidden=i!==pageIndex);const h=document.querySelector("#schoolApps .dashboard-head");if(h)h.hidden=true;const c=document.querySelector("#schoolApps .portal-slider-controls");if(c)c.hidden=true;const d=document.getElementById("portalSlideDots");if(d)d.hidden=true}else track.scrollLeft=0;
 })();
