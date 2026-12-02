@@ -1919,6 +1919,8 @@ const schoolPortalModeByIndex=["management","teacherstaff","family"];
   const target=Math.max(0,Math.min(slides.length-1,index));
   if(target===active)return;
   active=target;update();
+  const category=slides[active].querySelector(".feature-category-toggle");
+  if(category&&category.getAttribute("aria-expanded")!=="true")category.click();
   slides[active].scrollIntoView({block:"nearest",behavior:"smooth"});
  }
  tabButtons.forEach((b,i)=>b.addEventListener("click",()=>goTo(i)));
@@ -1990,6 +1992,9 @@ async function loadPublicNoticeBoard(){
   roleOptions.forEach(([role,icon,label])=>{const b=document.createElement("button");b.type="button";b.className="feature-shortcut portal-role-login";b.dataset.roleLogin=role;b.innerHTML='<span aria-hidden="true">'+icon+'</span><b>'+label+'</b><small>लॉगिन / Login</small>';grid.prepend(b)});
   slide.append(extra);
  });
+ /* Open the first portal on initial load; switching tabs opens that portal's feature grid. */
+ const firstCategory=slides[0]?.querySelector(".feature-category-toggle");
+ if(firstCategory)firstCategory.click();
  track.addEventListener("click",e=>{
   const roleButton=e.target.closest("[data-role-login]");
   if(roleButton){const role=roleButton.dataset.roleLogin;if(role==="management")openAdmin();else openRoleLogin(role);return}
