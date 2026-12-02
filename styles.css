@@ -380,24 +380,59 @@ body.authenticated-workspace #aiWidget{display:block!important;visibility:visibl
 @media(max-width:420px){.management-dashboard-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.management-dashboard-grid .management-icon-only{min-height:72px;padding:6px 3px}.management-dashboard-grid .management-icon-only span{font-size:22px}.management-dashboard-grid .management-icon-only small{font-size:10px}}
 
 
-/* SSM restart: keep the app focused on the three swipe portals; remove legacy public sections. */
-.hero,
-.main-nav,
-#notices { display: none !important; }
-#schoolApps { padding-top: 24px; }
-
-
-/* Show all three role portals together on the same app page. */
-.portal-slide-track{display:flex!important;flex-direction:column!important;overflow:visible!important;gap:12px!important;scroll-snap-type:none!important}
-.portal-slide{flex:0 0 auto!important;width:auto!important;min-width:0!important;scroll-snap-align:none!important}
-.portal-slider{overflow:visible!important}
-
-/* All three role dashboards stay expanded and visible together. */
-#portalSlideTrack.portal-slide-track{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px!important;overflow:visible!important;}
-#portalSlideTrack>.portal-slide{width:auto!important;min-width:0!important;}
-#portalSlideTrack .feature-shortcut-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0!important;}
-#portalSlideTrack .feature-shortcut-grid[hidden]{display:grid!important;}
-#portalSlideTrack .feature-slide-actions{display:flex!important;flex-wrap:wrap;gap:8px;}
-#portalSlideTrack .portal-slide-heading{cursor:default;}
-@media(max-width:900px){#portalSlideTrack.portal-slide-track{grid-template-columns:repeat(2,minmax(0,1fr));}}
-@media(max-width:620px){#portalSlideTrack.portal-slide-track{grid-template-columns:minmax(0,1fr);}}
+/* Unified role portals: one horizontal swipe page at a time. */
+#portalSlideTrack.portal-slide-track{
+ display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
+ width:100%!important;overflow-x:auto!important;overflow-y:hidden!important;
+ scroll-snap-type:x mandatory!important;scroll-behavior:smooth!important;
+ overscroll-behavior-x:contain!important;gap:0!important;scrollbar-width:none!important;
+}
+#portalSlideTrack.portal-slide-track::-webkit-scrollbar{display:none}
+#portalSlideTrack>.portal-slide{
+ flex:0 0 100%!important;width:100%!important;min-width:100%!important;
+ scroll-snap-align:start!important;scroll-snap-stop:always!important;
+}
+#portalSlideTrack>.portal-slide[hidden]{display:none!important}
+#portalSlideTrack .feature-shortcut-grid{
+ display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+ gap:10px!important;margin:14px 0!important;
+}
+#portalSlideTrack .feature-shortcut{
+ aspect-ratio:1/1!important;min-width:0!important;min-height:0!important;
+ display:flex!important;flex-direction:column!important;align-items:center!important;
+ justify-content:center!important;gap:8px!important;padding:8px 5px!important;
+ border:1px solid #ead9c8!important;border-radius:15px!important;
+ background:#fffdf9!important;color:#60352b!important;white-space:normal!important;
+ text-align:center!important;line-height:1.2!important;
+}
+#portalSlideTrack .feature-shortcut>span{font-size:clamp(23px,5vw,32px)!important;line-height:1.1!important}
+#portalSlideTrack .feature-shortcut>b{font-size:clamp(10px,2.5vw,13px)!important;line-height:1.25!important;overflow-wrap:anywhere}
+.portal-login-actions{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.portal-login-button{flex:1 1 140px;min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px}
+.portal-login-button span{font-size:20px}
+#portalSlideTrack .feature-slide-actions{display:flex!important;flex-wrap:wrap;gap:8px;margin-top:12px}
+#portalSlideTrack .feature-slide-actions button{flex:1 1 130px;min-height:42px}
+.shared-portal-view .main-nav,
+.shared-portal-view #heroSection,
+.shared-portal-view #adsSection,
+.shared-portal-view #notices,
+.shared-portal-view #help,
+.shared-portal-view #assistant{display:none!important}
+.shared-portal-view:not(.authenticated-workspace) main>*:not(#schoolApps):not(#moduleDetail){display:none!important}
+.shared-portal-view:not(.authenticated-workspace) #schoolApps .dashboard-head{display:none!important}
+.shared-portal-view #schoolApps .portal-slider-controls,
+.shared-portal-view #portalSlideDots{display:none!important}
+.shared-portal-view #schoolApps{padding-top:18px;margin-top:0}
+.shared-portal-view #portalSlideTrack{overflow:hidden!important;scroll-snap-type:none!important}
+.shared-portal-view #portalSlideTrack>.portal-slide{border-radius:18px}
+@media(max-width:900px){
+ #portalSlideTrack .feature-shortcut-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
+}
+@media(max-width:420px){
+ #portalSlideTrack .feature-shortcut-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important}
+ #portalSlideTrack .feature-shortcut{padding:6px 3px!important;border-radius:12px!important}
+ #portalSlideTrack .feature-shortcut>span{font-size:23px!important}
+ #portalSlideTrack .feature-shortcut>b{font-size:10px!important}
+ .portal-login-actions{gap:7px}
+ .portal-login-button{flex-basis:120px;font-size:13px;padding:10px 8px}
+}
