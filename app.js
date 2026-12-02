@@ -1909,20 +1909,20 @@ const schoolPortalModeByIndex=["management","teacherstaff","family"];
  }
  function goTo(index){
   active=Math.max(0,Math.min(slides.length-1,index));update();
-  track.scrollTo({left:slides[active].offsetLeft,behavior:"smooth"});
+  slides[active].scrollIntoView({behavior:"smooth",block:"start"});
   const category=slides[active].querySelector(".feature-category-toggle");
   if(category&&category.getAttribute("aria-expanded")!=="true")category.click();
  }
  tabButtons.forEach((b,i)=>b.addEventListener("click",()=>goTo(i)));
  prev?.addEventListener("click",()=>goTo(active-1));next?.addEventListener("click",()=>goTo(active+1));
- track.addEventListener("scroll",()=>{const width=track.clientWidth||1;const nearest=Math.max(0,Math.min(2,Math.round(track.scrollLeft/width)));if(nearest!==active){active=nearest;update();}},{passive:true});
+ 
  track.addEventListener("touchstart",e=>{const t=e.changedTouches[0];touchStartX=t.clientX;touchStartY=t.clientY;},{passive:true});
  track.addEventListener("touchend",e=>{if(touchStartX===null)return;const t=e.changedTouches[0],dx=t.clientX-touchStartX,dy=t.clientY-touchStartY;touchStartX=touchStartY=null;if(Math.abs(dx)>35&&Math.abs(dx)>Math.abs(dy)*1.15)goTo(active+(dx<0?1:-1));},{passive:true});
  track.addEventListener("keydown",e=>{if(e.key==="ArrowLeft"){e.preventDefault();goTo(active-1);}if(e.key==="ArrowRight"){e.preventDefault();goTo(active+1);}});
  const requested=new URLSearchParams(location.search).get("portal");
  const requestedIndex={management:0,teacherstaff:1,family:2,parent:2,student:2}[requested];
  if(Number.isInteger(requestedIndex))active=requestedIndex;
- update();track.scrollLeft=slides[active].offsetLeft;
+ update();
 })();
 async function loadPublicNoticeBoard(){
  const section=document.getElementById("notices");if(!section||!client)return;
@@ -1977,7 +1977,7 @@ async function loadPublicNoticeBoard(){
  const initialPortalIndex={management:0,teacherstaff:1,family:2,parent:2,student:2}[requestedPortal]??0;
  const initialCategory=slides[initialPortalIndex]?.querySelector(".feature-category-toggle");
  if(initialCategory)initialCategory.click();
- track.scrollLeft=slides[initialPortalIndex]?.offsetLeft||0;
+ slides[initialPortalIndex]?.scrollIntoView({block:"start"});
  track.addEventListener("click",e=>{
   const roleButton=e.target.closest("[data-role-login]");
   if(roleButton){const role=roleButton.dataset.roleLogin;if(role==="management")openAdmin();else openRoleLogin(role);return}
