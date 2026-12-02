@@ -391,3 +391,13 @@ body.authenticated-workspace #aiWidget{display:block!important;visibility:visibl
 .portal-slide-track{display:flex!important;flex-direction:column!important;overflow:visible!important;gap:12px!important;scroll-snap-type:none!important}
 .portal-slide{flex:0 0 auto!important;width:auto!important;min-width:0!important;scroll-snap-align:none!important}
 .portal-slider{overflow:visible!important}
+
+/* All three role dashboards stay expanded and visible together. */
+#portalSlideTrack.portal-slide-track{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px!important;overflow:visible!important;}
+#portalSlideTrack>.portal-slide{width:auto!important;min-width:0!important;}
+#portalSlideTrack .feature-shortcut-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0!important;}
+#portalSlideTrack .feature-shortcut-grid[hidden]{display:grid!important;}
+#portalSlideTrack .feature-slide-actions{display:flex!important;flex-wrap:wrap;gap:8px;}
+#portalSlideTrack .portal-slide-heading{cursor:default;}
+@media(max-width:900px){#portalSlideTrack.portal-slide-track{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:620px){#portalSlideTrack.portal-slide-track{grid-template-columns:minmax(0,1fr);}}
