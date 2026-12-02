@@ -1992,9 +1992,12 @@ async function loadPublicNoticeBoard(){
   roleOptions.forEach(([role,icon,label])=>{const b=document.createElement("button");b.type="button";b.className="feature-shortcut portal-role-login";b.dataset.roleLogin=role;b.innerHTML='<span aria-hidden="true">'+icon+'</span><b>'+label+'</b><small>लॉगिन / Login</small>';grid.prepend(b)});
   slide.append(extra);
  });
- /* Open the first portal on initial load; switching tabs opens that portal's feature grid. */
- const firstCategory=slides[0]?.querySelector(".feature-category-toggle");
- if(firstCategory)firstCategory.click();
+ /* Open the requested portal on first load, not always Management.
+    All three role portals stay inside this single swipeable app. */
+ const requestedPortal=new URLSearchParams(location.search).get("portal");
+ const initialPortalIndex={management:0,teacherstaff:1,family:2,parent:2,student:2}[requestedPortal]??0;
+ const initialCategory=slides[initialPortalIndex]?.querySelector(".feature-category-toggle");
+ if(initialCategory)initialCategory.click();
  track.addEventListener("click",e=>{
   const roleButton=e.target.closest("[data-role-login]");
   if(roleButton){const role=roleButton.dataset.roleLogin;if(role==="management")openAdmin();else openRoleLogin(role);return}
