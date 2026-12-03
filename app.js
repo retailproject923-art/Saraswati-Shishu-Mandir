@@ -1964,6 +1964,7 @@ async function loadPublicNoticeBoard(){
    const b=document.createElement("button");b.type="button";b.className="feature-shortcut";if(id==="donation")b.dataset.publicDonation="1";else b.dataset.module=id;
    b.setAttribute("aria-label",m.title+" — खोलें");b.innerHTML='<span>'+(iconMap[id]||"📱")+'</span><b>'+m.title+'</b>';grid.append(b);
   });
+  const galleryTile=document.createElement("button");galleryTile.type="button";galleryTile.className="feature-shortcut";galleryTile.dataset.publicGallery="1";galleryTile.setAttribute("aria-label","स्कूल गैलरी खोलें");galleryTile.innerHTML='<span>🖼️</span><b>स्कूल गैलरी</b>';grid.append(galleryTile);
   const roleOptions=index===0?[["management","🛡️","Management Login"]]:index===1?[["teacher","👩‍🏫","Teacher Login"],["staff","🏫","Staff Login"]]:[["parent","👨‍👩‍👧","Parent + Student Login"],["student","🎒","Student Login"]];
   const loginActions=document.createElement("div");loginActions.className="portal-login-actions";
   roleOptions.forEach(([role,icon,label])=>{const b=document.createElement("button");b.type="button";b.className="portal-role-login";b.dataset.roleLogin=role;b.innerHTML='<span aria-hidden="true">'+icon+'</span><b>'+label+'</b>';loginActions.append(b)});
@@ -1976,6 +1977,7 @@ async function loadPublicNoticeBoard(){
   const roleButton=e.target.closest("[data-role-login]");
   if(roleButton){const role=roleButton.dataset.roleLogin;if(role==="management")openAdmin();else openRoleLogin(role);return}
   const donation=e.target.closest("[data-public-donation]");if(donation){showPortal("donation");return}
+  const gallery=e.target.closest("[data-public-gallery]");if(gallery){showPortal("schoolGallery");return}
   const card=e.target.closest("[data-module]");if(card&&track.contains(card))openModule(card.dataset.module)
  });
  const gallery=document.getElementById("schoolGalleryPublic");if(gallery&&!gallery.querySelector(".gallery-back-app")){const back=document.createElement("button");back.type="button";back.className="outline gallery-back-app";back.textContent="← ऐप के फीचर पर वापस";back.addEventListener("click",()=>showPortal("home"));gallery.prepend(back)}
