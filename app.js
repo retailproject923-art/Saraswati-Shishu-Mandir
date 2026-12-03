@@ -1042,7 +1042,9 @@ function syncAppBackButton(){
  b.textContent=document.documentElement.lang==="en"?"← Back":"← वापस";
  b.setAttribute("aria-label",document.documentElement.lang==="en"?"Go back":"पिछले पेज पर वापस जाएँ");
  b.inert=false;b.removeAttribute("inert");
- b.hidden=!(dialogOpen||visible("moduleDetail")||visible("roleDashboard")||visible("adminPanel")||visible("donationPage")||visible("schoolGalleryPublic")||visible("helpPortal")||visible("modulePortal")||!!portalMode);
+ const shouldShow=dialogOpen||activeModuleId!==null||visible("moduleDetail")||visible("roleDashboard")||visible("adminPanel")||visible("donationPage")||visible("schoolGalleryPublic")||visible("helpPortal")||visible("modulePortal")||!!portalMode;
+ b.hidden=!shouldShow;
+ if(shouldShow){b.removeAttribute("hidden");b.style.setProperty("display","inline-flex","important")}else{b.style.removeProperty("display")}
 }
 function showPortal(page){
  closeModule();
