@@ -279,7 +279,7 @@ async function showAdmin(session){
  document.body.classList.remove("single-role-portal");
  if(portalTrack){portalTrack.style.overflowX="";portalTrack.style.scrollSnapType="";portalTrack.style.touchAction="";}
  prepareAuthenticatedWorkspace("adminPanel");
- $("adminPanel").classList.remove("hidden");ensureManagementQuickActions();bindManagementExtraModules();ensureManagementTaskPanel();if($("managementTaskSection"))$("managementTaskSection").hidden=true;ensureLiveClassManagementPanel();const livePage=$("managementLivePage");if(livePage&&$("liveClassManagementSection"))livePage.append($("liveClassManagementSection"));loadTeacherClassAssignmentOptions();loadManagementNotices();loadSchoolGalleryAdmin();loadSchoolDonationsAdmin();$("adminPanel").scrollIntoView({behavior:"smooth"});
+ $("adminPanel").classList.remove("hidden");syncAppBackButton();ensureManagementQuickActions();bindManagementExtraModules();ensureManagementTaskPanel();if($("managementTaskSection"))$("managementTaskSection").hidden=true;ensureLiveClassManagementPanel();const livePage=$("managementLivePage");if(livePage&&$("liveClassManagementSection"))livePage.append($("liveClassManagementSection"));loadTeacherClassAssignmentOptions();loadManagementNotices();loadSchoolGalleryAdmin();loadSchoolDonationsAdmin();$("adminPanel").scrollIntoView({behavior:"smooth"});
  loadCodeAssignmentStudentOptions();loadAdminAds();loadPaymentAccountsAdmin();loadProductsAdmin();loadStoreOrdersAdmin();loadSchoolUsers();loadManagementDistributionAdmin();loadFeesAdmin();loadTeacherAttendanceAdmin();loadSalaryAdmin();loadSystemHealthAdmin();loadManagementAccessAdmin();
  const targets={overview:"adminPanel",users:"userApprovalSection",classes:"teacherClassAssignmentSection",tasks:"managementTaskSection",students:"studentManagementForm",parents:"userApprovalSection",fees:"feeManagementSection",paymentinfo:"paymentAccountForm",expenses:"adminPanel",salary:"salaryManagementSection",attendance:"teacherAttendanceSection",staffattendance:"teacherAttendanceSection",timetable:"adminPanel",results:"adminPanel",notices:"adminPanel",grievance:"adminPanel",ads:"adForm",store:"productForm",live:"managementLivePage"};
  const target=$(targets[requestedModule]||"adminPanel");target?.scrollIntoView({behavior:"smooth",block:"start"});
@@ -945,6 +945,31 @@ async function uploadSchoolGalleryPost(form){
 const galleryDescription=$("schoolGalleryPostDescription");
 galleryDescription?.addEventListener("input",()=>{const count=galleryDescription.value.trim()?galleryDescription.value.trim().split(/\s+/).filter(Boolean).length:0;$("schoolGalleryWordCount").textContent=count+" / 500 शब्द";$("schoolGalleryWordCount").style.color=count>500?"#b42318":""});
 $("schoolGalleryPostForm")?.addEventListener("submit",e=>{e.preventDefault();uploadSchoolGalleryPost(e.currentTarget)});
+function ensureAppBackButton(){
+ let b=$("appBackButton");if(b)return b;
+ b=document.createElement("button");b.id="appBackButton";b.type="button";b.className="outline";b.textContent="← Back";
+ b.setAttribute("aria-label","पिछले पेज पर वापस जाएँ");
+ b.style.cssText="position:fixed;top:max(12px,env(safe-area-inset-top));left:12px;z-index:2147483000;border-radius:999px;padding:10px 16px;background:#fff;color:#17324d;border:1px solid #cbd5e1;box-shadow:0 4px 16px rgba(0,0,0,.16);font-weight:700";
+ b.hidden=true;
+ b.addEventListener("click",async()=>{
+  if($("loginDialog")?.open){$("loginDialog").close();syncAppBackButton();return}
+  if($("resetDialog")?.open){$("resetDialog").close();syncAppBackButton();return}
+  if($("moduleDetail")&&!$("moduleDetail").classList.contains("hidden")){closeModule();return}
+  if($("roleDashboard")&&!$("roleDashboard").classList.contains("hidden")){await client?.auth.signOut();showPortal("home");return}
+  if($("adminPanel")&&!$("adminPanel").classList.contains("hidden")){
+   const innerBack=$("managementFocusBack");if(innerBack&&!innerBack.hidden){innerBack.click();return}
+   showPortal("home");return;
+  }
+  if(portalMode){location.href="/";return}
+  showPortal("home");
+ });
+ document.body.append(b);return b;
+}
+function syncAppBackButton(){
+ const b=ensureAppBackButton();
+ const visible=id=>!!$(id)&&!$(id).classList.contains("hidden");
+ b.hidden=!(visible("loginDialog")||visible("resetDialog")||visible("moduleDetail")||visible("roleDashboard")||visible("adminPanel")||visible("donationPage")||visible("schoolGalleryPublic")||visible("helpPortal")||visible("modulePortal")||!!portalMode);
+}
 function showPortal(page){
  closeModule();
  const mainNav=document.querySelector(".main-nav");if(mainNav){mainNav.hidden=false;mainNav.style.removeProperty("display")}
@@ -962,10 +987,11 @@ function showPortal(page){
  $("helpPortal").classList.toggle("hidden",page!=="help");
  ["adsSection","notices","help","assistant","adminPanel","roleDashboard"].forEach(id=>{const el=$(id);if(el)el.classList.add("hidden")});
  if(home){document.body.classList.remove("app-shell-mode");$("adsSection").classList.remove("hidden");$("notices").classList.remove("hidden");$("help").classList.add("hidden")}
- if(schoolGallery){loadSchoolGalleryPublic();$("schoolGalleryPublic").scrollIntoView({behavior:"auto",block:"start"});return}
- if(page==="help"){renderHelpOptions();$("helpPortal").scrollIntoView({behavior:"smooth"});return}
- if(donation){renderDonationPage();$("donationPage").scrollIntoView({behavior:"smooth"});return}
+ if(schoolGallery){loadSchoolGalleryPublic();$("schoolGalleryPublic").scrollIntoView({behavior:"auto",block:"start"});syncAppBackButton();return}
+ if(page==="help"){renderHelpOptions();$("helpPortal").scrollIntoView({behavior:"smooth"});syncAppBackButton();return}
+ if(donation){renderDonationPage();$("donationPage").scrollIntoView({behavior:"smooth"});syncAppBackButton();return}
  if(!home){$("portalTitle").textContent=navLabels[page]||"School Systems";$("portalIntro").textContent="किसी सिस्टम पर टैप करें। उसकी जानकारी, उपयोग और उपलब्धता खुलेगी।";renderModules(moduleData.filter(m=>m.group===navGroups[page]));$("modulePortal").scrollIntoView({behavior:"smooth"})}
+ syncAppBackButton();
 }
 moduleData.forEach(m=>{if(m.en){schoolHiToEn[m.title]=m.en;schoolEnToHi[m.en]=m.title;}});
 function renderModules(items){
@@ -997,7 +1023,7 @@ function openModule(id){
  const wasOpen=activeModuleId!==null;
  if(!wasOpen){moduleReturnFocus=document.activeElement;moduleScrollY=window.scrollY}
  activeModuleId=id;
- if(detail){detail.dataset.activeModule=id;detail.classList.remove("hidden");detail.setAttribute("aria-hidden","false");if(!wasOpen)isolateModuleDialog()}
+ if(detail){detail.dataset.activeModule=id;detail.classList.remove("hidden");detail.setAttribute("aria-hidden","false");if(!wasOpen)isolateModuleDialog()}syncAppBackButton();
  const host=$("detailContent");host.innerHTML="";
  const english=document.documentElement.lang==="en";
  const addText=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;host.append(el);return el};
@@ -1036,7 +1062,7 @@ function closeModule(){
  if(detail){detail.classList.add("hidden");detail.setAttribute("aria-hidden","true");delete detail.dataset.activeModule}
  activeModuleId=null;restoreModuleDialog();
  if(moduleReturnFocus&&moduleReturnFocus.isConnected){moduleReturnFocus.focus({preventScroll:true})}
- moduleReturnFocus=null;window.scrollTo({top:moduleScrollY,behavior:"auto"});
+ moduleReturnFocus=null;window.scrollTo({top:moduleScrollY,behavior:"auto"});syncAppBackButton();
 }
 document.addEventListener("keydown",e=>{
  const detail=$("moduleDetail");if(!detail||detail.classList.contains("hidden"))return;
@@ -1689,7 +1715,7 @@ async function renderRoleDashboard(session,profile){
  $("roleDashboardTitle").textContent=profile.full_name|| (english?"School user":"विद्यालय यूजर");
  $("roleDashboardRole").textContent=(english?"Your role: ":"आपकी भूमिका: ")+(roleLabels[profile.role]||profile.role);
  host.innerHTML='<p class="muted">'+(english?"Loading your school information…":"आपकी स्कूल जानकारी लोड हो रही है…")+'</p>';
- $("roleDashboard").classList.remove("hidden");
+ $("roleDashboard").classList.remove("hidden");syncAppBackButton();
  $("roleDashboard").scrollIntoView({behavior:"smooth",block:"start"});
  const noticeRes=await client.from("notices").select("title,body,target_audience,published_at").eq("is_published",true).order("published_at",{ascending:false}).limit(50);
  let content="";
