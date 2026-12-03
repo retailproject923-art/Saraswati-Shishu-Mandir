@@ -1946,6 +1946,24 @@ async function loadPublicNoticeBoard(){
  slides.forEach((slide,index)=>{
   slide.innerHTML="";
   slide.setAttribute("aria-label",titles[index]);
+  const heading=document.createElement("div");
+  heading.className="portal-slide-heading";
+  const headingTitle=document.createElement("h3");
+  headingTitle.textContent=titles[index];
+  heading.append(headingTitle);
+  slide.append(heading);
+  const loginActions=document.createElement("div");
+  loginActions.className="portal-login-actions";
+  const addLogin=(label,icon,handler)=>{
+   const button=document.createElement("button");
+   button.type="button";button.className="portal-login-button primary";
+   button.innerHTML='<span aria-hidden="true">'+icon+'</span><b>'+label+'</b>';
+   button.addEventListener("click",handler);loginActions.append(button);
+  };
+  if(index===0)addLogin("Management Login","🔐",()=>openAdmin());
+  if(index===1){addLogin("Teacher Login","👩‍🏫",()=>openRoleLogin("teacher"));addLogin("Staff Login","🧑‍💼",()=>openRoleLogin("staff"));}
+  if(index===2){addLogin("Parent Login","👨‍👩‍👧",()=>openRoleLogin("parent"));addLogin("Student Login","🎓",()=>openRoleLogin("student"));}
+  slide.append(loginActions);
   const grid=document.createElement("div");
   grid.className="feature-shortcut-grid";
   buckets[index].forEach(f=>{

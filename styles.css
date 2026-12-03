@@ -535,3 +535,20 @@ body.app-shell-mode .portal-slider-controls,body.app-shell-mode #portalSlideDots
 body.app-shell-mode #schoolApps{height:calc(100dvh - 64px)!important;min-height:0!important;padding-bottom:12px!important}
 body.app-shell-mode #portalSlideTrack{height:100%!important;overflow-x:auto!important;scroll-snap-type:x mandatory!important}
 body.app-shell-mode #portalSlideTrack>.portal-slide{overflow-y:auto!important}
+
+
+/* 2026-12-03: icon-first portal tiles and clearly separate role login actions */
+body.app-shell-mode #portalSlideTrack .portal-slide-heading{display:block!important;margin:0 0 8px!important}
+body.app-shell-mode #portalSlideTrack .portal-slide-heading h3{font-size:17px!important;font-weight:800!important}
+body.app-shell-mode #portalSlideTrack .feature-shortcut{position:relative!important;gap:0!important}
+body.app-shell-mode #portalSlideTrack .feature-shortcut>b{
+ position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;
+ overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important;
+}
+body.app-shell-mode #portalSlideTrack .feature-shortcut>span{font-size:clamp(28px,7vw,42px)!important}
+body.app-shell-mode #portalSlideTrack .feature-shortcut:focus-visible{outline:3px solid #b7791f!important;outline-offset:2px!important}
+body.app-shell-mode .portal-login-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin:8px 0 10px!important}
+body.app-shell-mode .portal-login-button{min-width:0!important;min-height:42px!important;padding:8px 5px!important;font-size:12px!important;border-radius:11px!important}
+body.app-shell-mode .portal-login-button span{font-size:17px!important}
+body.app-shell-mode .portal-login-button b{font-size:11px!important}
+body.app-shell-mode #portalSlideTrack .feature-shortcut-grid{margin:8px 0 0!important}
