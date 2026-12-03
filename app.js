@@ -261,7 +261,7 @@ async function showAdmin(session){
  if(error||!profile||!profile.is_active){$("loginStatus").textContent=error?"प्रोफाइल जाँच नहीं हुई: "+error.message:"यह अकाउंट सक्रिय नहीं है।";await client.auth.signOut();if(!$("loginDialog").open)$("loginDialog").showModal();return}
  if(portalMode){
   const allowedPortalRoles=({management:["owner","principal","management","accountant"],family:["parent","student"],teacherstaff:["teacher","staff"],accountant:["accountant"],parent:["parent"],student:["student"],teacher:["teacher"],staff:["staff"]})[portalMode]||[portalMode];
-  if(!allowedPortalRoles.includes(profile.role)){await client.auth.signOut();location.replace("/"+(portalMode==="accountant"?"accountant":portalMode)+".html");return}
+  if(!allowedPortalRoles.includes(profile.role)){await client.auth.signOut();location.replace("/?portal="+encodeURIComponent(portalMode));return}
   document.body.classList.add("role-portal-mode");document.body.dataset.portalMode=portalMode;
  }
  if(pendingLoginRole){const allowed=pendingLoginRole==="management"?["owner","principal","management","accountant"].includes(profile.role):profile.role===pendingLoginRole;if(!allowed){$("loginStatus").textContent="इस सेक्शन के लिए सही भूमिका वाला अकाउंट इस्तेमाल करें।";await client.auth.signOut();$("loginDialog").showModal();return}}
