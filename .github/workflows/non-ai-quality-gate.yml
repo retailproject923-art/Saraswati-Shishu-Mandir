@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   non-ai-quality:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       PREVIEW_BASE_URL: https://saraswati-shishu-mandir-git-fix-bo-3a566a-retailproject923-6937.vercel.app
