@@ -23,7 +23,7 @@ if(client){setInterval(()=>verifyActiveSchoolAccount(),15000);window.addEventLis
 const portalMode=new URLSearchParams(location.search).get("portal");
 function fixRishikaName(value){return String(value??"").replace(/रीवीसा|रीविसा|रीवीशा|रीवीका|रीविका|रिवीसा|रीसिका|ऋषिका|रिशिका/g,"ऋषिका").replace(/Reevisa|Reevika|Reevica|Reevisha|Revisa|Rivisa|Rivika|Risika|Rishika/gi,"Rishika");}
 
-$("year").textContent=new Date().getFullYear();
+const yearLabel=$("year");if(yearLabel)yearLabel.textContent=String(new Date().getFullYear());
 let currentAds=[],adIndex=0,slideTimer=null,editingId=null,pendingLoginRole=null,pendingModuleId=null;
 const cachedAds=()=>{try{return JSON.parse(localStorage.getItem("school_ads_cache")||"[]")}catch{return []}};
 function renderAds(ads){currentAds=ads||[];const section=$("adsSection"),slider=$("adSlider"),dots=$("adDots");if(!currentAds.length){section.classList.add("hidden");return}section.classList.remove("hidden");adIndex=0;showAd();dots.innerHTML=currentAds.map((_,i)=>`<span class="${i===0?"active":""}"></span>`).join("");}
