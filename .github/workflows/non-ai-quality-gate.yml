@@ -126,6 +126,7 @@ jobs:
             await page.waitForSelector('#moduleDetail:not(.hidden)');
             const back=page.locator('#appBackButton');
             await back.waitFor({state:'visible'});
+            assert.equal(await back.getAttribute('inert'),null,'global Back button must remain interactive while the module dialog is open');
             const rect=await back.boundingBox();
             const viewport=page.viewportSize();
             assert.ok(rect && viewport.height-(rect.y+rect.height)<=40,'Back button is not anchored to the bottom safe area');
@@ -140,8 +141,18 @@ jobs:
             await page.locator('#portalSlideTrack').evaluate(el=>el.scrollTo({left:el.clientWidth,behavior:'instant'}));
             await page.waitForTimeout(300);
             assert.equal(await page.locator('#portalSlideTrack .portal-slide').nth(1).locator('.feature-shortcut').count(),10);
+            for (const path of ['/teacher.html','/staff.html','/parent.html','/student.html','/family.html','/management.html','/accountant.html']) {
+              await page.goto(process.env.PREVIEW_BASE_URL+path,{waitUntil:'domcontentloaded',timeout:30000});
+              const portalBack=page.locator('#portalBottomBack');
+              await portalBack.waitFor({state:'visible'});
+              const style=await portalBack.evaluate(el=>getComputedStyle(el).position);
+              const box=await portalBack.boundingBox();
+              const vp=page.viewportSize();
+              assert.equal(style,'fixed',path+' Back button must be fixed');
+              assert.ok(box && vp.height-(box.y+box.height)<=40,path+' Back button must be at the bottom');
+            }
             assert.equal(pageErrors.length,0,'uncaught browser errors: '+pageErrors.join(' | '));
-            console.log('PASS: three portals, 16/10/12 feature tiles, tab state, module open/close, bottom Back button, mobile and tablet viewports; AI excluded.');
+            console.log('PASS: three portals, 16/10/12 feature tiles, module open/close, interactive bottom Back button, all standalone role pages, mobile and tablet viewports; AI excluded.');
           } finally {
             await browser.close();
           }
