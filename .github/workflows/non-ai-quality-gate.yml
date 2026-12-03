@@ -48,7 +48,7 @@ jobs:
           const htmlFiles = ['index.html','teacher.html','staff.html','parent.html','student.html','management.html','accountant.html','family.html','fee-payment.html'];
           for (const file of htmlFiles) {
             const html = fs.readFileSync(file,'utf8');
-            const ids = [...html.matchAll(/\\bid=["']([^"']+)["']/g)].map(x=>x[1]);
+            const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(x=>x[1]);
             const dupes = ids.filter((id,i)=>ids.indexOf(id)!==i);
             assert.equal(dupes.length,0,file+' contains duplicate IDs: '+[...new Set(dupes)].join(', '));
           }
@@ -84,8 +84,14 @@ jobs:
           }
           for (const table of ['profiles','students','fee_invoices']) {
             const r = await fetch(supabaseUrl+'/rest/v1/'+table+'?select=id&limit=1',{headers:{apikey:key}});
-            assert.ok([401,403].includes(r.status),'private table exposed: '+table+' HTTP '+r.status);
-            console.log('PASS private data blocked',table,r.status);
+            if ([401,403].includes(r.status)) {
+              console.log('PASS private data blocked',table,r.status);
+            } else {
+              assert.equal(r.status,200,'unexpected private table response for '+table+': '+r.status);
+              const rows = await r.json();
+              assert.equal(rows.length,0,'private rows leaked from '+table);
+              console.log('PASS RLS returns no anonymous rows',table);
+            }
           }
           NODE
       - name: Browser smoke tests (no AI)
