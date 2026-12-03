@@ -1313,8 +1313,9 @@ async function openStorePage(){
    if(childrenError){status.textContent="बच्चे का रिकॉर्ड नहीं खुला: "+childrenError.message;return}
    const select=document.createElement("select");select.id="storeChild";select.required=true;select.innerHTML="<option value=''>बच्चे का चयन करें</option>"+(children||[]).map(s=>'<option value="'+escapeAttr(s.id)+'">'+escapeHtml(s.student_name)+' — '+escapeHtml(s.admission_no||"")+'</option>').join("");cart.prepend(select);
    if((children||[]).length===1)select.value=children[0].id;
+   const method=document.createElement("select");method.id="storePaymentMethod";method.innerHTML="<option value=\"upi\">UPI — PhonePe / Google Pay / अन्य UPI</option><option value=\"cash_on_delivery\">Cash on Delivery (डिलीवरी पर नकद)</option><option value=\"card\" disabled>Credit / Debit Card — भुगतान गेटवे सेट होने पर</option>";cart.append(method);
    const ref=document.createElement("input");ref.id="storePaymentRef";ref.placeholder="UPI Transaction ID / UTR (भुगतान के बाद)";cart.append(ref);
-   const checkout=document.createElement("button");checkout.className="primary";checkout.textContent="ऑर्डर भेजें";checkout.addEventListener("click",placeStoreOrder);cart.append(checkout);
+   const checkout=document.createElement("button");checkout.className="primary";checkout.textContent="ऑर्डर करें और भुगतान विकल्प खोलें";checkout.addEventListener("click",placeStoreOrder);cart.append(checkout);
    const payment=document.createElement("div");payment.id="storePaymentInfo";cart.append(payment);renderParentStorePaymentInfo(payment);
    const history=document.createElement("section");history.id="parentStoreOrderHistory";history.className="store-order";host.append(history);await loadParentStoreOrderHistory(session.user.id);
   }
@@ -1331,9 +1332,17 @@ async function placeStoreOrder(){
  const studentId=$("storeChild")?.value;if(!studentId){$("storeStatus").textContent="कृपया बच्चे का चयन करें।";return}
  if(!storeCart.length){$("storeStatus").textContent="कार्ट खाली है।";return}
  const items=storeCart.map(x=>({product_id:x.id,quantity:x.qty}));
- const {data:orderId,error}=await client.rpc("place_school_store_order",{p_student_id:studentId,p_items:items,p_payment_reference:$("storePaymentRef")?.value.trim()||null});
+ const paymentMethod=$("storePaymentMethod")?.value||"upi";
+ const {data:orderId,error}=await client.rpc("place_school_store_order_v2",{p_student_id:studentId,p_items:items,p_payment_reference:$("storePaymentRef")?.value.trim()||null,p_payment_method:paymentMethod});
  if(error){$("storeStatus").textContent="ऑर्डर नहीं बना: "+error.message;return}
- $("storeStatus").textContent="ऑर्डर #"+String(orderId).slice(0,8)+" भेज दिया गया। स्टॉक अपडेट हो गया है। भुगतान स्कूल के QR/UPI से करें और Transaction ID ऑफिस को दें। ऑफिस सत्यापन के बाद Paid स्थिति करेगा।";
+ const total=storeCart.reduce((sum,x)=>sum+x.price*x.qty,0);
+ $("storeStatus").textContent="ऑर्डर #"+String(orderId).slice(0,8)+" भेज दिया गया। कुल ₹"+total.toFixed(2)+"। "+(paymentMethod==="cash_on_delivery"?"Cash on Delivery चुना गया है। डिलीवरी पर नकद दें।":"अब UPI ऐप में भुगतान पूरा करें; UTR बाद में दर्ज करें।");
+ if(paymentMethod==="upi"){
+  const {data:accounts}=await client.from("school_payment_accounts").select("account_holder,upi_id").eq("account_purpose","store").eq("is_active",true).not("upi_id","is",null).limit(1);
+  const account=accounts?.[0];
+  if(account?.upi_id){const link="upi://pay?pa="+encodeURIComponent(account.upi_id)+"&pn="+encodeURIComponent(account.account_holder||"School Store")+"&am="+encodeURIComponent(total.toFixed(2))+"&cu=INR&tn="+encodeURIComponent("School Store Order "+String(orderId).slice(0,8));const a=document.createElement("a");a.href=link;a.className="primary";a.textContent="PhonePe / Google Pay / UPI से ₹"+total.toFixed(2)+" भुगतान करें";$("storeStatus").append(document.createTextNode(" "),a)}
+  else $("storeStatus").append(document.createTextNode(" स्कूल का UPI ID अभी सेट नहीं है; QR/अकाउंट विवरण देखकर भुगतान करें।"));
+ }
  storeCart=[];saveStoreCart();renderStoreCart();if(storeCurrentUserId)await loadParentStoreOrderHistory(storeCurrentUserId);
 }
 
@@ -1828,7 +1837,7 @@ async function renderRoleDashboard(session,profile){
   content+='<section class="admin-section"><h3>📋 आपके टास्क / कार्य</h3><div class="admin-list">'+((taskRes.data||[]).map(t=>'<article class="admin-record"><b>'+escapeHtml(t.title)+'</b><small>अंतिम तिथि: '+escapeHtml(roleDate(t.due_date))+' · '+escapeHtml(t.status)+'</small>'+(t.description?'<p>'+escapeHtml(t.description)+'</p>':"")+(t.status!=="completed"?'<button type="button" class="outline" data-complete-task="'+t.id+'">पूरा किया</button>':'<small>पूरा हो गया</small>')+'</article>').join("")||'<p>अभी कोई टास्क नहीं मिला।</p>')+'</div></section>';
  }
 
- if(profile.role==="teacher"){
+ if(["teacher","staff"].includes(profile.role)){
   const [assignRes,homeworkRes,attendanceRes,salaryRes]=await Promise.all([
    client.from("class_subjects").select("class_id,subject_id,classes(class_name,section),subjects(subject_name)").eq("teacher_id",session.user.id),
    client.from("homework").select("title,subject,due_date,class_id,created_at,attachment_path").eq("assigned_by",session.user.id).order("created_at",{ascending:false}).limit(20),
