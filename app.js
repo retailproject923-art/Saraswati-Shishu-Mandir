@@ -1975,7 +1975,7 @@ async function loadPublicNoticeBoard(){
  // Exact dashboard counts: Management 16, Teacher + Staff 10, Parent + Student 12.
  // Login tiles are included in these totals; all tiles remain visible.
  const buckets=[
-  ["overview","users","classes","tasks","ads","fees","paymentinfo","expenses","salary","students","attendance","staffattendance","results","notices","store"],
+  ["overview","users","classes","live","ads","fees","paymentinfo","expenses","salary","students","attendance","staffattendance","results","notices","store"],
   ["teacher","live","timetable","staffattendance","attendance","homework","results","notices","fees"],
   ["homework","live","fees","paymentinfo","store","notices","grievance","students","parents","attendance","results"]
  ];
