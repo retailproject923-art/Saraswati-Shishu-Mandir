@@ -968,7 +968,8 @@ function ensureAppBackButton(){
 function syncAppBackButton(){
  const b=ensureAppBackButton();
  const visible=id=>!!$(id)&&!$(id).classList.contains("hidden");
- b.hidden=!(visible("loginDialog")||visible("resetDialog")||visible("moduleDetail")||visible("roleDashboard")||visible("adminPanel")||visible("donationPage")||visible("schoolGalleryPublic")||visible("helpPortal")||visible("modulePortal")||!!portalMode);
+ const dialogOpen=!!$("loginDialog")?.open||!!$("resetDialog")?.open;
+ b.hidden=!(dialogOpen||visible("moduleDetail")||visible("roleDashboard")||visible("adminPanel")||visible("donationPage")||visible("schoolGalleryPublic")||visible("helpPortal")||visible("modulePortal")||!!portalMode);
 }
 function showPortal(page){
  closeModule();
@@ -2024,6 +2025,7 @@ async function loadPublicNoticeBoard(){
 (function initFeatureSwipeApp(){
  const track=document.getElementById("portalSlideTrack");if(!track)return;
  document.body.classList.add("portal-app-mode");
+ ensureAppBackButton();syncAppBackButton();
  loadPublicNoticeBoard();
  const slides=[...track.querySelectorAll(".portal-slide")];
  // Exact dashboard counts: Management 16, Teacher + Staff 10, Parent + Student 12.
