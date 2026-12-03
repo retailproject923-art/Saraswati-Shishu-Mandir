@@ -369,7 +369,7 @@ $("salaryForm")?.addEventListener("submit",async e=>{
  if(!result.error){e.target.reset();$("salaryMonth").value=new Date().toISOString().slice(0,7);loadSalaryAdmin()}
 });
 
-const distributionRoleLinks={owner:"/management.html",principal:"/management.html",management:"/management.html",accountant:"/accountant.html",teacher:"/teacher.html",parent:"/parent.html",student:"/student.html",staff:"/staff.html"};
+const distributionRoleLinks={owner:"/?portal=management",principal:"/?portal=management",management:"/?portal=management",accountant:"/?portal=management",teacher:"/?portal=teacherstaff",staff:"/?portal=teacherstaff",parent:"/?portal=family",student:"/?portal=family"};
 let distributionProfiles=[];
 async function loadManagementDistributionAdmin(){
  const select=$("distributionUserSelect"),host=$("distributionPortalList"),section=$("managementDistributionSection");
@@ -404,7 +404,7 @@ async function loadSchoolUsers(){
  const host=$("schoolUserList");if(!host||!client)return;
  const {data,error}=await client.from("profiles").select("id,full_name,phone,login_id,role,is_active,created_at").order("created_at",{ascending:false}).limit(150);
  if(error){host.textContent="यूजर सूची नहीं खुली: "+error.message;return}
- const portalUrls={owner:"/management.html",principal:"/management.html",management:"/management.html",accountant:"/accountant.html",teacher:"/teacher.html",parent:"/parent.html",student:"/student.html",staff:"/staff.html"};
+ const portalUrls={owner:"/?portal=management",principal:"/?portal=management",management:"/?portal=management",accountant:"/?portal=management",teacher:"/?portal=teacherstaff",staff:"/?portal=teacherstaff",parent:"/?portal=family",student:"/?portal=family"};
  host.innerHTML=(data||[]).map(u=>{
   const url=portalUrls[u.role];
   const link=url?'<div class="record-actions"><a class="outline" href="'+url+'" target="_blank" rel="noopener">इस रोल का अलग ऐप / URL खोलें</a></div>':"";
