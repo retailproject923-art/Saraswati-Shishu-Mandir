@@ -48,7 +48,7 @@ export default async function handler(req,res){
   const pr=await fetch(SUPABASE_URL+"/rest/v1/profiles?id=eq."+encodeURIComponent(caller.id)+"&select=role,is_active",{headers});
   const profiles=await pr.json().catch(()=>[]);
   const admin=profiles?.[0];
-  if(!admin?.is_active||!["owner","principal","management","accountant"].includes(admin.role))return json(res,403,{error:"केवल सक्रिय Management/Owner अकाउंट यह काम कर सकता है।"});
+  if(!admin?.is_active||!["owner","principal","management"].includes(admin.role))return json(res,403,{error:"केवल सक्रिय Management/Owner अकाउंट यह काम कर सकता है।"});
   if(action==="list_codes"){
    const list=await fetch(SUPABASE_URL+"/rest/v1/school_access_codes?select=id,code,assigned_role,assigned_user_id,is_active,created_at,assigned_at&order=created_at.asc&limit=2000",{headers});
    const codes=await list.json().catch(()=>[]);
