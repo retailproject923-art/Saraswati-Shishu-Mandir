@@ -431,3 +431,12 @@ body.portal-app-mode #portalSlideTrack>.portal-slide{display:block!important;fle
 body.portal-app-mode .portal-share-page{display:flex;align-items:center;justify-content:center;gap:8px;width:max-content;max-width:calc(100% - 28px);margin:14px auto 4px;padding:10px 16px;border:1px solid #7b2d26;border-radius:12px;background:#fff;color:#7b2d26;font:700 13px system-ui,-apple-system,"Noto Sans Devanagari",sans-serif;cursor:pointer}
 body.portal-app-mode .portal-share-page span{font-size:18px}
 body.portal-app-mode .portal-share-page:active{transform:scale(.98)}
+
+
+/* Per-portal feature search */
+body.portal-app-mode .portal-feature-search-form{display:flex;align-items:center;gap:10px;width:100%;margin:10px 0 16px;padding:0 2px;box-sizing:border-box}
+body.portal-app-mode .portal-feature-search{display:block;flex:1;min-width:0;width:100%;height:44px;padding:10px 14px;border:1px solid #d9c8b8;border-radius:12px;background:#fff;color:#332923;font:500 14px system-ui,-apple-system,"Noto Sans Devanagari",sans-serif;outline:none;box-sizing:border-box}
+body.portal-app-mode .portal-feature-search:focus{border-color:#7b2d26;box-shadow:0 0 0 3px #7b2d261a}
+body.portal-app-mode .portal-search-status{min-width:74px;color:#76665c;font-size:11px;text-align:right;white-space:nowrap}
+body.portal-app-mode .feature-shortcut[hidden]{display:none!important}
+@media(max-width:420px){body.portal-app-mode .portal-feature-search-form{gap:6px}body.portal-app-mode .portal-search-status{min-width:58px;font-size:10px}}
