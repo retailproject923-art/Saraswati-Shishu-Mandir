@@ -1041,6 +1041,7 @@ function syncAppBackButton(){
  const dialogOpen=!!$("loginDialog")?.open||!!$("resetDialog")?.open;
  b.textContent=document.documentElement.lang==="en"?"← Back":"← वापस";
  b.setAttribute("aria-label",document.documentElement.lang==="en"?"Go back":"पिछले पेज पर वापस जाएँ");
+ b.inert=false;b.removeAttribute("inert");
  b.hidden=!(dialogOpen||visible("moduleDetail")||visible("roleDashboard")||visible("adminPanel")||visible("donationPage")||visible("schoolGalleryPublic")||visible("helpPortal")||visible("modulePortal")||!!portalMode);
 }
 function showPortal(page){
@@ -1082,7 +1083,7 @@ let activeModuleId=null, moduleReturnFocus=null, moduleScrollY=0, moduleInertSna
 function isolateModuleDialog(){
  moduleInertSnapshot=[];
  const main=document.querySelector("main");
- [...document.body.children].forEach(el=>{if(el!==main){moduleInertSnapshot.push([el,el.inert]);el.inert=true}});
+ [...document.body.children].forEach(el=>{if(el!==main&&el.id!=="appBackButton"){moduleInertSnapshot.push([el,el.inert]);el.inert=true}});
  if(main)[...main.children].forEach(el=>{if(el!==$("moduleDetail")){moduleInertSnapshot.push([el,el.inert]);el.inert=true}});
  document.body.classList.add("module-dialog-open");
 }
