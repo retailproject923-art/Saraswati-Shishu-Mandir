@@ -134,7 +134,10 @@ jobs:
             for(let i=0;i<3;i++){
               await page.locator('#portalSlideTrack').evaluate((el,index)=>el.scrollTo({left:index*el.clientWidth,behavior:'instant'}),i);
               await page.waitForTimeout(300);
-              assert.equal(await page.locator('#portalSlideTrack .portal-slide').nth(i).locator('.feature-shortcut').count(),expected[i],'feature count mismatch on portal '+i);
+              const slide=page.locator('#portalSlideTrack .portal-slide').nth(i);
+              assert.equal(await slide.locator('.feature-shortcut').count(),expected[i],'feature count mismatch on portal '+i);
+              assert.equal(await slide.locator('.feature-shortcut b').first().isVisible(),false,'portal tiles should be icon-only');
+              assert.equal(await slide.locator('.portal-feature-search-form').isVisible(),false,'portal dashboard should not show extra search text');
               assert.equal(await page.locator('#portalSlideDots [data-portal-index="'+i+'"]').getAttribute('aria-selected'),'true','portal tab selection state mismatch');
             }
             await page.locator('#portalSlideTrack').evaluate(el=>el.scrollTo({left:0,behavior:'instant'}));
