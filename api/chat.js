@@ -31,7 +31,7 @@ module.exports = async function handler(req,res){
    contents.push({role:"user",parts:[{text:voicePrompt},{inline_data:{mime_type:mimeType,data:audioBase64}}]});
   }
   // Free-tier, low-latency Flash-Lite models only; fallback if the first model is busy or quota-limited.
-  const modelCandidates=["gemini-2.5-flash-lite","gemini-3.1-flash-lite"];
+  const modelCandidates=["gemini-3.5-flash-lite","gemini-3.1-flash-lite"];
   let response,data={},activeModel="";
   for(let modelIndex=0;modelIndex<modelCandidates.length;modelIndex++){
    const model=modelCandidates[modelIndex];
