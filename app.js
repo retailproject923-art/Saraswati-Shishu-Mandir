@@ -274,7 +274,7 @@ async function showAdmin(session){
   $("roleDashboard").scrollIntoView({behavior:"smooth",block:"start"});
   return;
  }
- const portalTrack=document.querySelector(".portal-track");
+ const portalTrack=document.getElementById("portalSlideTrack");
  document.querySelectorAll(".portal-slide").forEach(slide=>{slide.hidden=false;slide.style.display="";slide.setAttribute("aria-hidden","false")});
  document.body.classList.remove("single-role-portal");
  if(portalTrack){portalTrack.style.overflowX="";portalTrack.style.scrollSnapType="";portalTrack.style.touchAction="";}
