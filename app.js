@@ -1915,7 +1915,7 @@ const schoolPortalModeByIndex=["management","teacherstaff","family"];
  if(slides.length!==3||tabs.length!==3)return;
  let active=0;
  function update(){active=Math.max(0,Math.min(2,Math.round(track.scrollLeft/Math.max(1,track.clientWidth))));activeSchoolPortalMode=schoolPortalModeByIndex[active];tabs.forEach((b,i)=>{b.setAttribute("aria-selected",String(i===active));b.toggleAttribute("data-active",i===active)});if(prev)prev.disabled=active===0;if(next)next.disabled=active===2}
- function go(i){if(locked)return;const target=Math.max(0,Math.min(2,i));track.scrollTo({left:target*track.clientWidth,behavior:"smooth"});active=target;activeSchoolPortalMode=schoolPortalModeByIndex[target];tabs.forEach((b,n)=>{b.setAttribute("aria-selected",String(n===target));b.toggleAttribute("data-active",n===target)});if(prev)prev.disabled=target===0;if(next)next.disabled=target===2}
+ function go(i){const target=Math.max(0,Math.min(2,i));track.scrollTo({left:target*track.clientWidth,behavior:"smooth"});active=target;activeSchoolPortalMode=schoolPortalModeByIndex[target];tabs.forEach((b,n)=>{b.setAttribute("aria-selected",String(n===target));b.toggleAttribute("data-active",n===target)});if(prev)prev.disabled=target===0;if(next)next.disabled=target===2}
  tabs.forEach((b,i)=>b.addEventListener("click",()=>go(i)));prev?.addEventListener("click",()=>go(active-1));next?.addEventListener("click",()=>go(active+1));
  track.addEventListener("scroll",()=>{window.requestAnimationFrame(update)},{passive:true});
  track.addEventListener("keydown",e=>{if(e.key==="ArrowLeft"){e.preventDefault();go(active-1)}if(e.key==="ArrowRight"){e.preventDefault();go(active+1)}});
