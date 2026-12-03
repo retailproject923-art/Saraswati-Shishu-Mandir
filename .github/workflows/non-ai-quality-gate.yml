@@ -149,7 +149,7 @@ jobs:
             const viewport=page.viewportSize();
             assert.ok(rect && viewport.height-(rect.y+rect.height)<=40,'Back button is not anchored to the bottom safe area');
             await back.click();
-            await page.waitForSelector('#moduleDetail.hidden',{state:'attached'});
+            await page.waitForFunction(()=>document.querySelector('#moduleDetail')?.classList.contains('hidden'));
             await page.locator('.portal-slide').nth(0).locator('[data-module="access"]').click();
             await page.waitForSelector('#moduleDetail:not(.hidden)');
             await page.locator('#closeDetail').click();
