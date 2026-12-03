@@ -3,6 +3,43 @@ const SUPABASE_KEY="sb_publishable_lrP4onruHeKnZwgkeBjUPg_Yk3ik6-7";
 const SCHOOL_ACCESS_ENDPOINT=SUPABASE_URL+"/functions/v1/school-access";
 const client=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id);
+
+/* Shared connection monitor: distinguish device connectivity from Supabase reachability. */
+function initSchoolNetworkMonitor(){
+ let banner=document.getElementById("schoolNetworkStatus");
+ if(!banner){
+  banner=document.createElement("div");banner.id="schoolNetworkStatus";banner.setAttribute("role","status");banner.setAttribute("aria-live","polite");
+  banner.style.cssText="position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:2147483000;display:none;padding:10px 14px;border-radius:12px;background:#38251f;color:#fff;box-shadow:0 6px 24px #0003;font:600 13px/1.45 system-ui;text-align:center";
+  document.body.appendChild(banner);
+ }
+ let checkRunning=false,hideTimer=null,lastState="";
+ function show(state,message){
+  if(lastState!==state){lastState=state;banner.textContent=message}
+  banner.style.display="block";clearTimeout(hideTimer);
+  if(state==="connected")hideTimer=setTimeout(()=>{if(lastState==="connected")banner.style.display="none"},2500);
+ }
+ async function check(){
+  if(checkRunning)return;checkRunning=true;
+  try{
+   if(!navigator.onLine){show("offline","इंटरनेट कनेक्शन उपलब्ध नहीं है। नेटवर्क लौटने पर दोबारा कोशिश करें।");return}
+   show("checking","इंटरनेट चालू है — स्कूल सर्वर से कनेक्शन जाँचा जा रहा है…");
+   const response=await fetch(SUPABASE_URL+"/auth/v1/health",{method:"GET",headers:{apikey:SUPABASE_KEY},cache:"no-store",signal:AbortSignal.timeout(8000)});
+   if(!response.ok)throw new Error("School service unavailable");
+   show("connected","कनेक्शन फिर से चालू है। अब लंबित काम दोबारा खोलकर जाँचें।");
+  }catch(error){
+   show("server-unavailable","मोबाइल इंटरनेट चालू है, लेकिन स्कूल सर्वर से अभी संपर्क नहीं हो रहा। कुछ देर बाद फिर कोशिश करें।");
+  }finally{checkRunning=false}
+ }
+ window.addEventListener("offline",()=>show("offline","इंटरनेट कनेक्शन उपलब्ध नहीं है। नेटवर्क लौटने पर दोबारा कोशिश करें。"));
+ window.addEventListener("online",check);
+ window.addEventListener("focus",()=>{if(!document.hidden)check()});
+ window.addEventListener("pageshow",check);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)check()});
+ if(navigator.onLine)check();else show("offline","इंटरनेट कनेक्शन उपलब्ध नहीं है। नेटवर्क लौटने पर दोबारा कोशिश करें।");
+ setInterval(()=>{if(!document.hidden)check()},60000);
+}
+
+initSchoolNetworkMonitor();
 let disabledAccessLockShown=false;
 async function verifyActiveSchoolAccount(){
  if(!client||disabledAccessLockShown)return;
