@@ -710,7 +710,7 @@ $("loginForm").addEventListener("submit",async e=>{
  $("loginStatus").textContent="जाँच हो रही है…";let session=null;
  if(["teacher","student","parent","staff"].includes(pendingLoginRole)){
   const code=$("loginAccessCode").value.trim().toUpperCase();
-  if(!/^(?:SSM-[A-F0-9]{20}|(?:TCH|STF)-\d{4}-[A-F0-9]{8})$/.test(code)){$("loginStatus").textContent="Management से मिला सही Student Code या Employee ID डालें।";return}
+  if(!/^(?:SSM-[A-F0-9]{20}|STD-\d{4}-[A-F0-9]{8}|(?:TCH|STF)-\d{4}-[A-F0-9]{8})$/.test(code)){$("loginStatus").textContent="Management से मिला सही Student Code या Employee ID डालें।";return}
   try{const r=await fetch(SCHOOL_ACCESS_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY},body:JSON.stringify({action:"code_login",code})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Access Code से प्रवेश नहीं हुआ।");const {data,error}=await client.auth.setSession(d.session);if(error)throw error;session=data.session}catch(error){$("loginStatus").textContent="लॉगिन नहीं हुआ: "+error.message;return}
  }else{
   const login=$("loginEmail").value.trim(),password=$("loginPassword").value;
