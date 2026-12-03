@@ -282,11 +282,40 @@ async function addLiveClassRoleUI(session,profile){
   async function loadTeacherLiveList(){const r=await client.from("live_class_sessions").select("title,room_code,status,classes(class_name,section)").eq("teacher_id",session.user.id).order("created_at",{ascending:false}).limit(30);$("teacherLiveList").innerHTML=(r.data||[]).map(x=>'<article class="admin-record"><b>'+escapeHtml(x.title)+'</b><small>'+escapeHtml(x.classes?.class_name||"")+' · '+escapeHtml(x.status)+'</small>'+(x.status==="live"?'<button class="outline" data-open-meet="'+escapeAttr(x.room_code)+'">क्लास खोलें</button>':"")+'</article>').join("")||"अभी कोई क्लास नहीं।"}
   loadTeacherLiveList();
  }else if(student){
-  const st=await client.from("students").select("id,student_name,class_id,classes(class_name,section)").eq(profile.role==="parent"?"parent_user_id":"student_user_id",session.user.id).eq("is_active",true);const kids=st.data||[];
+  const st=await client.from("students").select("id,student_name,class_id,classes(class_name,section)").eq(profile.role==="parent"?"parent_user_id":"student_user_id",session.user.id).eq("is_active",true).order("student_name");
+  const kids=st.data||[];
   const p=await client.from("profiles").select("login_id").eq("id",session.user.id).maybeSingle();
   const ls=await client.from("live_class_sessions").select("id,title,subject,room_code,class_id,classes(class_name,section)").eq("status","live").order("started_at",{ascending:false}).limit(50);
-  sec.innerHTML='<h3>🎥 Live Class में जुड़ें</h3><p>User ID, नाम और कक्षा की पुष्टि करें।</p><form id="studentLiveForm" class="login"><label>User ID<input id="liveLoginId" required value="'+escapeAttr(p.data?.login_id||"")+'"></label><label>नाम<input id="liveStudentName" required value="'+escapeAttr(kids[0]?.student_name||profile.full_name||"")+'"></label><label>कक्षा<select id="liveClassId" required><option value="">कक्षा चुनें</option>'+kids.map(x=>'<option value="'+x.class_id+'">'+escapeHtml((x.classes?.class_name||"कक्षा")+(x.classes?.section?"-"+x.classes.section:""))+'</option>').join("")+'</select></label><label>Live Class<select id="liveSessionId" required><option value="">लाइव क्लास चुनें</option>'+(ls.data||[]).map(x=>'<option value="'+x.id+'" data-room="'+escapeAttr(x.room_code)+'" data-class="'+x.class_id+'">'+escapeHtml(x.title+" · "+(x.classes?.class_name||"")+" · "+(x.subject||""))+'</option>').join("")+'</select></label><button class="primary">लाइव क्लास में जुड़ें</button><p id="liveStudentStatus" role="status"></p></form>';
-  sec.querySelector("form").onsubmit=async e=>{e.preventDefault();const popup=window.open("about:blank","_blank"),login=$("liveLoginId").value.trim(),name=$("liveStudentName").value.trim(),classId=$("liveClassId").value,op=$("liveSessionId").selectedOptions[0],sessionId=$("liveSessionId").value;const profileRow=await client.from("profiles").select("login_id").eq("id",session.user.id).maybeSingle();if(!profileRow.data?.login_id||profileRow.data.login_id.toLowerCase()!==login.toLowerCase()||op.dataset.class!==classId){$("liveStudentStatus").textContent="User ID या कक्षा आपके अकाउंट से मेल नहीं खाती।";popup?.close();return}const studentRow=await client.from("students").select("id").eq(profile.role==="parent"?"parent_user_id":"student_user_id",session.user.id).eq("class_id",classId).eq("is_active",true).maybeSingle();if(!studentRow.data){$("liveStudentStatus").textContent="इस कक्षा का विद्यार्थी रिकॉर्ड नहीं मिला।";popup?.close();return}const saved=await client.from("live_class_attendance").insert({session_id:sessionId,student_user_id:session.user.id,student_id:studentRow.data.id,student_name:name,login_id:login,class_id:classId});if(saved.error&&saved.error.code!=="23505"){$("liveStudentStatus").textContent="उपस्थिति दर्ज नहीं हुई: "+saved.error.message;popup?.close();return}$("liveStudentStatus").textContent="उपस्थिति दर्ज हो गई। वीडियो खुल रहा है…";if(popup)popup.location.href=liveMeetUrl(op.dataset.room);else window.open(liveMeetUrl(op.dataset.room),"_blank","noopener")};
+  if(st.error||!kids.length){
+   sec.innerHTML='<h3>🎥 Live Class में जुड़ें</h3><p class="warning">'+(st.error?"विद्यार्थी लिंक लोड नहीं हुआ: "+escapeHtml(st.error.message):"इस Parent/Student अकाउंट से कोई सक्रिय विद्यार्थी लिंक नहीं है। Management से लिंक ठीक करवाएँ।")+'</p>';
+  }else{
+   const uniqueClasses=[...new Map(kids.filter(x=>x.class_id).map(x=>[x.class_id,x])).values()];
+   sec.innerHTML='<h3>🎥 Live Class में जुड़ें</h3><p>User ID और सही विद्यार्थी चुनें। उपस्थिति उसी विद्यार्थी के नाम से दर्ज होगी।</p><form id="studentLiveForm" class="login"><label>User ID<input id="liveLoginId" required value="'+escapeAttr(p.data?.login_id||"")+'"></label><label>विद्यार्थी चुनें<select id="liveStudentId" required><option value="">विद्यार्थी चुनें</option>'+kids.map(x=>'<option value="'+escapeAttr(x.id)+'" data-class="'+escapeAttr(x.class_id||"")+'">'+escapeHtml(x.student_name||"विद्यार्थी")+' · '+escapeHtml((x.classes?.class_name||"कक्षा")+(x.classes?.section?"-"+x.classes.section:""))+'</option>').join("")+'</select></label><label>नाम<input id="liveStudentName" readonly required value="'+escapeAttr(kids[0]?.student_name||"")+'"></label><label>कक्षा<select id="liveClassId" required><option value="">कक्षा चुनें</option>'+uniqueClasses.map(x=>'<option value="'+escapeAttr(x.class_id)+'">'+escapeHtml((x.classes?.class_name||"कक्षा")+(x.classes?.section?"-"+x.classes.section:""))+'</option>').join("")+'</select></label><label>Live Class<select id="liveSessionId" required><option value="">लाइव क्लास चुनें</option>'+(ls.data||[]).map(x=>'<option value="'+escapeAttr(x.id)+'" data-room="'+escapeAttr(x.room_code)+'" data-class="'+escapeAttr(x.class_id)+'">'+escapeHtml(x.title+" · "+(x.classes?.class_name||"")+" · "+(x.subject||""))+'</option>').join("")+'</select></label><button class="primary">लाइव क्लास में जुड़ें</button><p id="liveStudentStatus" role="status"></p></form>';
+   $("liveStudentId").addEventListener("change",()=>{
+    const chosen=kids.find(x=>x.id===$("liveStudentId").value);
+    $("liveStudentName").value=chosen?.student_name||"";
+    $("liveClassId").value=chosen?.class_id||"";
+   });
+   sec.querySelector("form").onsubmit=async e=>{
+    e.preventDefault();
+    const popup=window.open("about:blank","_blank");
+    const login=$("liveLoginId").value.trim(),studentId=$("liveStudentId").value,classId=$("liveClassId").value,op=$("liveSessionId").selectedOptions[0],sessionId=$("liveSessionId").value;
+    const selectedStudent=kids.find(x=>x.id===studentId);
+    const profileRow=await client.from("profiles").select("login_id").eq("id",session.user.id).maybeSingle();
+    if(!selectedStudent||!selectedStudent.class_id||selectedStudent.class_id!==classId||!op||op.dataset.class!==classId||!profileRow.data?.login_id||profileRow.data.login_id.toLowerCase()!==login.toLowerCase()){
+     $("liveStudentStatus").textContent="User ID, विद्यार्थी या कक्षा आपके अकाउंट से मेल नहीं खाते।";popup?.close();return;
+    }
+    const liveCheck=await client.from("live_class_sessions").select("id,room_code").eq("id",sessionId).eq("class_id",classId).eq("status","live").maybeSingle();
+    if(liveCheck.error||!liveCheck.data){
+     $("liveStudentStatus").textContent="यह लाइव क्लास अब उपलब्ध नहीं है। सूची रीफ्रेश करके दोबारा चुनें।";popup?.close();return;
+    }
+    const saved=await client.from("live_class_attendance").insert({session_id:sessionId,student_user_id:session.user.id,student_id:selectedStudent.id,student_name:selectedStudent.student_name,login_id:login,class_id:classId});
+    if(saved.error&&saved.error.code!=="23505"){$("liveStudentStatus").textContent="उपस्थिति दर्ज नहीं हुई: "+saved.error.message;popup?.close();return}
+    $("liveStudentStatus").textContent=saved.error?"आपकी उपस्थिति पहले से दर्ज है। वीडियो खुल रहा है…":"उपस्थिति दर्ज हो गई। वीडियो खुल रहा है…";
+    if(popup)popup.location.href=liveMeetUrl(liveCheck.data.room_code);else window.open(liveMeetUrl(liveCheck.data.room_code),"_blank","noopener");
+   };
+  }
+ 
  }else{
   sec.innerHTML="<h3>🎥 Live Classes / लाइव क्लास</h3><p>Staff लाइव क्लास में पर्यवेक्षक के रूप में जुड़ सकता है।</p><div id='staffLiveClasses'>लाइव क्लास लोड हो रही हैं…</div>";
   const live=await client.from("live_class_sessions").select("title,room_code,subject,classes(class_name,section)").eq("status","live").order("started_at",{ascending:false}).limit(50);
