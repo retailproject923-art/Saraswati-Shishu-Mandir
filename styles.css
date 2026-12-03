@@ -401,3 +401,23 @@ body.authenticated-workspace #aiWidget{display:block!important;visibility:visibl
 #portalSlideTrack .portal-slide-heading{cursor:default;}
 @media(max-width:900px){#portalSlideTrack.portal-slide-track{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:620px){#portalSlideTrack.portal-slide-track{grid-template-columns:minmax(0,1fr);}}
+
+/* Clean three-screen swipe launcher */
+body.portal-app-mode .main-nav,body.portal-app-mode .top-actions,body.portal-app-mode main>.hero,body.portal-app-mode main>section:not(#schoolApps){display:none!important}
+body.portal-app-mode .top{padding:8px 16px;box-shadow:none}
+body.portal-app-mode .top p{display:none}
+body.portal-app-mode .school-app-hub{margin:0;padding:10px 0 16px;border:0;border-radius:0;background:transparent;max-width:100%}
+body.portal-app-mode .dashboard-head,body.portal-app-mode .portal-slider-controls,body.portal-app-mode .portal-slide-dots,body.portal-app-mode .portal-slide-count,body.portal-app-mode .portal-slide-heading>span,body.portal-app-mode .portal-slide-heading p,body.portal-app-mode .feature-slide-actions{display:none!important}
+body.portal-app-mode .portal-slide-track{width:100%;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-behavior:smooth;touch-action:pan-x pan-y}
+body.portal-app-mode .portal-slide{flex:0 0 100%;width:100%;min-width:100%;padding:10px 14px 22px;border:0;border-radius:0;background:transparent;scroll-snap-align:start}
+body.portal-app-mode .portal-slide-heading{margin:0 0 8px;min-height:0}
+body.portal-app-mode .portal-slide-heading h3{font-size:15px;font-weight:700}
+body.portal-app-mode #portalSlideTrack .feature-shortcut-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:8px 0 14px!important}
+body.portal-app-mode #portalSlideTrack .feature-shortcut{aspect-ratio:1/1;min-height:0;padding:8px 4px;align-items:center;justify-content:center;gap:7px;text-align:center;border-radius:15px}
+body.portal-app-mode #portalSlideTrack .feature-shortcut>span{font-size:27px}
+body.portal-app-mode #portalSlideTrack .feature-shortcut b{font-size:11px;line-height:1.2}
+body.portal-app-mode #portalSlideTrack .feature-shortcut small{display:none!important}
+body.portal-app-mode .portal-login-actions{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin:8px 0 4px}
+body.portal-app-mode .portal-role-login{display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:9px 14px;border:1px solid #7b2d26;border-radius:12px;background:#7b2d26;color:#fff;font:700 12px system-ui;cursor:pointer}
+body.portal-app-mode .portal-role-login span{font-size:17px}
+@media(min-width:700px){body.portal-app-mode #portalSlideTrack .feature-shortcut-grid{grid-template-columns:repeat(4,minmax(0,1fr));max-width:920px;margin-left:auto!important;margin-right:auto!important}}
