@@ -72,6 +72,8 @@ function ensureManagementWorkspaceLayout(){
  move("schoolGallerySection",pages.gallery);
  move("managementDonationSection",pages.donation);move("paymentAccountForm",pages.donation);move("paymentAccountList",pages.donation);
  move("productForm",pages.store);move("productAdminList",pages.store);move("storeAdminOrders",pages.store);
+ pages.store.innerHTML+='<section class="admin-tool-card" id="storePaymentSettings"><h3>🏦 स्टोर भुगतान बैंक / UPI / QR</h3><p>स्कूल स्टोर के ऑर्डर के लिए अलग भुगतान विवरण सेट करें। Parent/Student को यही QR और UPI दिखेगा।</p><form id="storePaymentAccountForm" class="form"><label>खाताधारक का नाम<input id="storePayHolder" required></label><label>बैंक का नाम<input id="storePayBank" required></label><label>बैंक अकाउंट नंबर<input id="storePayNumber" required></label><label>IFSC कोड<input id="storePayIfsc"></label><label>UPI ID<input id="storePayUpi" placeholder="school@upi"></label><label>स्टोर QR फोटो<input id="storePayQrFile" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label><small>JPG, PNG या WEBP, 5 MB तक।</small><div id="storePayQrPreview"></div><label>भुगतान निर्देश<textarea id="storePayInstructions" rows="3"></textarea></label><label class="check"><input id="storePayActive" type="checkbox" checked> Parent/Student स्टोर में दिखाएँ</label><button class="primary" type="submit">स्टोर भुगतान विवरण सेव करें</button><button class="outline" id="storePayReset" type="button">नया विवरण</button><p id="storePayStatus" role="status"></p></form><div id="storePaymentAccountList">स्टोर भुगतान विवरण लोड होंगे…</div></section>';
+ bindStorePaymentAccountUI();
  move("adForm",pages.ads);move("adminAds",pages.ads);
  move("managementNoticeSection",pages.notices);
  move("liveClassManagementSection",pages.live);
@@ -1195,6 +1197,7 @@ function resetProductForm(){editingProductId=null;["productName","productCategor
 async function loadProductsAdmin(){
  const {data,error}=await client.from("store_products").select("*").order("created_at",{ascending:false});
  $("productAdminList").innerHTML=error?escapeHtml(error.message):(data||[]).map(p=>`<div class="ad-row"><b>${escapeHtml(p.product_name)}</b> ₹${p.price} | स्टॉक: ${p.stock_quantity} | ${p.is_active?"Active":"Inactive"} ${p.image_path?'<img src="'+escapeAttr(p.image_path)+'" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:8px;vertical-align:middle">':""} <button class="outline" data-product-edit="${p.id}">बदलें</button><button class="outline" data-product-toggle="${p.id}" data-active="${p.is_active}">${p.is_active?"हटाएँ (Archive)":"वापस लाएँ"}</button></div>`).join("");
+ await loadStorePaymentAccountsAdmin();
 }
 $("productPhoto")?.addEventListener("change",e=>{const f=e.target.files?.[0],host=$("productPhotoPreview");if(!host)return;host.innerHTML="";if(!f)return;if(!/^image\/(jpeg|png|webp)$/i.test(f.type)||f.size>5*1024*1024){e.target.value="";$("productStatus").textContent="केवल JPG, PNG या WEBP फोटो (5 MB तक) चुनें।";return}const img=document.createElement("img");img.alt="चुनी गई सामान की फोटो";img.style.cssText="max-width:180px;max-height:180px;object-fit:contain;border-radius:10px";img.src=URL.createObjectURL(f);host.append(img)});
 $("productForm").addEventListener("submit",async e=>{
@@ -1242,14 +1245,55 @@ $("storeAdminOrders")?.addEventListener("click",async e=>{
  $("storeAdminOrders").querySelector('[data-order-save="'+id+'"]').textContent=error?"फिर कोशिश करें":"सेव हो गया";
  if(error)alert("अपडेट नहीं हुआ: "+error.message);else await loadStoreOrdersAdmin();
 });
+let editingStorePayAccountId=null,editingStorePayQrUrl=null,storePayUIBound=false;
+function resetStorePayAccountForm(){
+ editingStorePayAccountId=null;editingStorePayQrUrl=null;
+ ["storePayHolder","storePayBank","storePayNumber","storePayIfsc","storePayUpi","storePayInstructions"].forEach(id=>{const el=$(id);if(el)el.value=""});
+ if($("storePayQrFile"))$("storePayQrFile").value="";
+ if($("storePayQrPreview"))$("storePayQrPreview").innerHTML="";
+ if($("storePayActive"))$("storePayActive").checked=true;
+}
+async function loadStorePaymentAccountsAdmin(){
+ const host=$("storePaymentAccountList");if(!host||!client)return;
+ const {data,error}=await client.from("school_payment_accounts").select("*").eq("account_purpose","store").order("updated_at",{ascending:false});
+ if(error){host.textContent="स्टोर भुगतान विवरण नहीं खुले: "+error.message;return}
+ host.innerHTML=(data||[]).map(a=>'<article class="admin-record"><b>'+escapeHtml(a.account_holder)+' — '+escapeHtml(a.bank_name)+'</b><small>Account: '+escapeHtml(a.account_number)+' | IFSC: '+escapeHtml(a.ifsc_code||"—")+' | UPI: '+escapeHtml(a.upi_id||"—")+' | '+(a.is_active?"Active":"Inactive")+(a.qr_image_url?" | QR फोटो उपलब्ध":" | QR नहीं")+'</small><button type="button" class="outline" data-store-pay-edit="'+a.id+'">बदलें</button> <button type="button" class="outline" data-store-pay-toggle="'+a.id+'" data-active="'+a.is_active+'">'+(a.is_active?"बंद करें":"चालू करें")+'</button></article>').join("")||"अभी स्टोर के लिए बैंक/QR/UPI विवरण सेव नहीं हैं।";
+}
+function bindStorePaymentAccountUI(){
+ if(storePayUIBound||!$("storePaymentAccountForm"))return;storePayUIBound=true;
+ $("storePayQrFile")?.addEventListener("change",e=>{const file=e.target.files?.[0],host=$("storePayQrPreview");if(!host)return;host.innerHTML="";if(!file)return;if(!/^image\/(jpeg|png|webp)$/i.test(file.type)||file.size>5*1024*1024){e.target.value="";$("storePayStatus").textContent="केवल JPG, PNG या WEBP फोटो (5 MB तक) चुनें।";return}const img=document.createElement("img");img.alt="स्टोर QR Preview";img.style.cssText="max-width:180px;max-height:180px;object-fit:contain;border-radius:10px";img.src=URL.createObjectURL(file);host.append(img)});
+ $("storePaymentAccountForm").addEventListener("submit",async e=>{
+  e.preventDefault();const status=$("storePayStatus"),file=$("storePayQrFile")?.files?.[0],{data:{session}}=await client.auth.getSession();if(!session){status.textContent="पहले Management लॉगिन करें।";return}
+  let qrUrl=editingStorePayQrUrl;
+  if(file){if(!/^image\/(jpeg|png|webp)$/i.test(file.type)||file.size>5*1024*1024){status.textContent="केवल JPG, PNG या WEBP फोटो (5 MB तक) चुनें।";return}const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg",path="store-payment-qr/"+session.user.id+"/"+Date.now()+"-"+crypto.randomUUID()+"."+ext;const upload=await client.storage.from("school-store-products").upload(path,file,{contentType:file.type,upsert:false});if(upload.error){status.textContent="स्टोर QR अपलोड नहीं हुआ: "+upload.error.message;return}qrUrl=client.storage.from("school-store-products").getPublicUrl(path).data.publicUrl}
+  const payload={account_purpose:"store",account_holder:$("storePayHolder").value.trim(),bank_name:$("storePayBank").value.trim(),account_number:$("storePayNumber").value.trim(),ifsc_code:$("storePayIfsc").value.trim()||null,upi_id:$("storePayUpi").value.trim()||null,qr_image_url:qrUrl||null,payment_instructions:$("storePayInstructions").value.trim()||null,is_active:$("storePayActive").checked,created_by:session.user.id};
+  const q=editingStorePayAccountId?client.from("school_payment_accounts").update(payload).eq("account_purpose","store").eq("id",editingStorePayAccountId):client.from("school_payment_accounts").insert(payload);
+  const {error}=await q;status.textContent=error?"स्टोर भुगतान विवरण सेव नहीं हुआ: "+error.message:"स्टोर भुगतान विवरण सेव हो गया।";
+  if(!error){resetStorePayAccountForm();await loadStorePaymentAccountsAdmin()}
+ });
+ $("storePayReset")?.addEventListener("click",resetStorePayAccountForm);
+ $("storePaymentAccountList")?.addEventListener("click",async e=>{
+  const edit=e.target.dataset.storePayEdit,toggle=e.target.dataset.storePayToggle,id=edit||toggle;if(!id)return;
+  if(edit){const {data,error}=await client.from("school_payment_accounts").select("*").eq("account_purpose","store").eq("id",id).single();if(error||!data){$("storePayStatus").textContent="स्टोर अकाउंट रिकॉर्ड नहीं खुला।";return}resetStorePayAccountForm();editingStorePayAccountId=id;editingStorePayQrUrl=data.qr_image_url||null;$("storePayHolder").value=data.account_holder||"";$("storePayBank").value=data.bank_name||"";$("storePayNumber").value=data.account_number||"";$("storePayIfsc").value=data.ifsc_code||"";$("storePayUpi").value=data.upi_id||"";$("storePayInstructions").value=data.payment_instructions||"";$("storePayActive").checked=!!data.is_active;if(editingStorePayQrUrl){const img=document.createElement("img");img.alt="मौजूदा स्टोर QR";img.src=editingStorePayQrUrl;img.style.cssText="max-width:180px;max-height:180px";$("storePayQrPreview").append(img)}$("storePaymentAccountForm").scrollIntoView({behavior:"smooth",block:"start"})}
+  else{const active=e.target.dataset.active==="true";const {error}=await client.from("school_payment_accounts").update({is_active:!active}).eq("account_purpose","store").eq("id",id);$("storePayStatus").textContent=error?"स्थिति अपडेट नहीं हुई: "+error.message:"स्टोर भुगतान अकाउंट की स्थिति अपडेट हो गई।";await loadStorePaymentAccountsAdmin()}
+ });
+}
+async function renderParentStorePaymentInfo(host){
+ host.innerHTML="<h3>स्कूल स्टोर भुगतान / School Store Payment</h3><p>ऑर्डर की राशि स्कूल के प्रकाशित स्टोर बैंक अकाउंट या QR पर जमा करें। UTR भरकर ऑर्डर भेजें; मैनेजमेंट बैंक में जाँचकर भुगतान Confirm करेगा।</p><div class='payment-public-list'>लोड हो रहा है…</div>";
+ const list=host.querySelector(".payment-public-list");
+ const {data,error}=await client.from("school_payment_accounts").select("account_holder,bank_name,account_number,ifsc_code,upi_id,qr_image_url,payment_instructions").eq("is_active",true).eq("account_purpose","store").order("updated_at",{ascending:false});
+ if(error){list.textContent="स्टोर भुगतान विवरण अभी उपलब्ध नहीं हैं। विद्यालय कार्यालय से संपर्क करें।";return}
+ if(!data?.length){list.textContent="अभी स्टोर के लिए बैंक अकाउंट/QR प्रकाशित नहीं है। विद्यालय कार्यालय से संपर्क करें।";return}
+ list.innerHTML=data.map(a=>'<article class="payment-public-card"><h4>'+escapeHtml(a.bank_name)+'</h4><p><b>खाताधारक:</b> '+escapeHtml(a.account_holder)+'</p><p><b>अकाउंट नंबर:</b> '+escapeHtml(a.account_number)+'</p><p><b>IFSC:</b> '+escapeHtml(a.ifsc_code||"—")+'</p><p><b>UPI ID:</b> '+escapeHtml(a.upi_id||"—")+'</p>'+(a.qr_image_url?'<img class="payment-qr" src="'+escapeAttr(a.qr_image_url)+'" alt="School store payment QR code" loading="lazy">':"")+(a.upi_id?'<p><a class="primary" href="upi://pay?pa='+encodeURIComponent(a.upi_id)+'&pn='+encodeURIComponent(a.account_holder)+'&cu=INR">UPI ऐप से भुगतान करें</a></p>':"")+'<p>'+escapeHtml(a.payment_instructions||"भुगतान के बाद Transaction ID / UTR दर्ज करें।")+'</p></article>').join("");
+}
 async function loadParentStoreOrderHistory(userId){
  const host=$("parentStoreOrderHistory");if(!host||!client||!userId)return;
- host.innerHTML="<h3>आपके पुराने ऑर्डर / Order History</h3><p>हिस्ट्री लोड हो रही है…</p>";
+ host.innerHTML="<h3>आपके पुराने ऑर्डर / Order History</h3><button type=\"button\" class=\"outline\" id=\"parentStoreOrderRefresh\">हिस्ट्री रीफ्रेश करें</button><p>हिस्ट्री लोड हो रही है…</p>";
  const {data,error}=await client.from("store_orders").select("id,total_amount,payment_status,order_status,payment_reference,created_at,students(student_name,admission_no),store_order_items(product_name,quantity,unit_price,line_total)").order("created_at",{ascending:false}).limit(100);
  if(error){host.innerHTML="<h3>आपके पुराने ऑर्डर / Order History</h3><p>हिस्ट्री नहीं खुली: "+escapeHtml(error.message)+"</p>";return}
  const pay={pending:"भुगतान की पुष्टि बाकी",paid:"भुगतान पुष्टि",failed:"भुगतान असफल",refunded:"रिफंड"};
  const state={placed:"ऑर्डर मिला",processing:"तैयार हो रहा है",ready_for_pickup:"लेने के लिए तैयार",delivered:"डिलीवर",cancelled:"रद्द"};
- host.innerHTML="<h3>आपके पुराने ऑर्डर / Order History</h3>"+((data||[]).map(o=>'<article class="store-order"><b>ऑर्डर #'+escapeHtml(o.id.slice(0,8))+' — ₹'+Number(o.total_amount||0).toFixed(2)+'</b><small>बच्चा: '+escapeHtml(o.students?.student_name||"—")+' | '+(o.created_at?new Date(o.created_at).toLocaleString("hi-IN"):"")+'</small><p>'+(o.store_order_items||[]).map(i=>escapeHtml(i.product_name)+" × "+Number(i.quantity||0)+" — ₹"+Number(i.line_total||0).toFixed(2)).join("<br>")+'</p><small>भुगतान: '+escapeHtml(pay[o.payment_status]||o.payment_status||"—")+' | ऑर्डर: '+escapeHtml(state[o.order_status]||o.order_status||"—")+'</small><small>UTR: '+escapeHtml(o.payment_reference||"अभी दर्ज नहीं")+'</small></article>').join("")||"<p>अभी कोई पुराना ऑर्डर नहीं है।</p>");
+ host.innerHTML="<h3>आपके पुराने ऑर्डर / Order History</h3><button type=\"button\" class=\"outline\" id=\"parentStoreOrderRefresh\">हिस्ट्री रीफ्रेश करें</button>"+((data||[]).map(o=>'<article class="store-order"><b>ऑर्डर #'+escapeHtml(o.id.slice(0,8))+' — ₹'+Number(o.total_amount||0).toFixed(2)+'</b><small>बच्चा: '+escapeHtml(o.students?.student_name||"—")+' | '+(o.created_at?new Date(o.created_at).toLocaleString("hi-IN"):"")+'</small><p>'+(o.store_order_items||[]).map(i=>escapeHtml(i.product_name)+" × "+Number(i.quantity||0)+" — ₹"+Number(i.line_total||0).toFixed(2)).join("<br>")+'</p><small>भुगतान: '+escapeHtml(pay[o.payment_status]||o.payment_status||"—")+' | ऑर्डर: '+escapeHtml(state[o.order_status]||o.order_status||"—")+'</small><small>UTR: '+escapeHtml(o.payment_reference||"अभी दर्ज नहीं")+'</small></article>').join("")||"<p>अभी कोई पुराना ऑर्डर नहीं है।</p>");
 }
 async function openStorePage(){
  const {data:{session}}=await client.auth.getSession();storeCurrentUserId=session?.user?.id||null;
@@ -1271,7 +1315,7 @@ async function openStorePage(){
    if((children||[]).length===1)select.value=children[0].id;
    const ref=document.createElement("input");ref.id="storePaymentRef";ref.placeholder="UPI Transaction ID / UTR (भुगतान के बाद)";cart.append(ref);
    const checkout=document.createElement("button");checkout.className="primary";checkout.textContent="ऑर्डर भेजें";checkout.addEventListener("click",placeStoreOrder);cart.append(checkout);
-   const payment=document.createElement("div");payment.id="storePaymentInfo";cart.append(payment);renderParentPaymentInfo(payment);
+   const payment=document.createElement("div");payment.id="storePaymentInfo";cart.append(payment);renderParentStorePaymentInfo(payment);
    const history=document.createElement("section");history.id="parentStoreOrderHistory";history.className="store-order";host.append(history);await loadParentStoreOrderHistory(session.user.id);
   }
  }
