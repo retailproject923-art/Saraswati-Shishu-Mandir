@@ -261,9 +261,7 @@ async function showAdmin(session){
  const {data:profile,error}=await client.from("profiles").select("full_name,role,is_active").eq("id",session.user.id).single();
  if(error||!profile||!profile.is_active){$("loginStatus").textContent=error?"प्रोफाइल जाँच नहीं हुई: "+error.message:"यह अकाउंट सक्रिय नहीं है।";await client.auth.signOut();if(!$("loginDialog").open)$("loginDialog").showModal();return}
  if(portalMode){
-  const adminPortalRoles=["owner","principal","management","accountant"];
-  const allowedPortalRoles=({management:adminPortalRoles,family:["parent","student",...adminPortalRoles],teacherstaff:["teacher","staff",...adminPortalRoles],accountant:["accountant"],parent:["parent",...adminPortalRoles],student:["student",...adminPortalRoles],teacher:["teacher",...adminPortalRoles],staff:["staff",...adminPortalRoles]})[portalMode]||[portalMode];
-  if(!allowedPortalRoles.includes(profile.role)){await client.auth.signOut();location.replace("/?portal="+encodeURIComponent(portalMode));return}
+  // A portal query chooses the initial swipe page only; it must never restrict valid login roles.
   document.body.classList.add("role-portal-mode");document.body.dataset.portalMode=portalMode;
  }
  if(pendingLoginRole){const allowed=pendingLoginRole==="management"?["owner","principal","management","accountant"].includes(profile.role):pendingLoginRole==="family"?["parent","student"].includes(profile.role):profile.role===pendingLoginRole;if(!allowed){$("loginStatus").textContent="इस सेक्शन के लिए सही भूमिका वाला अकाउंट इस्तेमाल करें।";await client.auth.signOut();$("loginDialog").showModal();return}}
