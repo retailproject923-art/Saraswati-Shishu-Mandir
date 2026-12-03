@@ -137,9 +137,10 @@ jobs:
             await page.waitForTimeout(300);
             await page.locator('.portal-slide').nth(0).locator('[data-module="users"]').click();
             await page.waitForSelector('#moduleDetail:not(.hidden)');
-            const back=page.locator('#appBackButton');
+            const back=page.locator('#detailContent .detail-bottom-back');
             await back.waitFor({state:'visible'});
-            assert.equal(await back.getAttribute('inert'),null,'global Back button must remain interactive while the module dialog is open');
+            assert.equal(await back.getAttribute('inert'),null,'module Back button must remain interactive');
+            assert.equal(await back.evaluate(el=>getComputedStyle(el).position),'fixed','module Back button must be fixed');
             const rect=await back.boundingBox();
             const viewport=page.viewportSize();
             assert.ok(rect && viewport.height-(rect.y+rect.height)<=40,'Back button is not anchored to the bottom safe area');
