@@ -777,8 +777,8 @@ $("chatForm").addEventListener("submit",async e=>{
  const reply=document.createElement("div");reply.className="chat-bubble bot";reply.textContent="जवाब तैयार हो रहा है…";box.appendChild(reply);box.scrollTop=box.scrollHeight;
  aiHistory.push({role:"user",content:question});
  try{
-  const activePage=document.querySelector(".nav-item.active")?.dataset.page||"home";
-  const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:aiHistory.slice(-6),preferredLanguage:localStorage.getItem("school_ui_language")==="en"?"en":"hi",pageContext:{page:activePage,visiblePageContent:"Saraswati Shishu Mandir public website and school ERP help."}}),signal:AbortSignal.timeout(35000)});
+  const activePage=typeof activeSchoolPortalMode==="string"?activeSchoolPortalMode:(document.querySelector(".nav-item.active")?.dataset.page||"home");
+  const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:aiHistory.slice(-6),preferredLanguage:localStorage.getItem("school_ui_language")==="en"?"en":"hi",pageContext:{page:activePage,visiblePageContent:"Saraswati Shishu Mandir public school portal. Current portal: "+activePage+". Answer in the user's language and explain only the current portal when asked about navigation."}}),signal:AbortSignal.timeout(35000)});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||"AI सेवा अभी उपलब्ध नहीं है।");
   const answer=cleanAIAnswer(data.answer);if(!answer)throw new Error("AI ने खाली जवाब दिया।");
@@ -1904,7 +1904,7 @@ const schoolPortalModeByIndex=["management","teacherstaff","family"];
  let active=0,touchStartX=null,touchStartY=null;
  function update(){
   activeSchoolPortalMode=schoolPortalModeByIndex[active];
-  slides.forEach(slide=>{slide.hidden=false;slide.setAttribute("aria-hidden","false");slide.inert=false;});
+  slides.forEach((slide,i)=>{slide.hidden=false;slide.setAttribute("aria-hidden",i===active?"false":"true");slide.inert=i!==active;});
   tabButtons.forEach((b,i)=>{if(i===active){b.setAttribute("aria-selected","true");b.setAttribute("aria-current","true");}else{b.setAttribute("aria-selected","false");b.removeAttribute("aria-current");}});
   if(prev)prev.disabled=active===0;if(next)next.disabled=active===slides.length-1;
  }
@@ -1968,12 +1968,15 @@ async function loadPublicNoticeBoard(){
   const roleOptions=index===0?[["management","🛡️","Management Login"]]:index===1?[["teacher","👩‍🏫","Teacher Login"],["staff","🏫","Staff Login"]]:[["parent","👨‍👩‍👧","Parent + Student Login"],["student","🎒","Student Login"]];
   const loginActions=document.createElement("div");loginActions.className="portal-login-actions";
   roleOptions.forEach(([role,icon,label])=>{const b=document.createElement("button");b.type="button";b.className="portal-role-login";b.dataset.roleLogin=role;b.innerHTML='<span aria-hidden="true">'+icon+'</span><b>'+label+'</b>';loginActions.append(b)});
-  slide.append(grid,loginActions);
+  const shareAction=document.createElement("button");shareAction.type="button";shareAction.className="portal-share-page";shareAction.dataset.sharePortal=["management","teacherstaff","family"][index];shareAction.innerHTML='<span aria-hidden="true">↗</span><b>इसी पेज को शेयर करें</b>';
+  slide.append(grid,loginActions,shareAction);
  });
  const requestedPortal=new URLSearchParams(location.search).get("portal");
  const initialPortalIndex={management:0,teacherstaff:1,family:2,parent:2,student:2}[requestedPortal]??0;
  track.scrollLeft=initialPortalIndex*track.clientWidth;
  track.addEventListener("click",e=>{
+  const shareButton=e.target.closest("[data-share-portal]");
+  if(shareButton){shareSchoolApp(shareButton.dataset.sharePortal);return}
   const roleButton=e.target.closest("[data-role-login]");
   if(roleButton){const role=roleButton.dataset.roleLogin;if(role==="management")openAdmin();else openRoleLogin(role);return}
   const donation=e.target.closest("[data-public-donation]");if(donation){showPortal("donation");return}
