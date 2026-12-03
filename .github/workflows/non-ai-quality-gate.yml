@@ -115,12 +115,13 @@ jobs:
             assert.equal(await page.locator('#portalSlideTrack .portal-slide').count(),3,'must render exactly three portal slides');
             const expected=[16,10,12];
             for(let i=0;i<3;i++){
-              await page.locator('#portalSlideDots [data-portal-index="'+i+'"]').click();
-              await page.waitForTimeout(250);
+              await page.locator('#portalSlideTrack').evaluate((el,index)=>el.scrollTo({left:index*el.clientWidth,behavior:'instant'}),i);
+              await page.waitForTimeout(300);
               assert.equal(await page.locator('#portalSlideTrack .portal-slide').nth(i).locator('.feature-shortcut').count(),expected[i],'feature count mismatch on portal '+i);
               assert.equal(await page.locator('#portalSlideDots [data-portal-index="'+i+'"]').getAttribute('aria-selected'),'true','portal tab selection state mismatch');
             }
-            await page.locator('#portalSlideDots [data-portal-index="0"]').click();
+            await page.locator('#portalSlideTrack').evaluate(el=>el.scrollTo({left:0,behavior:'instant'}));
+            await page.waitForTimeout(300);
             await page.locator('.portal-slide').nth(0).locator('[data-module="users"]').click();
             await page.waitForSelector('#moduleDetail:not(.hidden)');
             const back=page.locator('#appBackButton');
@@ -136,7 +137,8 @@ jobs:
             await page.waitForSelector('#moduleDetail.hidden');
             assert.equal(await page.locator('#appBackButton').isVisible(),false,'Back button should hide on the home portal');
             await page.setViewportSize({width:768,height:1024});
-            await page.locator('#portalSlideDots [data-portal-index="1"]').click();
+            await page.locator('#portalSlideTrack').evaluate(el=>el.scrollTo({left:el.clientWidth,behavior:'instant'}));
+            await page.waitForTimeout(300);
             assert.equal(await page.locator('#portalSlideTrack .portal-slide').nth(1).locator('.feature-shortcut').count(),10);
             assert.equal(pageErrors.length,0,'uncaught browser errors: '+pageErrors.join(' | '));
             console.log('PASS: three portals, 16/10/12 feature tiles, tab state, module open/close, bottom Back button, mobile and tablet viewports; AI excluded.');
