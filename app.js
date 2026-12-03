@@ -1042,7 +1042,7 @@ function syncAppBackButton(){
  b.textContent=document.documentElement.lang==="en"?"← Back":"← वापस";
  b.setAttribute("aria-label",document.documentElement.lang==="en"?"Go back":"पिछले पेज पर वापस जाएँ");
  b.inert=false;b.removeAttribute("inert");
- const shouldShow=dialogOpen||activeModuleId!==null||visible("moduleDetail")||visible("roleDashboard")||visible("adminPanel")||visible("donationPage")||visible("schoolGalleryPublic")||visible("helpPortal")||visible("modulePortal")||!!portalMode;
+ const shouldShow=dialogOpen||visible("roleDashboard")||visible("adminPanel")||visible("donationPage")||visible("schoolGalleryPublic")||visible("helpPortal")||visible("modulePortal")||!!portalMode;
  b.hidden=!shouldShow;
  if(shouldShow){b.removeAttribute("hidden");b.style.setProperty("display","inline-flex","important")}else{b.style.removeProperty("display")}
 }
@@ -1136,7 +1136,7 @@ function openModule(id){
   default: if(activeSchoolPortalMode==="management")mgmt(id);else if(activeSchoolPortalMode==="teacherstaff")role("teacher",english?"Teacher / Staff Login":"शिक्षक / स्टाफ लॉगिन");else {role("parent",english?"Parent Login":"अभिभावक लॉगिन");role("student",english?"Student Login":"विद्यार्थी लॉगिन");}
  }
  host.append(actions);
- const back=document.createElement("button");back.type="button";back.className="outline";back.textContent=english?"Back":"वापस जाएँ";back.style.marginTop="12px";back.addEventListener("click",closeModule);host.append(back);
+ const back=document.createElement("button");back.type="button";back.className="outline detail-bottom-back";back.textContent=english?"← Back":"← वापस";back.setAttribute("aria-label",english?"Go back":"पिछले पेज पर वापस जाएँ");back.addEventListener("click",closeModule);host.append(back);
 }
 function closeModule(){
  const detail=$("moduleDetail");
