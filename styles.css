@@ -561,3 +561,21 @@ body.app-shell-mode .school-app-hub{padding-top:14px;padding-bottom:18px}
 body.app-shell-mode .dashboard-head{display:none!important}
 body.app-shell-mode .portal-slider-controls{margin:0 auto 10px;max-width:520px}
 body.app-shell-mode .portal-slide-dots{margin-top:12px}
+
+
+/* 2026-12-03: show every feature name below its icon and the requested school credit footer. */
+body.app-shell-mode #portalSlideTrack .feature-shortcut>b{
+ position:static!important;width:auto!important;height:auto!important;padding:0!important;margin:3px 0 0!important;
+ overflow:visible!important;clip:auto!important;white-space:normal!important;border:0!important;
+ display:block!important;font-size:clamp(10px,2.8vw,13px)!important;line-height:1.2!important;
+ text-align:center!important;color:var(--red)!important;
+}
+body.app-shell-mode #portalSlideTrack .feature-shortcut{gap:3px!important;flex-direction:column!important}
+body.app-shell-mode footer{
+ display:block!important;position:relative!important;margin:12px 12px 82px!important;
+ padding:12px 10px!important;text-align:center!important;border-top:1px solid #eaded2!important;
+ background:#fffaf4!important;border-radius:14px!important;color:var(--red)!important;
+}
+body.app-shell-mode footer strong{font-size:14px!important}
+body.app-shell-mode footer p{margin:2px 0!important;font-size:12px!important}
+body.app-shell-mode footer small{font-size:10px!important}
