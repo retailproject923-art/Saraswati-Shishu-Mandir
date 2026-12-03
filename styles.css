@@ -556,7 +556,7 @@ body.app-shell-mode #portalSlideTrack .feature-shortcut-grid{margin:8px 0 0!impo
 /* Home screen: keep the school identity and the three swipe portals only. */
 body.app-shell-mode .top{padding:10px 16px;min-height:76px}
 body.app-shell-mode .brand-mark{width:64px;height:64px;min-width:64px;object-fit:contain}
-body.app-shell-mode main>.hero,body.app-shell-mode .main-nav,body.app-shell-mode main>#notices,body.app-shell-mode main>#adsSection,body.app-shell-mode main>footer{display:none!important}
+body.app-shell-mode main>.hero,body.app-shell-mode .main-nav,body.app-shell-mode main>#notices,body.app-shell-mode main>#adsSection,body.app-shell-mode>footer{display:none!important}
 body.app-shell-mode .school-app-hub{padding-top:14px;padding-bottom:18px}
 body.app-shell-mode .dashboard-head{display:none!important}
 body.app-shell-mode .portal-slider-controls{margin:0 auto 10px;max-width:520px}
