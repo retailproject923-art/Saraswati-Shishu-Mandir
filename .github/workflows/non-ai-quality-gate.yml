@@ -153,7 +153,7 @@ jobs:
             await page.locator('.portal-slide').nth(0).locator('[data-module="access"]').click();
             await page.waitForSelector('#moduleDetail:not(.hidden)');
             await page.locator('#closeDetail').click();
-            await page.waitForSelector('#moduleDetail.hidden');
+            await page.waitForFunction(()=>document.querySelector('#moduleDetail')?.classList.contains('hidden'));
             assert.equal(await page.locator('#appBackButton').isVisible(),false,'Back button should hide on the home portal');
             await page.setViewportSize({width:768,height:1024});
             await page.locator('#portalSlideTrack').evaluate(el=>el.scrollTo({left:el.clientWidth,behavior:'instant'}));
