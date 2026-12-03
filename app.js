@@ -56,6 +56,11 @@ function ensureManagementWorkspaceLayout(){
   manual:make("managementManualPage","📖 App User Manual / ऐप उपयोग विधि","Management, शिक्षक, स्टाफ, विद्यार्थी और अभिभावक के लिए ऐप चलाने की विधि।")
  };
  const userApproval=$("userApprovalSection");
+ const assignmentForm=$("schoolUserForm");
+ if(assignmentForm&&!$("newUserAssignmentAddress")){
+  const extra=document.createElement("div");extra.id="assignmentHistoryFields";extra.innerHTML='<label>पूरा पता / Address<textarea id="newUserAssignmentAddress" rows="2" maxlength="500"></textarea></label><label>कक्षा / Class<input id="newUserAssignmentClass" maxlength="80" placeholder="जैसे कक्षा 5-A"></label><label>Admission Number<input id="newUserAssignmentAdmission" maxlength="80"></label>';
+  const submit=assignmentForm.querySelector('button[type="submit"]');assignmentForm.insertBefore(extra,submit||null);
+ }
  move("schoolUserForm",pages.addUser);move("schoolUserList",pages.addUser);
  move("teacherEmployeeSection",pages.access);move("staffEmployeeSection",pages.access);move("schoolAccessCodeList",pages.access);
  if(userApproval)userApproval.remove();
@@ -471,7 +476,7 @@ $("schoolUserForm")?.addEventListener("submit",async e=>{
  let phone=$("newUserPhone").value.trim().replace(/[\s()-]/g,"");if(/^\d{10}$/.test(phone))phone="+91"+phone;
  const linkedStudentId=$("newUserLinkedStudent")?.value||null;const selectedRole=$("newUserRole").value;
  try{
-  const response=await fetch(SCHOOL_ACCESS_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY,Authorization:"Bearer "+session.access_token},body:JSON.stringify({action:"create",full_name:$("newUserName").value.trim(),phone,role:selectedRole,employee_details:["teacher","staff"].includes(selectedRole)?{designation:$("employeeDesignation")?.value.trim()||null,department:$("employeeDepartment")?.value.trim()||null,qualification:$("employeeQualification")?.value.trim()||null,joining_date:$("employeeJoiningDate")?.value||null,address:$("employeeAddress")?.value.trim()||null,subject:selectedRole==="teacher"?($("employeeSubject")?.value.trim()||null):null}:{}})});
+  const response=await fetch(SCHOOL_ACCESS_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY,Authorization:"Bearer "+session.access_token},body:JSON.stringify({action:"create",full_name:$("newUserName").value.trim(),phone,role:selectedRole,assignment_details:{address:$("newUserAssignmentAddress")?.value.trim()||"",class_name:$("newUserAssignmentClass")?.value.trim()||"",admission_no:$("newUserAssignmentAdmission")?.value.trim()||""},employee_details:["teacher","staff"].includes(selectedRole)?{designation:$("employeeDesignation")?.value.trim()||null,department:$("employeeDepartment")?.value.trim()||null,qualification:$("employeeQualification")?.value.trim()||null,joining_date:$("employeeJoiningDate")?.value||null,address:$("employeeAddress")?.value.trim()||null,subject:selectedRole==="teacher"?($("employeeSubject")?.value.trim()||null):null}:{}})});
   const data=await response.json();if(!response.ok)throw new Error(data.error||"अकाउंट नहीं बना।");
   let linkMessage="";if(linkedStudentId&&["student","parent"].includes(selectedRole)&&data.user_id){const field=selectedRole==="student"?"student_user_id":"parent_user_id";const linkedUpdate={[field]:data.user_id};if(selectedRole==="student")linkedUpdate.student_code=data.access_code;const {error:linkError}=await client.from("students").update(linkedUpdate).eq("id",linkedStudentId);linkMessage=linkError?" अकाउंट बन गया, लेकिन विद्यार्थी लिंक नहीं हुआ: "+linkError.message:" विद्यार्थी रिकॉर्ड से लिंक हो गया।"}
   let employeeNote="";if(["teacher","staff"].includes(selectedRole)){employeeNote=" Employee ID: "+(data.employee_id||"—")+" (Pending Approval)।"}status.textContent="अकाउंट/कोड बना है, पर अभी Pending Approval है। Access Code: "+(data.access_code||"—")+" | फोन: "+data.phone+" — Management Approve करने के बाद ही लॉगिन सक्रिय होगा।"+employeeNote+linkMessage;
