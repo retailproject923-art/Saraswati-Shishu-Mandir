@@ -1257,6 +1257,7 @@ openModule=function(id){if(id==="store"){openStorePage();$("moduleDetail").class
 // Floating AI chatbot wiring: connects the visible chat widget to the secure server endpoint.
 const floatingAIHistory=[];
 const aiWindow=$("aiWindow"),aiMessages=$("aiMessages"),aiForm=$("aiForm"),aiInput=$("aiInput");
+aiWindow?.classList.add("hidden");aiWindow?.classList.remove("ai-open");aiWindow?.setAttribute("aria-hidden","true");
 
  // Persistent, role-scoped AI recall. Data remains in Supabase and is re-read on demand
  // through the signed-in user's RLS policies; it is not used to train the model.
@@ -1484,11 +1485,17 @@ if(aiMic)aiMic.addEventListener("click",()=>{
 });
 function openFloatingAI(){
  if(!aiWindow)return;
+ aiWindow.classList.add("ai-open");
  aiWindow.classList.remove("hidden");
+ aiWindow.setAttribute("aria-hidden","false");
  aiInput?.focus();
 }
 $("aiLauncher")?.addEventListener("click",openFloatingAI);
-$("aiMinimize")?.addEventListener("click",()=>aiWindow?.classList.add("hidden"));
+$("aiMinimize")?.addEventListener("click",()=>{
+ aiWindow?.classList.remove("ai-open");
+ aiWindow?.classList.add("hidden");
+ aiWindow?.setAttribute("aria-hidden","true");
+});
 $("aiClear")?.addEventListener("click",()=>{
  floatingAIHistory.length=0;
  if(aiMessages)aiMessages.innerHTML='<div class="ai-msg ai-bot"><b>नमस्ते! 🙏</b><br>मैं ऋषिका मिश्रा हूँ। स्कूल और वेबसाइट से जुड़े सवाल पूछें।</div>';
@@ -2055,7 +2062,7 @@ async function loadPublicNoticeBoard(){
   });
   const galleryTile=document.createElement("button");galleryTile.type="button";galleryTile.className="feature-shortcut";galleryTile.dataset.publicGallery="1";galleryTile.setAttribute("aria-label","स्कूल गैलरी खोलें");galleryTile.innerHTML='<span>🖼️</span><b>स्कूल गैलरी</b>';galleryTile.dataset.searchText="school gallery फोटो गैलरी".toLocaleLowerCase();grid.append(galleryTile);
   searchInput.addEventListener("input",()=>{const q=searchInput.value.trim().toLocaleLowerCase();let count=0;[...grid.children].forEach(tile=>{const match=!q||(tile.dataset.searchText||tile.textContent.toLocaleLowerCase()).includes(q);tile.hidden=!match;if(match)count++});searchStatus.textContent=q?(count?count+" फीचर मिले":"कोई फीचर नहीं मिला"):"";});
-  searchForm.addEventListener("submit",e=>{e.preventDefault();const q=searchInput.value.trim();if(!q)return;const match=[...grid.children].find(tile=>(tile.dataset.searchText||tile.textContent.toLocaleLowerCase()).includes(q.toLocaleLowerCase()));if(match){match.click();return}if(typeof openFloatingAI==="function"&&aiInput&&aiForm){openFloatingAI();aiInput.value=q;aiForm.requestSubmit();}});
+  searchForm.addEventListener("submit",e=>{e.preventDefault();const q=searchInput.value.trim();if(!q)return;const match=[...grid.children].find(tile=>(tile.dataset.searchText||tile.textContent.toLocaleLowerCase()).includes(q.toLocaleLowerCase()));if(match){match.click();return}searchStatus.textContent="इस पेज पर यह फीचर नहीं मिला।";});
   const roleOptions=index===0?[["management","🛡️","Management Login"]]:index===1?[["teacher","👩‍🏫","Teacher Login"],["staff","🏫","Staff Login"]]:[["family","👨‍👩‍👧","Parent + Student Login"]];
   const loginActions=document.createElement("div");loginActions.className="portal-login-actions";
   roleOptions.forEach(([role,icon,label])=>{const b=document.createElement("button");b.type="button";b.className="portal-role-login";b.dataset.roleLogin=role;b.innerHTML='<span aria-hidden="true">'+icon+'</span><b>'+label+'</b>';loginActions.append(b)});
@@ -2065,11 +2072,8 @@ async function loadPublicNoticeBoard(){
  const requestedPortal=new URLSearchParams(location.search).get("portal");
  const portalIndex={management:0,teacherstaff:1,family:2,parent:2,student:2}[requestedPortal];
  const initialPortalIndex=portalIndex??0;
- if(portalIndex!==undefined&&requestedPortal!=="management"){
-  slides.forEach((slide,i)=>{slide.hidden=i!==portalIndex;slide.style.display=i===portalIndex?"":"none";slide.setAttribute("aria-hidden",String(i!==portalIndex));});
-  track.style.overflowX="hidden";track.style.scrollSnapType="none";track.style.touchAction="pan-y";
-  document.body.classList.add("single-role-portal");
- }
+ // A portal query selects the starting page only. All three role pages remain swipe-accessible.
+ document.body.classList.remove("single-role-portal");
  track.scrollLeft=initialPortalIndex*track.clientWidth;
  track.addEventListener("click",e=>{
   const shareButton=e.target.closest("[data-share-portal]");
