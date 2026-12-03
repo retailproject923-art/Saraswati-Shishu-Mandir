@@ -271,7 +271,7 @@ async function showAdmin(session){
  prepareAuthenticatedWorkspace("roleDashboard");
  if(!["owner","principal","management","accountant"].includes(profile.role)){
   await renderRoleDashboard(session,profile);
-  $("roleDashboard").scrollIntoView({behavior:"smooth",block:"start"});
+  /* Keep the current portal viewport stable after authentication. */
   return;
  }
  const portalTrack=document.getElementById("portalSlideTrack");
@@ -1724,7 +1724,7 @@ async function renderRoleDashboard(session,profile){
  $("roleDashboardRole").textContent=(english?"Your role: ":"आपकी भूमिका: ")+(roleLabels[profile.role]||profile.role);
  host.innerHTML='<p class="muted">'+(english?"Loading your school information…":"आपकी स्कूल जानकारी लोड हो रही है…")+'</p>';
  $("roleDashboard").classList.remove("hidden");syncAppBackButton();
- $("roleDashboard").scrollIntoView({behavior:"smooth",block:"start"});
+ /* Keep the current portal viewport stable after authentication. */
  const noticeRes=await client.from("notices").select("title,body,target_audience,published_at").eq("is_published",true).order("published_at",{ascending:false}).limit(50);
  let content="";
  if(["teacher","staff"].includes(profile.role)){
