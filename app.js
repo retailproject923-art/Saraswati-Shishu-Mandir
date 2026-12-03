@@ -1855,7 +1855,7 @@ async function renderRoleDashboard(session,profile){
  if(!host){host=document.createElement("div");host.id=hostId;$("roleDashboardRole").after(host);}
  const english=document.documentElement.lang==="en";
  const roleLabels={teacher:english?"Teacher":"शिक्षक",student:english?"Student":"विद्यार्थी",parent:english?"Parent":"अभिभावक",staff:english?"Staff":"कर्मचारी",accountant:english?"Accountant":"लेखाकार"};
- if(!$("roleDashboardBack")){const back=document.createElement("button");back.type="button";back.id="roleDashboardBack";back.className="outline";back.textContent=english?"← Back":"← वापस";back.addEventListener("click",async()=>{await client.auth.signOut();location.reload()});$("roleDashboard").prepend(back);}
+ // A single app-wide Back control is mounted at the bottom edge by ensureAppBackButton().
  $("roleDashboardTitle").textContent=profile.full_name|| (english?"School user":"विद्यालय यूजर");
  $("roleDashboardRole").textContent=(english?"Your role: ":"आपकी भूमिका: ")+(roleLabels[profile.role]||profile.role);
  host.innerHTML='<p class="muted">'+(english?"Loading your school information…":"आपकी स्कूल जानकारी लोड हो रही है…")+'</p>';
