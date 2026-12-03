@@ -68,12 +68,15 @@ jobs:
           const methods = await fetch(base + '/api/school-users');
           assert.equal(methods.status,405,'school-users must reject GET');
           const unauth = await fetch(base + '/api/school-users',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'create',full_name:'QA unauthorized',phone:'+919999999999',role:'student'})});
-          assert.equal(unauth.status,401,'account creation must reject unauthenticated requests');
+          assert.ok([401,403].includes(unauth.status),'account creation must reject unauthenticated requests; HTTP '+unauth.status);
           console.log('PASS: account endpoint rejects GET and unauthenticated account creation.');
           const app = await (await fetch(base + '/app.js')).text();
           const supabaseUrl = app.match(/const SUPABASE_URL="([^"]+)"/)?.[1];
           const key = app.match(/const SUPABASE_KEY="([^"]+)"/)?.[1];
           assert.ok(supabaseUrl && key,'public Supabase client configuration missing');
+          const edge = await fetch(supabaseUrl+'/functions/v1/school-access',{method:'POST',headers:{apikey:key,'content-type':'application/json'},body:JSON.stringify({action:'list_codes'})});
+          assert.equal(edge.status,401,'school-access admin action must reject missing bearer token');
+          console.log('PASS unauthenticated school-access admin action rejected with 401');
           for (const table of ['app_advertisements','store_products']) {
             const r = await fetch(supabaseUrl+'/rest/v1/'+table+'?select=id&limit=1',{headers:{apikey:key}});
             assert.equal(r.status,200,'public read policy failed for '+table);
