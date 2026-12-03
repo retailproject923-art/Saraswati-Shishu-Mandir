@@ -1180,12 +1180,12 @@ openModule=function(id){
 };
 
 /* School Store: catalogue, parent ordering, manual UPI verification */
-let editingProductId=null,storeCart=(()=>{try{return JSON.parse(localStorage.getItem("school_store_cart")||"[]")}catch{return []}})();
+let editingProductId=null,storeCurrentUserId=null,storeCart=(()=>{try{return JSON.parse(localStorage.getItem("school_store_cart")||"[]")}catch{return []}})();
 function saveStoreCart(){try{localStorage.setItem("school_store_cart",JSON.stringify(storeCart))}catch{}}
 function resetProductForm(){editingProductId=null;["productName","productCategory","productDescription","productClass","productSize","productPrice","productStock"].forEach(id=>$(id).value="");$("productPhoto").value="";$("productPhotoPreview").innerHTML="";$("productActive").checked=true}
 async function loadProductsAdmin(){
  const {data,error}=await client.from("store_products").select("*").order("created_at",{ascending:false});
- $("productAdminList").innerHTML=error?escapeHtml(error.message):(data||[]).map(p=>`<div class="ad-row"><b>${escapeHtml(p.product_name)}</b> ₹${p.price} | स्टॉक: ${p.stock_quantity} | ${p.is_active?"Active":"Inactive"} ${p.image_path?'<img src="'+escapeAttr(p.image_path)+'" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:8px;vertical-align:middle">':""} <button class="outline" data-product-edit="${p.id}">बदलें</button><button class="outline" data-product-toggle="${p.id}" data-active="${p.is_active}">${p.is_active?"बंद करें":"चालू करें"}</button></div>`).join("");
+ $("productAdminList").innerHTML=error?escapeHtml(error.message):(data||[]).map(p=>`<div class="ad-row"><b>${escapeHtml(p.product_name)}</b> ₹${p.price} | स्टॉक: ${p.stock_quantity} | ${p.is_active?"Active":"Inactive"} ${p.image_path?'<img src="'+escapeAttr(p.image_path)+'" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:8px;vertical-align:middle">':""} <button class="outline" data-product-edit="${p.id}">बदलें</button><button class="outline" data-product-toggle="${p.id}" data-active="${p.is_active}">${p.is_active?"हटाएँ (Archive)":"वापस लाएँ"}</button></div>`).join("");
 }
 $("productPhoto")?.addEventListener("change",e=>{const f=e.target.files?.[0],host=$("productPhotoPreview");if(!host)return;host.innerHTML="";if(!f)return;if(!/^image\/(jpeg|png|webp)$/i.test(f.type)||f.size>5*1024*1024){e.target.value="";$("productStatus").textContent="केवल JPG, PNG या WEBP फोटो (5 MB तक) चुनें।";return}const img=document.createElement("img");img.alt="चुनी गई सामान की फोटो";img.style.cssText="max-width:180px;max-height:180px;object-fit:contain;border-radius:10px";img.src=URL.createObjectURL(f);host.append(img)});
 $("productForm").addEventListener("submit",async e=>{
@@ -1209,32 +1209,67 @@ $("productReset").addEventListener("click",resetProductForm);
 $("productAdminList").addEventListener("click",async e=>{
  const id=e.target.dataset.productEdit||e.target.dataset.productToggle;if(!id)return;
  if(e.target.dataset.productEdit){const {data,error}=await client.from("store_products").select("*").eq("id",id).single();if(error||!data)return;editingProductId=id;$("productName").value=data.product_name;$("productCategory").value=data.category||"";$("productDescription").value=data.description||"";$("productClass").value=data.class_applicable||"";$("productSize").value=data.size_label||"";$("productPrice").value=data.price;$("productStock").value=data.stock_quantity;$("productPhoto").value="";$("productPhotoPreview").innerHTML=data.image_path?'<img src="'+escapeAttr(data.image_path)+'" alt="वर्तमान फोटो" style="max-width:180px;max-height:180px;object-fit:contain;border-radius:10px">':"";$("productActive").checked=data.is_active;$("productForm").scrollIntoView({behavior:"smooth"})}
- else{const active=e.target.dataset.active==="true";const {error}=await client.from("store_products").update({is_active:!active}).eq("id",id);$("productStatus").textContent=error?error.message:"स्थिति अपडेट हुई।";loadProductsAdmin()}
+ else{const active=e.target.dataset.active==="true";if(active&&!confirm("इस सामान को Parent/Student स्टोर से हटाकर Archive करना है? पुराने ऑर्डर और हिस्ट्री सुरक्षित रहेंगे।"))return;const {error}=await client.from("store_products").update({is_active:!active}).eq("id",id);$("productStatus").textContent=error?"स्थिति अपडेट नहीं हुई: "+error.message:(active?"सामान स्टोर से हट गया; पुराने ऑर्डर सुरक्षित हैं।":"सामान फिर से स्टोर में दिखेगा।");loadProductsAdmin()}
 });
 async function loadStoreOrdersAdmin(){
- const {data,error}=await client.from("store_orders").select("id,parent_user_id,student_id,total_amount,payment_status,order_status,payment_reference,created_at,store_order_items(product_name,quantity,line_total)").order("created_at",{ascending:false}).limit(100);
- if(error){$("storeAdminOrders").textContent=error.message;return}
- $("storeAdminOrders").innerHTML=(data||[]).map(o=>{
-  const items=(o.store_order_items||[]).map(x=>escapeHtml(x.product_name)+" × "+Number(x.quantity||0)+" = ₹"+Number(x.line_total||0).toFixed(2)).join(" · ");
-  return `<div class="store-order"><b>ऑर्डर #${o.id.slice(0,8)}</b> — ₹${Number(o.total_amount||0).toFixed(2)} — ${escapeHtml(o.payment_status)} — ${escapeHtml(o.order_status)}<p>सामान: ${items||"विवरण उपलब्ध नहीं"}</p><p>Payment Ref: ${escapeHtml(o.payment_reference||"नहीं दिया")} · ${escapeHtml(o.created_at?new Date(o.created_at).toLocaleString("hi-IN"):"")}</p><div class="store-controls"><select data-order-payment="${o.id}"><option value="pending" ${o.payment_status==="pending"?"selected":""}>Pending</option><option value="paid" ${o.payment_status==="paid"?"selected":""}>Paid</option><option value="failed" ${o.payment_status==="failed"?"selected":""}>Failed</option><option value="refunded" ${o.payment_status==="refunded"?"selected":""}>Refunded</option></select><select data-order-status="${o.id}"><option value="placed" ${o.order_status==="placed"?"selected":""}>Placed</option><option value="processing" ${o.order_status==="processing"?"selected":""}>Processing</option><option value="ready_for_pickup" ${o.order_status==="ready_for_pickup"?"selected":""}>Ready for pickup</option><option value="delivered" ${o.order_status==="delivered"?"selected":""}>Delivered</option><option value="cancelled" ${o.order_status==="cancelled"?"selected":""}>Cancelled</option></select><button class="outline" data-order-save="${o.id}">अपडेट</button></div></div>`;
- }).join("")||"अभी कोई ऑर्डर नहीं है।";
+ const host=$("storeAdminOrders");if(!host||!client)return;
+ const {data,error}=await client.from("store_orders").select("id,parent_user_id,student_id,total_amount,payment_status,order_status,payment_reference,created_at,students(student_name,admission_no),store_order_items(product_name,quantity,unit_price,line_total)").order("created_at",{ascending:false}).limit(200);
+ if(error){host.textContent="ऑर्डर हिस्ट्री नहीं खुली: "+error.message;return}
+ const paymentLabels={pending:"भुगतान बाकी",paid:"Paid",failed:"Failed",refunded:"Refunded"};
+ const orderLabels={placed:"ऑर्डर मिला",processing:"तैयार हो रहा है",ready_for_pickup:"लेने के लिए तैयार",delivered:"डिलीवर",cancelled:"रद्द"};
+ host.innerHTML=(data||[]).map(o=>{
+  const child=o.students||{};
+  const items=(o.store_order_items||[]).map(i=>escapeHtml(i.product_name)+" × "+Number(i.quantity||0)+" = ₹"+Number(i.line_total||0).toFixed(2)).join("<br>")||"आइटम विवरण उपलब्ध नहीं";
+  const pay=o.payment_status||"pending",state=o.order_status||"placed";
+  return '<article class="store-order"><b>ऑर्डर #'+escapeHtml(o.id.slice(0,8))+' — ₹'+Number(o.total_amount||0).toFixed(2)+'</b><small>विद्यार्थी: '+escapeHtml(child.student_name||"—")+' | Admission: '+escapeHtml(child.admission_no||"—")+' | '+(o.created_at?new Date(o.created_at).toLocaleString("hi-IN"):"")+'</small><p>'+items+'</p><p>Payment Ref / UTR: '+escapeHtml(o.payment_reference||"अभी नहीं दिया")+'</p><div class="store-controls"><label>भुगतान<select data-order-payment="'+o.id+'"><option value="pending" '+(pay==="pending"?"selected":"")+'>'+paymentLabels.pending+'</option><option value="paid" '+(pay==="paid"?"selected":"")+'>'+paymentLabels.paid+'</option><option value="failed" '+(pay==="failed"?"selected":"")+'>'+paymentLabels.failed+'</option><option value="refunded" '+(pay==="refunded"?"selected":"")+'>'+paymentLabels.refunded+'</option></select></label><label>ऑर्डर स्थिति<select data-order-status="'+o.id+'"><option value="placed" '+(state==="placed"?"selected":"")+'>'+orderLabels.placed+'</option><option value="processing" '+(state==="processing"?"selected":"")+'>'+orderLabels.processing+'</option><option value="ready_for_pickup" '+(state==="ready_for_pickup"?"selected":"")+'>'+orderLabels.ready_for_pickup+'</option><option value="delivered" '+(state==="delivered"?"selected":"")+'>'+orderLabels.delivered+'</option><option value="cancelled" '+(state==="cancelled"?"selected":"")+'>'+orderLabels.cancelled+'</option></select></label><button class="outline" data-order-save="'+o.id+'">अपडेट</button></div></article>';
+ }).join("")||"अभी कोई स्टोर ऑर्डर नहीं आया है।";
 }
-$("storeAdminOrders").addEventListener("click",async e=>{const id=e.target.dataset.orderSave;if(!id)return;const pay=$("storeAdminOrders").querySelector(`[data-order-payment="${id}"]`).value;const status=$("storeAdminOrders").querySelector(`[data-order-status="${id}"]`).value;const {error}=await client.from("store_orders").update({payment_status:pay,order_status:status}).eq("id",id);alert(error?"अपडेट नहीं हुआ: "+error.message:"ऑर्डर अपडेट हो गया।");loadStoreOrdersAdmin()});
+$("storeAdminOrders")?.addEventListener("click",async e=>{
+ const id=e.target.dataset.orderSave;if(!id)return;
+ const pay=$("storeAdminOrders").querySelector('[data-order-payment="'+id+'"]')?.value;
+ const status=$("storeAdminOrders").querySelector('[data-order-status="'+id+'"]')?.value;
+ if(!pay||!status)return;
+ const {error}=await client.from("store_orders").update({payment_status:pay,order_status:status}).eq("id",id);
+ $("storeAdminOrders").querySelector('[data-order-save="'+id+'"]').textContent=error?"फिर कोशिश करें":"सेव हो गया";
+ if(error)alert("अपडेट नहीं हुआ: "+error.message);else await loadStoreOrdersAdmin();
+});
+async function loadParentStoreOrderHistory(userId){
+ const host=$("parentStoreOrderHistory");if(!host||!client||!userId)return;
+ host.innerHTML="<h3>आपके पुराने ऑर्डर / Order History</h3><p>हिस्ट्री लोड हो रही है…</p>";
+ const {data,error}=await client.from("store_orders").select("id,total_amount,payment_status,order_status,payment_reference,created_at,students(student_name,admission_no),store_order_items(product_name,quantity,unit_price,line_total)").order("created_at",{ascending:false}).limit(100);
+ if(error){host.innerHTML="<h3>आपके पुराने ऑर्डर / Order History</h3><p>हिस्ट्री नहीं खुली: "+escapeHtml(error.message)+"</p>";return}
+ const pay={pending:"भुगतान की पुष्टि बाकी",paid:"भुगतान पुष्टि",failed:"भुगतान असफल",refunded:"रिफंड"};
+ const state={placed:"ऑर्डर मिला",processing:"तैयार हो रहा है",ready_for_pickup:"लेने के लिए तैयार",delivered:"डिलीवर",cancelled:"रद्द"};
+ host.innerHTML="<h3>आपके पुराने ऑर्डर / Order History</h3>"+((data||[]).map(o=>'<article class="store-order"><b>ऑर्डर #'+escapeHtml(o.id.slice(0,8))+' — ₹'+Number(o.total_amount||0).toFixed(2)+'</b><small>बच्चा: '+escapeHtml(o.students?.student_name||"—")+' | '+(o.created_at?new Date(o.created_at).toLocaleString("hi-IN"):"")+'</small><p>'+(o.store_order_items||[]).map(i=>escapeHtml(i.product_name)+" × "+Number(i.quantity||0)+" — ₹"+Number(i.line_total||0).toFixed(2)).join("<br>")+'</p><small>भुगतान: '+escapeHtml(pay[o.payment_status]||o.payment_status||"—")+' | ऑर्डर: '+escapeHtml(state[o.order_status]||o.order_status||"—")+'</small><small>UTR: '+escapeHtml(o.payment_reference||"अभी दर्ज नहीं")+'</small></article>').join("")||"<p>अभी कोई पुराना ऑर्डर नहीं है।</p>");
+}
 async function openStorePage(){
- const {data:{session}}=await client.auth.getSession();
+ const {data:{session}}=await client.auth.getSession();storeCurrentUserId=session?.user?.id||null;
  const host=$("detailContent");host.innerHTML="";
  const heading=document.createElement("h2");heading.textContent="सरस्वती शिशु मंदिर स्टोर / School Store";
- const intro=document.createElement("p");intro.textContent="किताबें, यूनिफॉर्म और विद्यालय का अन्य सामान यहाँ देखें। अपने बच्चे के लिए ऑर्डर करने हेतु Parent लॉगिन जरूरी है।";
+ const intro=document.createElement("p");intro.textContent="किताबें, यूनिफॉर्म और विद्यालय का अन्य सामान यहाँ देखें। ऑर्डर करने के लिए Parent/Student लॉगिन जरूरी है।";
  const grid=document.createElement("div");grid.id="storeCatalog";grid.className="store-grid";
- const status=document.createElement("p");status.id="storeStatus";status.className="store-note";status.textContent=session?"आप लॉगिन हैं। सामान चुनें और बच्चे के लिए ऑर्डर करें।":"ऑर्डर करने के लिए Parent ID और Password से लॉगिन करें।";
- const login=document.createElement("button");login.className="primary";login.textContent=session?"अकाउंट बदलें / लॉगआउट":"Parent Login";login.addEventListener("click",async()=>{if(session){await client.auth.signOut();openStorePage()}else openRoleLogin("parent")});
+ const status=document.createElement("p");status.id="storeStatus";status.className="store-note";status.textContent=session?"आप लॉगिन हैं। सामान चुनें और बच्चे के लिए ऑर्डर करें।":"सामान देखने के लिए लॉगिन जरूरी नहीं। ऑर्डर के लिए Parent/Student ID से लॉगिन करें।";
+ const login=document.createElement("button");login.className="primary";login.textContent=session?"अकाउंट बदलें / लॉगआउट":"Parent / Student Login";login.addEventListener("click",async()=>{if(session){await client.auth.signOut();openStorePage()}else openRoleLogin("family")});
  const cart=document.createElement("div");cart.id="storeCart";cart.className="store-order";cart.innerHTML="<h3>आपका कार्ट</h3><div id='storeCartLines'>अभी कार्ट खाली है।</div>";
  host.append(heading,intro,status,login,grid,cart);
- if(session){const {data:profile}=await client.from("profiles").select("role,is_active").eq("id",session.user.id).single();if(profile?.role!=="parent"||!profile.is_active){status.textContent="स्टोर ऑर्डर के लिए सक्रिय Parent अकाउंट से लॉगिन करें।";}else{const {data:children}=await client.from("students").select("id,student_name,admission_no,class_id,section").eq("parent_user_id",session.user.id).eq("is_active",true);const select=document.createElement("select");select.id="storeChild";select.innerHTML="<option value=''>बच्चे का चयन करें</option>"+(children||[]).map(s=>`<option value="${s.id}">${escapeHtml(s.student_name)} — ${escapeHtml(s.admission_no||"")}</option>`).join("");cart.prepend(select);const ref=document.createElement("input");ref.id="storePaymentRef";ref.placeholder="UPI Transaction ID / UTR (भुगतान के बाद)";cart.append(ref);const checkout=document.createElement("button");checkout.className="primary";checkout.textContent="ऑर्डर भेजें";checkout.addEventListener("click",placeStoreOrder);cart.append(checkout);const payment=document.createElement("div");payment.id="storePaymentInfo";cart.append(payment);renderParentPaymentInfo(payment)}}
+ if(session){
+  const {data:profile}=await client.from("profiles").select("role,is_active").eq("id",session.user.id).single();
+  if(!["parent","student"].includes(profile?.role)||!profile.is_active){status.textContent="ऑर्डर के लिए सक्रिय Parent/Student अकाउंट से लॉगिन करें।"}
+  else{
+   const {data:children,error:childrenError}=await client.from("students").select("id,student_name,admission_no,class_id").eq(profile.role==="parent"?"parent_user_id":"student_user_id",session.user.id).eq("is_active",true);
+   if(childrenError){status.textContent="बच्चे का रिकॉर्ड नहीं खुला: "+childrenError.message;return}
+   const select=document.createElement("select");select.id="storeChild";select.required=true;select.innerHTML="<option value=''>बच्चे का चयन करें</option>"+(children||[]).map(s=>'<option value="'+escapeAttr(s.id)+'">'+escapeHtml(s.student_name)+' — '+escapeHtml(s.admission_no||"")+'</option>').join("");cart.prepend(select);
+   if((children||[]).length===1)select.value=children[0].id;
+   const ref=document.createElement("input");ref.id="storePaymentRef";ref.placeholder="UPI Transaction ID / UTR (भुगतान के बाद)";cart.append(ref);
+   const checkout=document.createElement("button");checkout.className="primary";checkout.textContent="ऑर्डर भेजें";checkout.addEventListener("click",placeStoreOrder);cart.append(checkout);
+   const payment=document.createElement("div");payment.id="storePaymentInfo";cart.append(payment);renderParentPaymentInfo(payment);
+   const history=document.createElement("section");history.id="parentStoreOrderHistory";history.className="store-order";host.append(history);await loadParentStoreOrderHistory(session.user.id);
+  }
+ }
  const {data:products,error}=await client.from("store_products").select("*").eq("is_active",true).order("product_name");
  if(error){grid.textContent="स्टोर लोड नहीं हुआ: "+error.message;return}
- grid.innerHTML=(products||[]).map(p=>`<article class="store-card">${p.image_path?`<img src="${escapeAttr(p.image_path)}" alt="${escapeAttr(p.product_name)}" loading="lazy">`:""}<div class="store-card-body"><h3>${escapeHtml(p.product_name)}</h3><p>${escapeHtml(p.description||p.category||"विद्यालय स्टोर")}</p><p class="store-price">₹${Number(p.price).toFixed(2)}</p><small>स्टॉक: ${p.stock_quantity}</small><div class="store-controls"><input type="number" min="1" max="${p.stock_quantity}" value="1" id="qty-${p.id}" aria-label="Quantity"><button class="primary" data-add-cart="${p.id}" ${p.stock_quantity<=0?"disabled":""}>कार्ट में जोड़ें</button></div></div></article>`).join("")||"अभी स्टोर में कोई सामान उपलब्ध नहीं है।";
- grid.addEventListener("click",e=>{const id=e.target.dataset.addCart;if(!id)return;const p=products.find(x=>x.id===id);const qty=Math.max(1,Math.min(p.stock_quantity,Number($("qty-"+id).value)||1));const old=storeCart.find(x=>x.id===id);if(old)old.qty=Math.min(p.stock_quantity,old.qty+qty);else storeCart.push({id,name:p.product_name,price:Number(p.price),qty,stock:p.stock_quantity});saveStoreCart();renderStoreCart()});
+ grid.innerHTML=(products||[]).map(p=>'<article class="store-card">'+(p.image_path?'<img src="'+escapeAttr(p.image_path)+'" alt="'+escapeAttr(p.product_name)+'" loading="lazy">':"")+'<div class="store-card-body"><h3>'+escapeHtml(p.product_name)+'</h3><p>'+escapeHtml(p.description||p.category||"विद्यालय स्टोर")+'</p><p class="store-price">₹'+Number(p.price).toFixed(2)+'</p><small>स्टॉक: '+Number(p.stock_quantity)+'</small><div class="store-controls"><input type="number" min="1" max="'+Number(p.stock_quantity)+'" value="1" id="qty-'+p.id+'" aria-label="Quantity"><button class="primary" data-add-cart="'+p.id+'" '+(p.stock_quantity<=0?"disabled":"")+'>कार्ट में जोड़ें</button></div></div></article>').join("")||"अभी स्टोर में कोई सामान उपलब्ध नहीं है।";
+ grid.addEventListener("click",e=>{const id=e.target.dataset.addCart;if(!id)return;const p=products.find(x=>x.id===id);if(!p)return;const qty=Math.max(1,Math.min(p.stock_quantity,Number($("qty-"+id).value)||1));const old=storeCart.find(x=>x.id===id);if(old)old.qty=Math.min(p.stock_quantity,old.qty+qty);else storeCart.push({id,name:p.product_name,price:Number(p.price),qty,stock:p.stock_quantity});saveStoreCart();renderStoreCart()});
  renderStoreCart();
 }
 function renderStoreCart(){const lines=$("storeCartLines");if(!lines)return;const total=storeCart.reduce((s,x)=>s+x.price*x.qty,0);lines.innerHTML=storeCart.map(x=>`<p>${escapeHtml(x.name)} × ${x.qty} = ₹${(x.price*x.qty).toFixed(2)} <button class="outline" data-remove-cart="${x.id}">हटाएँ</button></p>`).join("")+`<b>कुल: ₹${total.toFixed(2)}</b>`;lines.onclick=e=>{const id=e.target.dataset.removeCart;if(id){storeCart=storeCart.filter(x=>x.id!==id);saveStoreCart();renderStoreCart()}}}
@@ -1246,7 +1281,7 @@ async function placeStoreOrder(){
  const {data:orderId,error}=await client.rpc("place_school_store_order",{p_student_id:studentId,p_items:items,p_payment_reference:$("storePaymentRef")?.value.trim()||null});
  if(error){$("storeStatus").textContent="ऑर्डर नहीं बना: "+error.message;return}
  $("storeStatus").textContent="ऑर्डर #"+String(orderId).slice(0,8)+" भेज दिया गया। स्टॉक अपडेट हो गया है। भुगतान स्कूल के QR/UPI से करें और Transaction ID ऑफिस को दें। ऑफिस सत्यापन के बाद Paid स्थिति करेगा।";
- storeCart=[];saveStoreCart();renderStoreCart();
+ storeCart=[];saveStoreCart();renderStoreCart();if(storeCurrentUserId)await loadParentStoreOrderHistory(storeCurrentUserId);
 }
 
 const priorOpenModule=openModule;
