@@ -306,7 +306,7 @@ async function showAdmin(session){
  if(pendingLoginRole){const allowed=pendingLoginRole==="management"?["owner","principal","management","accountant"].includes(profile.role):pendingLoginRole==="family"?["parent","student"].includes(profile.role):profile.role===pendingLoginRole;if(!allowed){$("loginStatus").textContent="इस सेक्शन के लिए सही भूमिका वाला अकाउंट इस्तेमाल करें।";await client.auth.signOut();$("loginDialog").showModal();return}}
  const requestedModule=pendingModuleId;pendingLoginRole=null;pendingModuleId=null;
  prepareAuthenticatedWorkspace("roleDashboard");
- if(!["owner","principal","management","accountant"].includes(profile.role)){
+ if(!["owner","principal","management"].includes(profile.role)){
   await renderRoleDashboard(session,profile);
   /* Keep the current portal viewport stable after authentication. */
   return;
@@ -1870,11 +1870,14 @@ async function renderRoleDashboard(session,profile){
   if(emp.data)content+='<section class="admin-section"><h3>🪪 Employee ID / कर्मचारी पहचान</h3><div class="admin-record"><b>'+escapeHtml(emp.data.employee_id)+'</b><small>'+escapeHtml(emp.data.employee_role==="teacher"?"Teacher / शिक्षक":"Staff / स्टाफ")+' · '+escapeHtml(emp.data.is_approved?"Management Approved":"Pending Management Approval")+'</small><small>'+escapeHtml(emp.data.details?.designation||"")+' · '+escapeHtml(emp.data.details?.department||"")+' · '+escapeHtml(emp.data.details?.subject||"")+'</small></div></section>';
  }
 
+ if(profile.role!=="accountant"){
  const notices=(noticeRes.data||[]).filter(n=>!n.target_audience||n.target_audience==="all"||(n.target_audience==="teacher"&&["teacher","staff"].includes(profile.role))||n.target_audience===profile.role).slice(0,10);
  content+=roleList(english?"School notices":"विद्यालय सूचनाएँ",notices,n=>roleRecord(n.title,roleDate(n.published_at)+" · "+String(n.body||"").slice(0,180)),english?"No published notices.":"अभी कोई प्रकाशित सूचना नहीं है।"); const taskRes=await client.from("school_tasks").select("id,title,description,due_date,status").eq("assigned_to",session.user.id).order("created_at",{ascending:false}).limit(50);
  if(!taskRes.error){
   content+='<section class="admin-section"><h3>📋 आपके टास्क / कार्य</h3><div class="admin-list">'+((taskRes.data||[]).map(t=>'<article class="admin-record"><b>'+escapeHtml(t.title)+'</b><small>अंतिम तिथि: '+escapeHtml(roleDate(t.due_date))+' · '+escapeHtml(t.status)+'</small>'+(t.description?'<p>'+escapeHtml(t.description)+'</p>':"")+(t.status!=="completed"?'<button type="button" class="outline" data-complete-task="'+t.id+'">पूरा किया</button>':'<small>पूरा हो गया</small>')+'</article>').join("")||'<p>अभी कोई टास्क नहीं मिला।</p>')+'</div></section>';
  }
+ }
+
 
  if(["teacher","staff"].includes(profile.role)){
   const [assignRes,homeworkRes,attendanceRes,salaryRes]=await Promise.all([
@@ -1911,6 +1914,28 @@ async function renderRoleDashboard(session,profile){
    content+='<section class="admin-section"><h3>'+(english?"Assign homework":"होमवर्क दें")+'</h3><form id="roleHomeworkForm" class="login"><label>'+(english?"Class and subject":"कक्षा और विषय")+'<select id="roleHomeworkAssignment" required><option value="">'+(english?"Choose assignment":"चुनें")+'</option>'+assignments.map((a,i)=>'<option value="'+i+'">'+escapeHtml((a.classes?.class_name||"Class")+(a.classes?.section?" - "+a.classes.section:"")+" · "+(a.subjects?.subject_name||"Subject"))+'</option>').join("")+'</select></label><label>'+(english?"Homework title":"होमवर्क का शीर्षक")+'<input id="roleHomeworkTitle" required maxlength="160"></label><label>'+(english?"Instructions":"निर्देश")+'<textarea id="roleHomeworkInstructions" rows="3" maxlength="2000"></textarea></label><label>'+(english?"Due date":"अंतिम तिथि")+'<input id="roleHomeworkDue" type="date"></label><label>'+(english?"Attach homework (PDF/image/document, max 10 MB)":"होमवर्क फाइल जोड़ें (PDF/फोटो/डॉक्यूमेंट, अधिकतम 10 MB)")+'<input id="roleHomeworkFile" type="file" accept="application/pdf,image/jpeg,image/png,image/webp,application/vnd.openxmlformats-officedocument.wordprocessingml.document" capture="environment"></label><button class="primary" type="submit">'+(english?"Assign homework":"होमवर्क सेव करें")+'</button><p id="roleHomeworkStatus" role="status"></p></form></section>';
    
   }
+ }else if(profile.role==="accountant"){
+  const [feeReqRes,expenseRes,salaryRes]=await Promise.all([
+   client.from("fee_payment_requests").select("student_name,class_name,fee_month,amount,status,receipt_no,created_at").order("created_at",{ascending:false}).limit(100),
+   client.from("expense_records").select("expense_date,category,description,vendor_name,amount,payment_mode,created_at").order("expense_date",{ascending:false}).limit(100),
+   client.from("staff_salary").select("salary_month,gross_amount,deductions,paid_amount,status,working_days").order("salary_month",{ascending:false}).limit(100)
+  ]);
+  const money=v=>"₹"+Number(v||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+  const feeRows=feeReqRes.data||[],expenseRows=expenseRes.data||[],salaryRows=salaryRes.data||[];
+  const pendingFees=feeRows.filter(x=>x.status==="pending").reduce((n,x)=>n+Number(x.amount||0),0);
+  const confirmedFees=feeRows.filter(x=>x.status==="confirmed").reduce((n,x)=>n+Number(x.amount||0),0);
+  const expenses=expenseRows.reduce((n,x)=>n+Number(x.amount||0),0);
+  const salaries=salaryRows.reduce((n,x)=>n+Number(x.paid_amount||0),0);
+  content+='<section class="admin-section"><h3>💳 फीस एवं लेखा सारांश</h3><div class="role-stats">'+
+   '<div class="admin-record"><b>'+money(pendingFees)+'</b><small>लंबित फीस अनुरोध</small></div>'+
+   '<div class="admin-record"><b>'+money(confirmedFees)+'</b><small>पुष्ट फीस अनुरोध</small></div>'+
+   '<div class="admin-record"><b>'+money(expenses)+'</b><small>दर्ज खर्च</small></div>'+
+   '<div class="admin-record"><b>'+money(salaries)+'</b><small>दर्ज वेतन भुगतान</small></div></div></section>';
+  const queryErrors=[feeReqRes.error,expenseRes.error,salaryRes.error].filter(Boolean).map(x=>x.message);
+  if(queryErrors.length)content+='<p class="error">'+queryErrors.map(escapeHtml).join(" · ")+'</p>';
+  content+=roleList("फीस अनुरोध / Fee Requests",feeRows,x=>roleRecord(x.student_name,(x.class_name||"")+" · "+(x.fee_month||"")+" · "+money(x.amount)+" · "+(x.status||"pending")+(x.receipt_no?" · "+x.receipt_no:"")),"अभी कोई फीस अनुरोध नहीं है।");
+  content+=roleList("खर्च रिकॉर्ड / Expenses",expenseRows,x=>roleRecord(x.category||"खर्च",(x.expense_date||"")+" · "+(x.description||"")+" · "+money(x.amount)+" · "+(x.payment_mode||"")),"अभी कोई खर्च रिकॉर्ड नहीं है।");
+  content+=roleList("वेतन भुगतान / Payroll",salaryRows,x=>roleRecord(x.salary_month||"वेतन अवधि",money(x.paid_amount)+" भुगतान · "+(x.status||"")+(x.working_days?" · "+x.working_days+" कार्य दिवस":"")),"अभी कोई वेतन रिकॉर्ड नहीं है।");
  }else if(profile.role==="student"||profile.role==="parent"){
   const relation=profile.role==="parent"?"parent_user_id":"student_user_id";
   const studentRes=await client.from("students").select("id,student_name,admission_no,class_id,section,classes(class_name,section)").eq(relation,session.user.id).eq("is_active",true).order("student_name");
