@@ -579,3 +579,12 @@ body.app-shell-mode footer{
 body.app-shell-mode footer strong{font-size:14px!important}
 body.app-shell-mode footer p{margin:2px 0!important;font-size:12px!important}
 body.app-shell-mode footer small{font-size:10px!important}
+
+
+/* Footer sits at the true bottom of the three swipe portal home screen. */
+body.app-shell-mode #schoolApps{height:auto!important;min-height:calc(100dvh - 76px)!important;overflow:visible!important;display:flex!important;flex-direction:column!important;padding-bottom:14px!important}
+body.app-shell-mode #portalSlideTrack{height:auto!important;min-height:calc(100dvh - 220px)!important;flex:1 0 auto!important}
+body.app-shell-mode #portalSlideTrack>.portal-slide{min-height:calc(100dvh - 220px)!important;height:auto!important}
+body.app-shell-mode #schoolApps>footer{display:block!important;flex:0 0 auto!important;margin:16px 0 0!important;padding:14px 8px!important;text-align:center!important;border-top:1px solid #eaded2!important;background:#fffaf4!important;border-radius:12px!important;color:var(--red)!important}
+body.app-shell-mode #schoolApps>footer>strong{display:block!important;font-size:14px!important;line-height:1.5!important}
+body.app-shell-mode #schoolApps>footer p{margin:4px 0 0!important;font-size:13px!important}
