@@ -1983,6 +1983,7 @@ async function loadPublicNoticeBoard(){
   const iconMap={live:"🎥",overview:"🏫",users:"🔐",classes:"📘",tasks:"📋",ads:"📣",fees:"💳",paymentinfo:"🏦",expenses:"🧾",salary:"💼",students:"🎒",parents:"👨‍👩‍👧",homework:"📚",attendance:"✅",results:"📊",grievance:"💬",store:"🛍️",notices:"📢",teacher:"👩‍🏫",timetable:"🗓️",staffattendance:"🕘"};
  const byId=new Map(moduleData.map(m=>[m.id,m]));
  const donationFeature={id:"donation",title:"विद्यालय सहयोग / Donation"};
+ const liveClassFeature={id:"live",title:"लाइव क्लास / Live Classes",en:"Live Classes"};
  slides.forEach((slide,index)=>{
   slide.innerHTML="";slide.setAttribute("aria-label",titles[index]);
   slide.classList.remove("feature-accordion","feature-accordion-closed");
@@ -1992,7 +1993,7 @@ async function loadPublicNoticeBoard(){
   const searchStatus=document.createElement("span");searchStatus.className="portal-search-status";searchStatus.setAttribute("aria-live","polite");searchForm.append(searchInput,searchStatus);
   const grid=document.createElement("div");grid.className="feature-shortcut-grid";grid.hidden=false;
   buckets[index].forEach(id=>{
-   const m=id==="donation"?donationFeature:byId.get(id);if(!m)return;
+   const m=id==="donation"?donationFeature:(id==="live"?liveClassFeature:byId.get(id));if(!m)return;
    const b=document.createElement("button");b.type="button";b.className="feature-shortcut";if(id==="donation")b.dataset.publicDonation="1";else b.dataset.module=id;
    b.setAttribute("aria-label",m.title+" — खोलें");b.dataset.searchText=(m.title+" "+(m.en||"")+" "+id).toLocaleLowerCase();b.innerHTML='<span>'+(iconMap[id]||"📱")+'</span><b>'+m.title+'</b>';grid.append(b);
   });
