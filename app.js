@@ -2022,7 +2022,7 @@ async function loadPublicNoticeBoard(){
  const portalIndex={management:0,teacherstaff:1,family:2,parent:2,student:2}[requestedPortal];
  const initialPortalIndex=portalIndex??0;
  if(portalIndex!==undefined){
-  slides.forEach((slide,i)=>{slide.hidden=i!==portalIndex;slide.setAttribute("aria-hidden",String(i!==portalIndex));});
+  slides.forEach((slide,i)=>{slide.hidden=i!==portalIndex;slide.style.display=i===portalIndex?"":"none";slide.setAttribute("aria-hidden",String(i!==portalIndex));});
   track.style.overflowX="hidden";track.style.scrollSnapType="none";track.style.touchAction="pan-y";
   document.body.classList.add("single-role-portal");
  }
