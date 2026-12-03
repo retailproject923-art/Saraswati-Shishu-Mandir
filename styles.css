@@ -421,3 +421,13 @@ body.portal-app-mode .portal-login-actions{display:flex;gap:9px;justify-content:
 body.portal-app-mode .portal-role-login{display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:9px 14px;border:1px solid #7b2d26;border-radius:12px;background:#7b2d26;color:#fff;font:700 12px system-ui;cursor:pointer}
 body.portal-app-mode .portal-role-login span{font-size:17px}
 @media(min-width:700px){body.portal-app-mode #portalSlideTrack .feature-shortcut-grid{grid-template-columns:repeat(4,minmax(0,1fr));max-width:920px;margin-left:auto!important;margin-right:auto!important}}
+
+
+/* Enforce three independent full-width swipe screens and per-screen sharing. */
+body.portal-app-mode{overflow-x:hidden}
+body.portal-app-mode .school-app-hub{width:100%;max-width:100vw;overflow:hidden;box-sizing:border-box}
+body.portal-app-mode #portalSlideTrack{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:stretch;width:100%;max-width:100%;min-width:0;overflow-x:auto!important;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-snap-stop:always;scroll-behavior:smooth;overscroll-behavior-x:contain;touch-action:pan-x pan-y;box-sizing:border-box}
+body.portal-app-mode #portalSlideTrack>.portal-slide{display:block!important;flex:0 0 100%!important;width:100%!important;max-width:100%!important;min-width:100%!important;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always}
+body.portal-app-mode .portal-share-page{display:flex;align-items:center;justify-content:center;gap:8px;width:max-content;max-width:calc(100% - 28px);margin:14px auto 4px;padding:10px 16px;border:1px solid #7b2d26;border-radius:12px;background:#fff;color:#7b2d26;font:700 13px system-ui,-apple-system,"Noto Sans Devanagari",sans-serif;cursor:pointer}
+body.portal-app-mode .portal-share-page span{font-size:18px}
+body.portal-app-mode .portal-share-page:active{transform:scale(.98)}
