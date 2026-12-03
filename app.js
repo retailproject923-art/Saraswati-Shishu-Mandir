@@ -941,7 +941,7 @@ function showPortal(page){
  $("modulePortal").classList.toggle("hidden",home||page==="help"||schoolGallery);
  $("helpPortal").classList.toggle("hidden",page!=="help");
  ["adsSection","notices","help","assistant","adminPanel","roleDashboard"].forEach(id=>{const el=$(id);if(el)el.classList.add("hidden")});
- if(home){document.body.classList.remove("app-shell-mode");$("adsSection").classList.remove("hidden");$("notices").classList.remove("hidden");$("help").classList.add("hidden")}
+ if(home){document.body.classList.add("app-shell-mode");$("adsSection").classList.add("hidden");$("notices").classList.add("hidden");$("help").classList.add("hidden")}
  if(schoolGallery){loadSchoolGalleryPublic();$("schoolGalleryPublic").scrollIntoView({behavior:"auto",block:"start"});return}
  if(page==="help"){renderHelpOptions();$("helpPortal").scrollIntoView({behavior:"smooth"});return}
  if(donation){renderDonationPage();$("donationPage").scrollIntoView({behavior:"smooth"});return}
