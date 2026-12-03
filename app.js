@@ -227,7 +227,7 @@ async function loadLiveClassReport(){
 }
 async function addLiveClassRoleUI(session,profile){
  const host=$("roleDashboardContent");if(!host||$("liveClassRoleSection"))return;
- const teacher=profile.role==="teacher",student=profile.role==="student",staff=profile.role==="staff";if(!teacher&&!student&&!staff)return;
+ const teacher=profile.role==="teacher",student=profile.role==="student"||profile.role==="parent",staff=profile.role==="staff";if(!teacher&&!student&&!staff)return;
  const sec=document.createElement("section");sec.id="liveClassRoleSection";sec.className="admin-section";
  if(teacher){
   const a=await client.from("class_subjects").select("class_id,classes(class_name,section),subjects(subject_name)").eq("teacher_id",session.user.id);const list=a.data||[];
@@ -237,11 +237,11 @@ async function addLiveClassRoleUI(session,profile){
   async function loadTeacherLiveList(){const r=await client.from("live_class_sessions").select("title,room_code,status,classes(class_name,section)").eq("teacher_id",session.user.id).order("created_at",{ascending:false}).limit(30);$("teacherLiveList").innerHTML=(r.data||[]).map(x=>'<article class="admin-record"><b>'+escapeHtml(x.title)+'</b><small>'+escapeHtml(x.classes?.class_name||"")+' · '+escapeHtml(x.status)+'</small>'+(x.status==="live"?'<button class="outline" data-open-meet="'+escapeAttr(x.room_code)+'">क्लास खोलें</button>':"")+'</article>').join("")||"अभी कोई क्लास नहीं।"}
   loadTeacherLiveList();
  }else if(student){
-  const st=await client.from("students").select("id,student_name,class_id,classes(class_name,section)").eq("student_user_id",session.user.id).eq("is_active",true);const kids=st.data||[];
+  const st=await client.from("students").select("id,student_name,class_id,classes(class_name,section)").eq(profile.role==="parent"?"parent_user_id":"student_user_id",session.user.id).eq("is_active",true);const kids=st.data||[];
   const p=await client.from("profiles").select("login_id").eq("id",session.user.id).maybeSingle();
   const ls=await client.from("live_class_sessions").select("id,title,subject,room_code,class_id,classes(class_name,section)").eq("status","live").order("started_at",{ascending:false}).limit(50);
-  sec.innerHTML='<h3>🎥 Live Class में जुड़ें</h3><p>User ID, नाम और कक्षा की पुष्टि करें।</p><form id="studentLiveForm" class="login"><label>Student User ID<input id="liveLoginId" required value="'+escapeAttr(p.data?.login_id||"")+'"></label><label>नाम<input id="liveStudentName" required value="'+escapeAttr(kids[0]?.student_name||profile.full_name||"")+'"></label><label>कक्षा<select id="liveClassId" required><option value="">कक्षा चुनें</option>'+kids.map(x=>'<option value="'+x.class_id+'">'+escapeHtml((x.classes?.class_name||"कक्षा")+(x.classes?.section?"-"+x.classes.section:""))+'</option>').join("")+'</select></label><label>Live Class<select id="liveSessionId" required><option value="">लाइव क्लास चुनें</option>'+(ls.data||[]).map(x=>'<option value="'+x.id+'" data-room="'+escapeAttr(x.room_code)+'" data-class="'+x.class_id+'">'+escapeHtml(x.title+" · "+(x.classes?.class_name||"")+" · "+(x.subject||""))+'</option>').join("")+'</select></label><button class="primary">लाइव क्लास में जुड़ें</button><p id="liveStudentStatus" role="status"></p></form>';
-  sec.querySelector("form").onsubmit=async e=>{e.preventDefault();const popup=window.open("about:blank","_blank"),login=$("liveLoginId").value.trim(),name=$("liveStudentName").value.trim(),classId=$("liveClassId").value,op=$("liveSessionId").selectedOptions[0],sessionId=$("liveSessionId").value;const profileRow=await client.from("profiles").select("login_id").eq("id",session.user.id).maybeSingle();if(!profileRow.data?.login_id||profileRow.data.login_id.toLowerCase()!==login.toLowerCase()||op.dataset.class!==classId){$("liveStudentStatus").textContent="User ID या कक्षा आपके अकाउंट से मेल नहीं खाती।";popup?.close();return}const studentRow=await client.from("students").select("id").eq("student_user_id",session.user.id).eq("class_id",classId).eq("is_active",true).maybeSingle();if(!studentRow.data){$("liveStudentStatus").textContent="इस कक्षा का विद्यार्थी रिकॉर्ड नहीं मिला।";popup?.close();return}const saved=await client.from("live_class_attendance").insert({session_id:sessionId,student_user_id:session.user.id,student_id:studentRow.data.id,student_name:name,login_id:login,class_id:classId});if(saved.error&&saved.error.code!=="23505"){$("liveStudentStatus").textContent="उपस्थिति दर्ज नहीं हुई: "+saved.error.message;popup?.close();return}$("liveStudentStatus").textContent="उपस्थिति दर्ज हो गई। वीडियो खुल रहा है…";if(popup)popup.location.href=liveMeetUrl(op.dataset.room);else window.open(liveMeetUrl(op.dataset.room),"_blank","noopener")};
+  sec.innerHTML='<h3>🎥 Live Class में जुड़ें</h3><p>User ID, नाम और कक्षा की पुष्टि करें।</p><form id="studentLiveForm" class="login"><label>User ID<input id="liveLoginId" required value="'+escapeAttr(p.data?.login_id||"")+'"></label><label>नाम<input id="liveStudentName" required value="'+escapeAttr(kids[0]?.student_name||profile.full_name||"")+'"></label><label>कक्षा<select id="liveClassId" required><option value="">कक्षा चुनें</option>'+kids.map(x=>'<option value="'+x.class_id+'">'+escapeHtml((x.classes?.class_name||"कक्षा")+(x.classes?.section?"-"+x.classes.section:""))+'</option>').join("")+'</select></label><label>Live Class<select id="liveSessionId" required><option value="">लाइव क्लास चुनें</option>'+(ls.data||[]).map(x=>'<option value="'+x.id+'" data-room="'+escapeAttr(x.room_code)+'" data-class="'+x.class_id+'">'+escapeHtml(x.title+" · "+(x.classes?.class_name||"")+" · "+(x.subject||""))+'</option>').join("")+'</select></label><button class="primary">लाइव क्लास में जुड़ें</button><p id="liveStudentStatus" role="status"></p></form>';
+  sec.querySelector("form").onsubmit=async e=>{e.preventDefault();const popup=window.open("about:blank","_blank"),login=$("liveLoginId").value.trim(),name=$("liveStudentName").value.trim(),classId=$("liveClassId").value,op=$("liveSessionId").selectedOptions[0],sessionId=$("liveSessionId").value;const profileRow=await client.from("profiles").select("login_id").eq("id",session.user.id).maybeSingle();if(!profileRow.data?.login_id||profileRow.data.login_id.toLowerCase()!==login.toLowerCase()||op.dataset.class!==classId){$("liveStudentStatus").textContent="User ID या कक्षा आपके अकाउंट से मेल नहीं खाती।";popup?.close();return}const studentRow=await client.from("students").select("id").eq(profile.role==="parent"?"parent_user_id":"student_user_id",session.user.id).eq("class_id",classId).eq("is_active",true).maybeSingle();if(!studentRow.data){$("liveStudentStatus").textContent="इस कक्षा का विद्यार्थी रिकॉर्ड नहीं मिला।";popup?.close();return}const saved=await client.from("live_class_attendance").insert({session_id:sessionId,student_user_id:session.user.id,student_id:studentRow.data.id,student_name:name,login_id:login,class_id:classId});if(saved.error&&saved.error.code!=="23505"){$("liveStudentStatus").textContent="उपस्थिति दर्ज नहीं हुई: "+saved.error.message;popup?.close();return}$("liveStudentStatus").textContent="उपस्थिति दर्ज हो गई। वीडियो खुल रहा है…";if(popup)popup.location.href=liveMeetUrl(op.dataset.room);else window.open(liveMeetUrl(op.dataset.room),"_blank","noopener")};
  }else{
   sec.innerHTML="<h3>🎥 Live Classes / लाइव क्लास</h3><p>Staff लाइव क्लास में पर्यवेक्षक के रूप में जुड़ सकता है।</p><div id='staffLiveClasses'>लाइव क्लास लोड हो रही हैं…</div>";
   const live=await client.from("live_class_sessions").select("title,room_code,subject,classes(class_name,section)").eq("status","live").order("started_at",{ascending:false}).limit(50);
@@ -270,7 +270,7 @@ async function showAdmin(session){
  prepareAuthenticatedWorkspace("adminPanel");
  $("adminPanel").classList.remove("hidden");ensureManagementQuickActions();bindManagementExtraModules();ensureManagementTaskPanel();if($("managementTaskSection"))$("managementTaskSection").hidden=true;ensureLiveClassManagementPanel();const livePage=$("managementLivePage");if(livePage&&$("liveClassManagementSection"))livePage.append($("liveClassManagementSection"));loadTeacherClassAssignmentOptions();loadManagementNotices();loadSchoolGalleryAdmin();loadSchoolDonationsAdmin();$("adminPanel").scrollIntoView({behavior:"smooth"});
  loadCodeAssignmentStudentOptions();loadAdminAds();loadPaymentAccountsAdmin();loadProductsAdmin();loadStoreOrdersAdmin();loadSchoolUsers();loadManagementDistributionAdmin();loadFeesAdmin();loadTeacherAttendanceAdmin();loadSalaryAdmin();loadSystemHealthAdmin();loadManagementAccessAdmin();
- const targets={overview:"adminPanel",users:"userApprovalSection",classes:"teacherClassAssignmentSection",tasks:"managementTaskSection",students:"studentManagementForm",parents:"userApprovalSection",fees:"feeManagementSection",paymentinfo:"paymentAccountForm",expenses:"adminPanel",salary:"salaryManagementSection",attendance:"teacherAttendanceSection",staffattendance:"teacherAttendanceSection",timetable:"adminPanel",results:"adminPanel",notices:"adminPanel",grievance:"adminPanel",ads:"adForm",store:"productForm"};
+ const targets={overview:"adminPanel",users:"userApprovalSection",classes:"teacherClassAssignmentSection",tasks:"managementTaskSection",students:"studentManagementForm",parents:"userApprovalSection",fees:"feeManagementSection",paymentinfo:"paymentAccountForm",expenses:"adminPanel",salary:"salaryManagementSection",attendance:"teacherAttendanceSection",staffattendance:"teacherAttendanceSection",timetable:"adminPanel",results:"adminPanel",notices:"adminPanel",grievance:"adminPanel",ads:"adForm",store:"productForm",live:"managementLivePage"};
  const target=$(targets[requestedModule]||"adminPanel");target?.scrollIntoView({behavior:"smooth",block:"start"});
 }
 
@@ -778,7 +778,8 @@ $("chatForm").addEventListener("submit",async e=>{
  aiHistory.push({role:"user",content:question});
  try{
   const activePage=typeof activeSchoolPortalMode==="string"?activeSchoolPortalMode:(document.querySelector(".nav-item.active")?.dataset.page||"home");
-  const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:aiHistory.slice(-6),preferredLanguage:localStorage.getItem("school_ui_language")==="en"?"en":"hi",pageContext:{page:activePage,visiblePageContent:"Saraswati Shishu Mandir public school portal. Current portal: "+activePage+". Answer in the user's language and explain only the current portal when asked about navigation."}}),signal:AbortSignal.timeout(35000)});
+  const roleMemory=await getRoleAIMemory(question);
+  const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:aiHistory.slice(-6),preferredLanguage:localStorage.getItem("school_ui_language")==="en"?"en":"hi",pageContext:{page:activePage,visiblePageContent:"Saraswati Shishu Mandir school portal. Current portal: "+activePage+". Use only this signed-in role's authorized app records below; never infer records from another role.\n"+roleMemory}}),signal:AbortSignal.timeout(35000)});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||"AI सेवा अभी उपलब्ध नहीं है।");
   const answer=cleanAIAnswer(data.answer);if(!answer)throw new Error("AI ने खाली जवाब दिया।");
@@ -1202,6 +1203,32 @@ openModule=function(id){if(id==="store"){openStorePage();$("moduleDetail").class
 // Floating AI chatbot wiring: connects the visible chat widget to the secure server endpoint.
 const floatingAIHistory=[];
 const aiWindow=$("aiWindow"),aiMessages=$("aiMessages"),aiForm=$("aiForm"),aiInput=$("aiInput");
+
+ // Persistent, role-scoped AI recall. Data remains in Supabase and is re-read on demand
+ // through the signed-in user's RLS policies; it is not used to train the model.
+ async function getRoleAIMemory(question){
+  if(!client)return "";
+  try{
+   const {data:{session}}=await client.auth.getSession();if(!session)return "";
+   const profileResult=await client.from("profiles").select("role,is_active").eq("id",session.user.id).maybeSingle();
+   const role=profileResult.data?.role;if(!role||!profileResult.data.is_active)return "";
+   const patterns={notices:/सूचना|नोटिस|notice|announcement|holiday|छुट्टी/i,homework:/होमवर्क|गृहकार्य|homework|assignment|कार्य/i,live:/लाइव|live class|क्लास|class|meeting/i,fees:/फीस|शुल्क|fee|invoice|payment|भुगतान|बकाया/i,students:/विद्यार्थी|छात्र|student|admission|प्रवेश|अभिभावक|parent/i,attendance:/उपस्थिति|हाजिरी|attendance|present|absent/i,results:/रिजल्ट|परिणाम|अंक|marks|result|report card/i,salary:/वेतन|सैलरी|salary|payroll/i,timetable:/टाइमटेबल|समय.?सारणी|timetable|period|पीरियड/i,tasks:/टास्क|काम|कार्य|task|assigned/i};
+   const all={
+    management:[["notices","title,body,target_audience,published_at","published_at","सूचनाएँ"],["students","student_name,admission_no,roll_number,section,father_name,is_active","created_at","विद्यार्थी रिकॉर्ड"],["fee_invoices","invoice_no,fee_month,amount,status,description,student_name_snapshot,class_name_snapshot,admission_no_snapshot","created_at","फीस रिकॉर्ड"],["homework","title,subject,instructions,due_date,class_id","created_at","होमवर्क"],["live_class_sessions","title,subject,status,scheduled_at,started_at,class_id","started_at","लाइव क्लास"],["teacher_attendance","attendance_date,check_in,check_out,verification_status,teacher_id","attendance_date","शिक्षक उपस्थिति"],["staff_salary","salary_month,gross_amount,deductions,paid_amount,status,staff_user_id","salary_month","वेतन रिकॉर्ड"],["results","exam_name,subject,marks_obtained,maximum_marks,remarks,published_at,student_id","published_at","परिणाम"],["school_tasks","title,description,due_date,status,assigned_to","created_at","स्कूल कार्य"]],
+    teacher:[["homework","title,subject,instructions,due_date,class_id","created_at","होमवर्क"],["class_timetable","weekday,period_no,starts_at,ends_at,room_label,class_id","weekday","समय-सारणी"],["live_class_sessions","title,subject,status,scheduled_at,started_at,class_id","started_at","लाइव क्लास"],["notices","title,body,target_audience,published_at","published_at","सूचनाएँ"],["teacher_attendance","attendance_date,check_in,check_out,verification_status","attendance_date","आपकी उपस्थिति"],["school_tasks","title,description,due_date,status","created_at","आपके कार्य"]],
+    staff:[["notices","title,body,target_audience,published_at","published_at","सूचनाएँ"],["live_class_sessions","title,subject,status,scheduled_at,started_at,class_id","started_at","लाइव क्लास"],["school_tasks","title,description,due_date,status","created_at","आपके कार्य"],["staff_salary","salary_month,gross_amount,deductions,paid_amount,status","salary_month","आपका वेतन"]],
+    parent:[["homework","title,subject,instructions,due_date,class_id","created_at","होमवर्क"],["fee_invoices","invoice_no,fee_month,amount,status,description,student_name_snapshot,class_name_snapshot","created_at","आपके बच्चे की फीस"],["results","exam_name,subject,marks_obtained,maximum_marks,remarks,published_at,student_id","published_at","परिणाम"],["student_attendance","attendance_date,status,remarks,student_id","attendance_date","उपस्थिति"],["notices","title,body,target_audience,published_at","published_at","सूचनाएँ"],["live_class_sessions","title,subject,status,scheduled_at,started_at,class_id","started_at","लाइव क्लास"]],
+    student:[["homework","title,subject,instructions,due_date,class_id","created_at","होमवर्क"],["fee_invoices","invoice_no,fee_month,amount,status,description,student_name_snapshot,class_name_snapshot","created_at","आपकी फीस"],["results","exam_name,subject,marks_obtained,maximum_marks,remarks,published_at","published_at","परिणाम"],["student_attendance","attendance_date,status,remarks","attendance_date","उपस्थिति"],["notices","title,body,target_audience,published_at","published_at","सूचनाएँ"],["live_class_sessions","title,subject,status,scheduled_at,started_at,class_id","started_at","लाइव क्लास"]]
+   };
+   const group=all[role]||[];if(!group.length)return "";
+   const selected=group.filter(([table])=>{const category=({notices:"notices",homework:"homework",live_class_sessions:"live",fee_invoices:"fees",students:"students",student_attendance:"attendance",teacher_attendance:"attendance",staff_salary:"salary",results:"results",class_timetable:"timetable",school_tasks:"tasks"})[table];return Object.entries(patterns).some(([key,re])=>key===category&&re.test(String(question||"")))});
+   const chosen=(selected.length?selected:group.slice(0,3)).slice(0,5);
+   const sections=await Promise.all(chosen.map(async([table,fields,order,label])=>{try{const result=await client.from(table).select(fields).order(order,{ascending:false}).limit(5);if(result.error||!result.data?.length)return "";return label+": "+JSON.stringify(result.data)}catch{return ""}}));
+   const memoryText=sections.filter(Boolean).join("\n");
+   return memoryText?"भूमिका: "+role+". नीचे केवल आपके लॉगिन की अनुमति (Supabase RLS) के अनुसार उपलब्ध ऐप रिकॉर्ड हैं। इन्हें स्थायी ऐप डेटा से पढ़ा गया है; उत्तर इन्हीं रिकॉर्ड से दें, अनुमान न लगाएँ।\n"+memoryText:"";
+  }catch(error){console.warn("Role-scoped AI memory unavailable",error);return ""}
+ }
+
 function addFloatingAIMessage(role,text){
  if(!aiMessages)return;
  const node=document.createElement("div");
@@ -1332,8 +1359,9 @@ async function sendVoiceToAI(blob){
  addFloatingAIMessage("user","🎙️ आवाज़ से पूछा गया सवाल");
  try{
   const audioBase64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]||"");reader.onerror=reject;reader.readAsDataURL(blob)});
-  const activePage=document.querySelector(".nav-item.active")?.dataset.page||"home";
-  const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:floatingAIHistory.slice(-10),preferredLanguage:localStorage.getItem("school_ui_language")==="en"?"en":"hi",audioBase64,mimeType:blob.type||"audio/webm",voiceLanguage:window.schoolAiVoiceLanguage||aiVoiceLanguage,pageContext:{page:activePage,visiblePageContent:"Saraswati Shishu Mandir, Rasulpur, Mau school website."}})});
+  const activePage=typeof activeSchoolPortalMode==="string"?activeSchoolPortalMode:(document.querySelector(".nav-item.active")?.dataset.page||"home");
+  const roleMemory=await getRoleAIMemory("voice query");
+  const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:floatingAIHistory.slice(-10),preferredLanguage:localStorage.getItem("school_ui_language")==="en"?"en":"hi",audioBase64,mimeType:blob.type||"audio/webm",voiceLanguage:window.schoolAiVoiceLanguage||aiVoiceLanguage,pageContext:{page:activePage,visiblePageContent:"Saraswati Shishu Mandir, Rasulpur, Mau school website.\n"+roleMemory}})});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||"Voice AI अभी जवाब नहीं दे सका।");
   const answer=cleanAIAnswer(data.answer);if(!answer)throw new Error("आवाज़ का जवाब खाली मिला।");
@@ -1449,8 +1477,9 @@ aiForm?.addEventListener("submit",async event=>{
  const pending=addFloatingAIMessage("assistant",localStorage.getItem("school_ui_language")==="en"?"Preparing your answer…":"जवाब तैयार हो रहा है…");
  floatingAIHistory.push({role:"user",content:question});
  try{
-  const activePage=document.querySelector(".nav-item.active")?.dataset.page||"home";
-  const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:floatingAIHistory.slice(-6),preferredLanguage:localStorage.getItem("school_ui_language")==="en"?"en":"hi",pageContext:{page:activePage,visiblePageContent:"Saraswati Shishu Mandir, Rasulpur, Mau school website. Main areas: Home, Management, Students, Teachers, Fees & Accounts, School Store, Attendance, Reports, Help."}}),signal:AbortSignal.timeout(35000)});
+  const activePage=typeof activeSchoolPortalMode==="string"?activeSchoolPortalMode:(document.querySelector(".nav-item.active")?.dataset.page||"home");
+  const roleMemory=await getRoleAIMemory(question);
+  const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:floatingAIHistory.slice(-6),preferredLanguage:localStorage.getItem("school_ui_language")==="en"?"en":"hi",pageContext:{page:activePage,visiblePageContent:"Saraswati Shishu Mandir school website. Main areas: Management, Teacher + Staff, Parent + Student, Fees, Store, Attendance, Reports and Live Classes.\n"+roleMemory}}),signal:AbortSignal.timeout(35000)});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||"AI सेवा अभी उपलब्ध नहीं है।");
   const answer=fixRishikaName(String(data.answer||"").trim());
@@ -1947,29 +1976,34 @@ async function loadPublicNoticeBoard(){
  // Login tiles are included in these totals; all tiles remain visible.
  const buckets=[
   ["overview","users","classes","tasks","ads","fees","paymentinfo","expenses","salary","students","attendance","staffattendance","results","notices","store"],
-  ["teacher","timetable","staffattendance","attendance","homework","results","notices","fees"],
-  ["homework","fees","paymentinfo","store","notices","grievance","students","parents","attendance","results"]
+  ["teacher","live","timetable","staffattendance","attendance","homework","results","notices","fees"],
+  ["homework","live","fees","paymentinfo","store","notices","grievance","students","parents","attendance","results"]
  ];
  const titles=["मैनेजमेंट","शिक्षक + स्टाफ","अभिभावक + छात्र"];
-  const iconMap={overview:"🏫",users:"🔐",classes:"📘",tasks:"📋",ads:"📣",fees:"💳",paymentinfo:"🏦",expenses:"🧾",salary:"💼",students:"🎒",parents:"👨‍👩‍👧",homework:"📚",attendance:"✅",results:"📊",grievance:"💬",store:"🛍️",notices:"📢",teacher:"👩‍🏫",timetable:"🗓️",staffattendance:"🕘"};
+  const iconMap={live:"🎥",overview:"🏫",users:"🔐",classes:"📘",tasks:"📋",ads:"📣",fees:"💳",paymentinfo:"🏦",expenses:"🧾",salary:"💼",students:"🎒",parents:"👨‍👩‍👧",homework:"📚",attendance:"✅",results:"📊",grievance:"💬",store:"🛍️",notices:"📢",teacher:"👩‍🏫",timetable:"🗓️",staffattendance:"🕘"};
  const byId=new Map(moduleData.map(m=>[m.id,m]));
  const donationFeature={id:"donation",title:"विद्यालय सहयोग / Donation"};
  slides.forEach((slide,index)=>{
   slide.innerHTML="";slide.setAttribute("aria-label",titles[index]);
   slide.classList.remove("feature-accordion","feature-accordion-closed");
   const head=document.createElement("div");head.className="portal-slide-heading";head.innerHTML="<h3>"+titles[index]+"</h3>";slide.append(head);
+  const searchForm=document.createElement("form");searchForm.className="portal-feature-search-form";searchForm.setAttribute("role","search");
+  const searchInput=document.createElement("input");searchInput.type="search";searchInput.className="portal-feature-search";searchInput.placeholder="इस पेज का फीचर खोजें…";searchInput.setAttribute("aria-label",titles[index]+" फीचर खोजें");searchInput.autocomplete="off";
+  const searchStatus=document.createElement("span");searchStatus.className="portal-search-status";searchStatus.setAttribute("aria-live","polite");searchForm.append(searchInput,searchStatus);
   const grid=document.createElement("div");grid.className="feature-shortcut-grid";grid.hidden=false;
   buckets[index].forEach(id=>{
    const m=id==="donation"?donationFeature:byId.get(id);if(!m)return;
    const b=document.createElement("button");b.type="button";b.className="feature-shortcut";if(id==="donation")b.dataset.publicDonation="1";else b.dataset.module=id;
-   b.setAttribute("aria-label",m.title+" — खोलें");b.innerHTML='<span>'+(iconMap[id]||"📱")+'</span><b>'+m.title+'</b>';grid.append(b);
+   b.setAttribute("aria-label",m.title+" — खोलें");b.dataset.searchText=(m.title+" "+(m.en||"")+" "+id).toLocaleLowerCase();b.innerHTML='<span>'+(iconMap[id]||"📱")+'</span><b>'+m.title+'</b>';grid.append(b);
   });
-  const galleryTile=document.createElement("button");galleryTile.type="button";galleryTile.className="feature-shortcut";galleryTile.dataset.publicGallery="1";galleryTile.setAttribute("aria-label","स्कूल गैलरी खोलें");galleryTile.innerHTML='<span>🖼️</span><b>स्कूल गैलरी</b>';grid.append(galleryTile);
+  const galleryTile=document.createElement("button");galleryTile.type="button";galleryTile.className="feature-shortcut";galleryTile.dataset.publicGallery="1";galleryTile.setAttribute("aria-label","स्कूल गैलरी खोलें");galleryTile.innerHTML='<span>🖼️</span><b>स्कूल गैलरी</b>';galleryTile.dataset.searchText="school gallery फोटो गैलरी".toLocaleLowerCase();grid.append(galleryTile);
+  searchInput.addEventListener("input",()=>{const q=searchInput.value.trim().toLocaleLowerCase();let count=0;[...grid.children].forEach(tile=>{const match=!q||(tile.dataset.searchText||tile.textContent.toLocaleLowerCase()).includes(q);tile.hidden=!match;if(match)count++});searchStatus.textContent=q?(count?count+" फीचर मिले":"कोई फीचर नहीं मिला"):"";});
+  searchForm.addEventListener("submit",e=>{e.preventDefault();const q=searchInput.value.trim();if(!q)return;const match=[...grid.children].find(tile=>(tile.dataset.searchText||tile.textContent.toLocaleLowerCase()).includes(q.toLocaleLowerCase()));if(match){match.click();return}if(typeof openFloatingAI==="function"&&aiInput&&aiForm){openFloatingAI();aiInput.value=q;aiForm.requestSubmit();}});
   const roleOptions=index===0?[["management","🛡️","Management Login"]]:index===1?[["teacher","👩‍🏫","Teacher Login"],["staff","🏫","Staff Login"]]:[["parent","👨‍👩‍👧","Parent + Student Login"],["student","🎒","Student Login"]];
   const loginActions=document.createElement("div");loginActions.className="portal-login-actions";
   roleOptions.forEach(([role,icon,label])=>{const b=document.createElement("button");b.type="button";b.className="portal-role-login";b.dataset.roleLogin=role;b.innerHTML='<span aria-hidden="true">'+icon+'</span><b>'+label+'</b>';loginActions.append(b)});
   const shareAction=document.createElement("button");shareAction.type="button";shareAction.className="portal-share-page";shareAction.dataset.sharePortal=["management","teacherstaff","family"][index];shareAction.innerHTML='<span aria-hidden="true">↗</span><b>इसी पेज को शेयर करें</b>';
-  slide.append(grid,loginActions,shareAction);
+  slide.append(searchForm,grid,loginActions,shareAction);
  });
  const requestedPortal=new URLSearchParams(location.search).get("portal");
  const initialPortalIndex={management:0,teacherstaff:1,family:2,parent:2,student:2}[requestedPortal]??0;
@@ -1981,7 +2015,7 @@ async function loadPublicNoticeBoard(){
   if(roleButton){const role=roleButton.dataset.roleLogin;if(role==="management")openAdmin();else openRoleLogin(role);return}
   const donation=e.target.closest("[data-public-donation]");if(donation){showPortal("donation");return}
   const gallery=e.target.closest("[data-public-gallery]");if(gallery){showPortal("schoolGallery");return}
-  const card=e.target.closest("[data-module]");if(card&&track.contains(card))openModule(card.dataset.module)
+  const card=e.target.closest("[data-module]");if(card&&track.contains(card)){if(card.dataset.module==="live"){const index=slides.indexOf(card.closest(".portal-slide"));if(index===0)openAdmin("live");else if(index===1)openRoleLogin("teacher","live");else openRoleLogin("parent","live");return}openModule(card.dataset.module)}
  });
  const gallery=document.getElementById("schoolGalleryPublic");if(gallery&&!gallery.querySelector(".gallery-back-app")){const back=document.createElement("button");back.type="button";back.className="outline gallery-back-app";back.textContent="← ऐप के फीचर पर वापस";back.addEventListener("click",()=>showPortal("home"));gallery.prepend(back)}
 })();
