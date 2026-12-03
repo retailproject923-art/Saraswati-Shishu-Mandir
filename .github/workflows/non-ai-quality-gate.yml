@@ -52,7 +52,20 @@ jobs:
             const dupes = ids.filter((id,i)=>ids.indexOf(id)!==i);
             assert.equal(dupes.length,0,file+' contains duplicate IDs: '+[...new Set(dupes)].join(', '));
           }
-          console.log('PASS: all PWA manifests parse and all portal HTML files have unique IDs.');
+          const app = fs.readFileSync('app.js','utf8');
+          const api = fs.readFileSync('api/school-users.js','utf8');
+          const access = fs.readFileSync('supabase/functions/school-access/index.ts','utf8');
+          assert.ok(app.includes('profile.role==="accountant"'),'accountant finance-only dashboard missing');
+          assert.ok(app.includes('liveStudentId') && app.includes('selectedStudent'),'multi-child live-class selector missing');
+          assert.ok(app.includes('b.inert=false') && app.includes('appBackButton'),'interactive bottom Back fix missing');
+          assert.ok(app.includes('if(!["owner","principal","management"].includes(profile.role))'),'accountant must not enter full management panel');
+          assert.ok(api.includes('!["owner","principal","management"].includes(admin.role)'),'school-users API admin gate missing');
+          assert.ok(access.includes('!["owner", "principal", "management"].includes(profile.role)'),'Edge Function admin gate missing');
+          const migrations = fs.readdirSync('supabase/migrations');
+          for (const name of ['restrict_accountant_to_finance','server_enforce_employee_attendance','lock_down_private_storage','limit_hr_and_live_access','restore_restrictive_storage_gate','scope_live_class_room_visibility']) {
+            assert.ok(migrations.some(file=>file.includes(name)), 'missing migration: '+name);
+          }
+          console.log('PASS: manifests, unique IDs, accountant role boundary, employee attendance checks, child-specific live attendance and migrations.');
           NODE
       - name: Preview HTTP smoke and access-control checks
         run: |
