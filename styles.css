@@ -464,3 +464,9 @@ body.portal-app-mode .feature-shortcut[hidden]{display:none!important}
 /* Keep the floating Rishika assistant clear of the bottom Back control. */
 .ai-widget{bottom:max(14px,calc(env(safe-area-inset-bottom,0px) + 10px))}
 @media(max-width:480px){.ai-widget{bottom:max(12px,calc(env(safe-area-inset-bottom,0px) + 8px))}}
+
+
+/* Keep Hindi/English controls available in the three-portal app shell. */
+body.portal-app-mode .top-actions{display:flex!important;align-items:center;gap:4px;margin-left:auto;flex-wrap:nowrap}
+body.portal-app-mode .top-actions .lang-btn{padding:6px 8px;font-size:11px;white-space:nowrap}
+@media(max-width:360px){body.portal-app-mode .top{gap:7px}body.portal-app-mode .top h1{font-size:16px}body.portal-app-mode .top-actions .lang-btn{padding:5px 6px;font-size:10px}}
