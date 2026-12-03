@@ -1658,6 +1658,7 @@ async function renderRoleDashboard(session,profile){
  if(!host){host=document.createElement("div");host.id=hostId;$("roleDashboardRole").after(host);}
  const english=document.documentElement.lang==="en";
  const roleLabels={teacher:english?"Teacher":"शिक्षक",student:english?"Student":"विद्यार्थी",parent:english?"Parent":"अभिभावक",staff:english?"Staff":"कर्मचारी",accountant:english?"Accountant":"लेखाकार"};
+ if(!$("roleDashboardBack")){const back=document.createElement("button");back.type="button";back.id="roleDashboardBack";back.className="outline";back.textContent=english?"← Back to portal":"← पोर्टल पर वापस";back.addEventListener("click",async()=>{await client.auth.signOut();location.reload()});$("roleDashboard").prepend(back);}
  $("roleDashboardTitle").textContent=profile.full_name|| (english?"School user":"विद्यालय यूजर");
  $("roleDashboardRole").textContent=(english?"Your role: ":"आपकी भूमिका: ")+(roleLabels[profile.role]||profile.role);
  host.innerHTML='<p class="muted">'+(english?"Loading your school information…":"आपकी स्कूल जानकारी लोड हो रही है…")+'</p>';
@@ -2007,7 +2008,13 @@ async function loadPublicNoticeBoard(){
   slide.append(searchForm,grid,loginActions,shareAction);
  });
  const requestedPortal=new URLSearchParams(location.search).get("portal");
- const initialPortalIndex={management:0,teacherstaff:1,family:2,parent:2,student:2}[requestedPortal]??0;
+ const portalIndex={management:0,teacherstaff:1,family:2,parent:2,student:2}[requestedPortal];
+ const initialPortalIndex=portalIndex??0;
+ if(portalIndex!==undefined){
+  slides.forEach((slide,i)=>{slide.hidden=i!==portalIndex;slide.setAttribute("aria-hidden",String(i!==portalIndex));});
+  track.style.overflowX="hidden";track.style.scrollSnapType="none";track.style.touchAction="pan-y";
+  document.body.classList.add("single-role-portal");
+ }
  track.scrollLeft=initialPortalIndex*track.clientWidth;
  track.addEventListener("click",e=>{
   const shareButton=e.target.closest("[data-share-portal]");
@@ -2021,7 +2028,7 @@ async function loadPublicNoticeBoard(){
  const gallery=document.getElementById("schoolGalleryPublic");if(gallery&&!gallery.querySelector(".gallery-back-app")){const back=document.createElement("button");back.type="button";back.className="outline gallery-back-app";back.textContent="← ऐप के फीचर पर वापस";back.addEventListener("click",()=>showPortal("home"));gallery.prepend(back)}
 })();
 async function shareSchoolApp(portal="management"){
- const base=location.href.split("#")[0].split("?")[0];const url=base+"?portal="+encodeURIComponent(portal);const labels={management:"Management",family:"Parent & Student",teacherstaff:"Teacher & Staff"};const title="सरस्वती शिशु मंदिर — "+labels[portal];
+ const base=new URL(location.href);base.hash="";base.search="";const url=base.toString()+"?portal="+encodeURIComponent(portal);const labels={management:"Management",family:"Parent & Student",teacherstaff:"Teacher & Staff"};const title="सरस्वती शिशु मंदिर — "+labels[portal];
  try{if(navigator.share)await navigator.share({title,text:labels[portal]+" का पेज खोलें। नोटिस बिना लॉगिन देखा जा सकता है।",url});else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);alert(labels[portal]+" पेज का लिंक कॉपी हो गया।")}else prompt("इस पेज का लिंक कॉपी करें:",url)}catch(e){if(e.name!=="AbortError")alert("शेयर नहीं हो पाया। लिंक: "+url)}
 }
 function showInstallHelp(){const english=document.documentElement.lang==="en";alert(english?"To install: open browser menu (⋮) and choose 'Install app' or 'Add to Home screen'.":"इंस्टॉल करने के लिए ब्राउज़र का मेन्यू (⋮) खोलें और 'Install app' या 'Add to Home screen' चुनें।")}
