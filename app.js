@@ -1998,6 +1998,7 @@ const schoolPortalModeByIndex=["management","teacherstaff","family"];
   if(prev)prev.disabled=active===0;if(next)next.disabled=active===slides.length-1;
  }
  function goTo(index){
+  if(document.body.classList.contains("authenticated-workspace"))return;
   active=Math.max(0,Math.min(slides.length-1,index));update();
   track.scrollTo({left:active*track.clientWidth,behavior:"smooth"});
  }
@@ -2005,6 +2006,7 @@ const schoolPortalModeByIndex=["management","teacherstaff","family"];
  prev?.addEventListener("click",()=>goTo(active-1));next?.addEventListener("click",()=>goTo(active+1));
  
  track.addEventListener("scroll",()=>{
+  if(document.body.classList.contains("authenticated-workspace"))return;
   const nextIndex=Math.max(0,Math.min(2,Math.round(track.scrollLeft/Math.max(1,track.clientWidth))));
   if(nextIndex!==active){active=nextIndex;activeSchoolPortalMode=schoolPortalModeByIndex[active];update();}
  },{passive:true});
