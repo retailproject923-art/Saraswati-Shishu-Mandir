@@ -1043,6 +1043,7 @@ function openModule(id){
  switch(id){
   case "tasks": mgmt("tasks"); break;
   case "access": mgmt("access"); break;
+  case "salary": mgmt("salary");role("teacher",english?"Teacher Login":"शिक्षक लॉगिन");role("staff",english?"Staff Login":"स्टाफ लॉगिन");break;
   case "books": role("parent",english?"Parent + Student Login":"अभिभावक + छात्र लॉगिन");mgmt("books");break;
   case "contacts": if(activeSchoolPortalMode==="management")mgmt("contacts");else{const list=document.createElement("div");list.textContent="स्कूल संपर्क लोड हो रहे हैं…";host.append(list);client.from("school_contacts").select("contact_name,contact_role,phone,email,details").eq("is_active",true).order("contact_name").limit(100).then(({data,error})=>{list.innerHTML=error?"संपर्क सूची नहीं खुली।":(data||[]).map(x=>'<article class="admin-record"><b>'+escapeHtml(x.contact_name)+'</b><small>'+escapeHtml(x.contact_role||"विद्यालय संपर्क")+'</small><p>'+escapeHtml(x.details||"")+'</p><p>'+(x.phone?'<a href="tel:'+escapeAttr(x.phone)+'">'+escapeHtml(x.phone)+'</a> ':"")+(x.email?'<a href="mailto:'+escapeAttr(x.email)+'">'+escapeHtml(x.email)+'</a>':"")+'</p></article>').join("")||"विद्यालय ने अभी संपर्क विवरण प्रकाशित नहीं किए हैं।"});}break;
   case "manual": if(activeSchoolPortalMode==="management")mgmt("manual");else button(english?"Open User Manual":"यूजर मैनुअल खोलें",()=>showPortal("help"));break;
