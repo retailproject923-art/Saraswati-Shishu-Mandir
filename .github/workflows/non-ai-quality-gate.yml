@@ -52,6 +52,7 @@ jobs:
             const dupes = ids.filter((id,i)=>ids.indexOf(id)!==i);
             assert.equal(dupes.length,0,file+' contains duplicate IDs: '+[...new Set(dupes)].join(', '));
           }
+          assert.equal(fs.readFileSync('school-logo.svg','utf8'),fs.readFileSync('school-app-icon.svg','utf8'),'school logo and app icon must use the same uploaded artwork');
           const app = fs.readFileSync('app.js','utf8');
           const api = fs.readFileSync('api/school-users.js','utf8');
           const access = fs.readFileSync('supabase/functions/school-access/index.ts','utf8');
@@ -129,6 +130,8 @@ jobs:
             const response = await page.goto(process.env.LOCAL_BASE_URL,{waitUntil:'networkidle',timeout:60000});
             assert.ok(response?.ok(),'homepage failed to load');
             await page.waitForSelector('#portalSlideTrack .portal-slide');
+            const logoOk=await page.locator('img[src="/school-logo.svg"]').first().evaluate(img=>img.complete&&img.naturalWidth>0);
+            assert.ok(logoOk,'school logo must render successfully');
             assert.equal(await page.locator('#portalSlideTrack .portal-slide').count(),3,'must render exactly three portal slides');
             const expected=[16,10,12];
             for(let i=0;i<3;i++){
