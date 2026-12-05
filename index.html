@@ -55,8 +55,9 @@
 <label>सुरक्षित स्थिति लिंक<input id="donationTrackingLink" readonly></label>
 <button type="button" class="outline" id="copyDonationTrackingLink">स्थिति लिंक कॉपी करें</button>
 <form id="donationReferenceForm" class="form hidden">
-<label>UPI UTR / Transaction ID<input id="donationTransactionReference" maxlength="120" required placeholder="भुगतान के बाद UTR लिखें"></label>
+<label>UPI UTR / Transaction ID<input id="donationTransactionReference" maxlength="120" placeholder="भुगतान के बाद UTR लिखें"></label>
 <button type="submit" class="primary">UTR जमा करें</button>
+<label>पेमेंट स्क्रीनशॉट / रसीद (Gallery / Files)<input id="donationPaymentProof" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"></label><small>JPG, PNG, WEBP या PDF · अधिकतम 5 MB</small><button type="button" class="outline" id="uploadDonationProof">स्क्रीनशॉट / रसीद अपलोड करें</button>
 <p id="donationReferenceStatus" role="status"></p>
 </form>
 <div id="donationStatusCard" class="hidden" aria-live="polite"></div>
