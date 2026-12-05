@@ -10,11 +10,11 @@ function monthValue(){const d=new Date();return d.getFullYear()+"-"+String(d.get
 $("feeMonth").value=monthValue();
 async function loadFeeAccount(){
  const host=$("feeAccountDetails");
- const {data,error}=await db.from("school_payment_accounts").select("account_holder,bank_name,account_number,ifsc_code,upi_id,qr_image_url,payment_instructions").eq("account_purpose","fee").eq("is_active",true).order("updated_at",{ascending:false}).limit(1).maybeSingle();
+ const {data,error}=await db.from("school_payment_accounts").select("account_holder,upi_holder_name,bank_name,account_number,ifsc_code,upi_id,qr_image_url,payment_instructions").eq("account_purpose","fee").eq("is_active",true).order("updated_at",{ascending:false}).limit(1).maybeSingle();
  if(error||!data){host.textContent="स्कूल का फीस अकाउंट अभी उपलब्ध नहीं है। कृपया विद्यालय कार्यालय से संपर्क करें।";return}
  feeAccount=data;
  host.innerHTML='<article class="account"><b>'+esc(data.bank_name)+'</b><p>खाताधारक: '+esc(data.account_holder)+'</p><p>Account: '+esc(data.account_number)+'</p><p>IFSC: '+esc(data.ifsc_code||"—")+'</p><p>UPI ID: '+esc(data.upi_id||"—")+'</p>'+(data.qr_image_url?'<img class="qr" src="'+esc(data.qr_image_url)+'" alt="स्कूल फीस QR">':"")+'<p>'+esc(data.payment_instructions||"पेमेंट के बाद UTR दर्ज करें।")+'</p></article>';
- if(data.upi_id&&requestData){const link=$("launchUPI");link.href="upi://pay?pa="+encodeURIComponent(data.upi_id)+"&pn="+encodeURIComponent(data.account_holder)+"&am="+encodeURIComponent(Number(requestData.amount).toFixed(2))+"&cu=INR&tn="+encodeURIComponent("School Fee "+requestData.tracking_token.slice(0,8));link.classList.remove("hidden")}
+ if(data.upi_id&&requestData){const link=$("launchUPI");link.href="upi://pay?pa="+encodeURIComponent(data.upi_id)+"&pn="+encodeURIComponent(data.upi_holder_name||data.account_holder)+"&am="+encodeURIComponent(Number(requestData.amount).toFixed(2))+"&cu=INR&tn="+encodeURIComponent("School Fee "+requestData.tracking_token.slice(0,8));link.classList.remove("hidden")}
 }
 function showRequest(r){
  requestData=r;$("entrySection").classList.add("hidden");$("paymentSection").classList.remove("hidden");$("requestId").textContent=r.tracking_token.slice(0,8).toUpperCase();
