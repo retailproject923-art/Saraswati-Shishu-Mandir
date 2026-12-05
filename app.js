@@ -1234,7 +1234,7 @@ $("paymentAccountList").addEventListener("click",async e=>{
   const {data,error}=await client.from("school_payment_accounts").select("*").eq("account_purpose","donation").eq("id",id).single();
   if(error||!data){$("paymentAdminStatus").textContent="रिकॉर्ड नहीं खुला।";return}
   resetPaymentForm();editingPaymentId=id;editingPaymentQrUrl=data.qr_image_url||null;
-  $("payHolder").value=data.account_holder;$("payBank").value=data.bank_name;$("payNumber").value=data.account_number;$("payIfsc").value=data.ifsc_code||"";$("payUpi").value=data.upi_id||"";$("payInstructions").value=data.payment_instructions||"";$("payActive").checked=data.is_active;
+  $("payHolder").value=data.account_holder;$("payUpiHolder").value=data.upi_holder_name||"";$("payBank").value=data.bank_name;$("payNumber").value=data.account_number;$("payIfsc").value=data.ifsc_code||"";$("payUpi").value=data.upi_id||"";$("payInstructions").value=data.payment_instructions||"";$("payActive").checked=data.is_active;
   if(editingPaymentQrUrl){const img=document.createElement("img");img.alt="मौजूदा QR फोटो";img.style.cssText="max-width:180px;max-height:180px;object-fit:contain;border-radius:10px";img.src=editingPaymentQrUrl;$("payQrPreview").append(img);const note=document.createElement("p");note.textContent="मौजूदा QR रखा रहेगा। नया QR चुनें तो फोटो बदल जाएगी।";$("payQrPreview").append(note)}
   $("paymentAccountForm").scrollIntoView({behavior:"smooth"});
  }else{
