@@ -1043,8 +1043,9 @@ function syncAppBackButton(){
  b.setAttribute("aria-label",document.documentElement.lang==="en"?"Go back":"पिछले पेज पर वापस जाएँ");
  b.inert=false;b.removeAttribute("inert");
  const shouldShow=dialogOpen||visible("roleDashboard")||visible("adminPanel")||visible("donationPage")||visible("schoolGalleryPublic")||visible("helpPortal")||visible("modulePortal")||visible("moduleDetail")||!!portalMode;
- b.hidden=!shouldShow;
- if(shouldShow){b.removeAttribute("hidden");b.style.setProperty("display","inline-flex","important")}else{b.style.removeProperty("display")}
+ const moduleDetailOpen=visible("moduleDetail");
+ b.hidden=moduleDetailOpen||!shouldShow;
+ if(!moduleDetailOpen&&shouldShow){b.removeAttribute("hidden");b.style.setProperty("display","inline-flex","important")}else{b.style.removeProperty("display")}
 }
 function showPortal(page){
  closeModule();
