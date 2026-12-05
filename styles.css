@@ -485,3 +485,11 @@ body.portal-app-mode #portalSlideTrack .feature-shortcut>span{font-size:32px!imp
 .role-module-icon-grid .feature-shortcut{aspect-ratio:1/1;min-height:0;align-items:center;justify-content:center;text-align:center;gap:0;padding:8px 4px}
 .role-module-icon-grid .feature-shortcut b{display:none!important}
 .role-module-icon-grid .feature-shortcut>span{font-size:30px!important;line-height:1.1}
+
+
+/* 2026-12-05: Never hide feature names on any portal dashboard. */
+.management-icon-only,.role-icon-only{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:6px!important;white-space:normal!important;text-align:center!important;min-width:0!important;}
+.management-icon-only small,.role-icon-only b,.role-icon-only small{display:block!important;visibility:visible!important;opacity:1!important;position:static!important;width:auto!important;height:auto!important;max-width:100%!important;overflow:visible!important;clip:auto!important;white-space:normal!important;text-indent:0!important;font-size:11px!important;line-height:1.25!important;text-align:center!important;overflow-wrap:anywhere!important;}
+.management-icon-only>span,.role-icon-only>span{display:grid!important;place-items:center!important;line-height:1.1!important;}
+.module-card strong,.school-dashboard-item>span:not(.dashboard-icon){display:block!important;visibility:visible!important;opacity:1!important;}
+@media(max-width:520px){.management-icon-only small,.role-icon-only b,.role-icon-only small{font-size:10px!important;line-height:1.2!important;}}
