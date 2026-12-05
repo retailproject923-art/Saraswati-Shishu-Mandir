@@ -31,10 +31,25 @@ $("feeRequestForm").addEventListener("submit",async e=>{
  trackingToken=data.tracking_token;history.replaceState(null,"",location.pathname+"?track="+encodeURIComponent(trackingToken));setTrackingLink();showRequest(data);status.textContent="आपका फीस अनुरोध Management रिकॉर्ड में सेव हो गया।";btn.disabled=false;
 });
 $("referenceForm").addEventListener("submit",async e=>{
- e.preventDefault();const ref=$("transactionReference").value.trim(),status=$("referenceStatus");if(!trackingToken||!ref)return;
+ e.preventDefault();const ref=$("transactionReference").value.trim(),status=$("referenceStatus");if(!trackingToken)return;if(!ref){status.textContent="UTR खाली है। स्क्रीनशॉट अपलोड करना हो तो नीचे वाला विकल्प इस्तेमाल करें।";return}
  const {data,error}=await db.rpc("submit_fee_payment_reference",{p_tracking_token:trackingToken,p_reference:ref});
  if(error||data!==true){status.textContent="UTR सेव नहीं हुआ। अनुरोध की स्थिति जाँचें या विद्यालय से संपर्क करें।";return}
  status.textContent="UTR सेव हो गया। Management पेमेंट जाँचकर पुष्टि करेगा।";refreshStatus();
+});
+
+$("uploadFeeProof")?.addEventListener("click",async()=>{
+ const file=$("feePaymentProof")?.files?.[0],status=$("referenceStatus"),button=$("uploadFeeProof");
+ if(!trackingToken){status.textContent="पहले फीस अनुरोध सेव करें।";return}
+ if(!file){status.textContent="गैलरी या Files से स्क्रीनशॉट / रसीद चुनें।";return}
+ if(!["image/jpeg","image/png","image/webp","application/pdf"].includes(file.type)||file.size>5*1024*1024){status.textContent="केवल JPG, PNG, WEBP या PDF, अधिकतम 5 MB अपलोड करें।";return}
+ button.disabled=true;status.textContent="रसीद अपलोड हो रही है…";
+ const ext=file.type==="application/pdf"?"pdf":file.type.split("/")[1].replace("jpeg","jpg");
+ const path="fee/"+trackingToken+"/"+crypto.randomUUID()+"."+ext;
+ const {error:uploadError}=await db.storage.from("payment-proofs").upload(path,file,{contentType:file.type,upsert:false});
+ if(uploadError){status.textContent="अपलोड नहीं हुआ: "+uploadError.message;button.disabled=false;return}
+ const {data,error}=await db.rpc("submit_fee_payment_proof",{p_tracking_token:trackingToken,p_path:path});
+ if(error||data!==true){status.textContent="फाइल अपलोड हुई लेकिन फीस अनुरोध से लिंक नहीं हो सकी। Management से संपर्क करें।";button.disabled=false;return}
+ status.textContent="स्क्रीनशॉट / रसीद सुरक्षित रूप से जमा हो गई। Management बैंक मिलान के बाद पुष्टि करेगा।";$("feePaymentProof").value="";button.disabled=false;
 });
 async function refreshStatus(){
  if(!trackingToken)return;
