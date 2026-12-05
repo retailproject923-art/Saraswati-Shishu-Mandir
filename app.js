@@ -1361,7 +1361,7 @@ async function renderParentStorePaymentInfo(host){
 async function loadParentStoreOrderHistory(userId){
  const host=$("parentStoreOrderHistory");if(!host||!client||!userId)return;
  host.innerHTML="<h3>आपके पुराने ऑर्डर / Order History</h3><button type=\"button\" class=\"outline\" id=\"parentStoreOrderRefresh\">हिस्ट्री रीफ्रेश करें</button><p>हिस्ट्री लोड हो रही है…</p>";
- const {data,error}=await client.from("store_orders").select("id,total_amount,payment_status,order_status,payment_reference,created_at,students(student_name,admission_no),store_order_items(product_name,quantity,unit_price,line_total)").order("created_at",{ascending:false}).limit(100);
+ const {data,error}=await client.from("store_orders").select("id,total_amount,payment_status,order_status,payment_reference,payment_method,created_at,students(student_name,admission_no),store_order_items(product_name,quantity,unit_price,line_total)").order("created_at",{ascending:false}).limit(100);
  if(error){host.innerHTML="<h3>आपके पुराने ऑर्डर / Order History</h3><p>हिस्ट्री नहीं खुली: "+escapeHtml(error.message)+"</p>";return}
  if(host.dataset.utrHandler!=="1"){host.dataset.utrHandler="1";host.addEventListener("click",async e=>{if(e.target?.id==="parentStoreOrderRefresh")await loadParentStoreOrderHistory(userId)});host.addEventListener("submit",async e=>{const form=e.target.closest("[data-store-utr-form]");if(!form)return;e.preventDefault();const orderId=form.dataset.storeUtrForm,field=form.querySelector('[name="utr"]'),status=form.querySelector('[role="status"]'),reference=(field?.value||"").trim();if(reference.length<4||reference.length>120){if(status)status.textContent="सही UTR नंबर लिखें (4–120 अक्षर)।";return}const submit=form.querySelector('button[type="submit"]');if(submit)submit.disabled=true;if(status)status.textContent="UTR सुरक्षित रूप से जमा हो रहा है…";const {data,error}=await client.rpc("submit_store_order_reference",{p_order_id:orderId,p_reference:reference});if(error||data!==true){if(status)status.textContent="UTR जमा नहीं हुआ। दोबारा जाँचकर प्रयास करें।";if(submit)submit.disabled=false;return}if(status)status.textContent="UTR जमा हो गया। बैंक मिलान के बाद Management भुगतान Confirm करेगा।";await loadParentStoreOrderHistory(userId)})}
  const pay={pending:"भुगतान की पुष्टि बाकी",paid:"भुगतान पुष्टि",failed:"भुगतान असफल",refunded:"रिफंड"};
@@ -1408,8 +1408,10 @@ async function placeStoreOrder(){
  const paymentMethod=$("storePaymentMethod")?.value||"upi";
  const {data:orderId,error}=await client.rpc("place_school_store_order_v2",{p_student_id:studentId,p_items:items,p_payment_reference:$("storePaymentRef")?.value.trim()||null,p_payment_method:paymentMethod});
  if(error){$("storeStatus").textContent="ऑर्डर नहीं बना: "+error.message;return}
- const total=storeCart.reduce((sum,x)=>sum+x.price*x.qty,0);
- $("storeStatus").textContent="ऑर्डर #"+String(orderId).slice(0,8)+" भेज दिया गया। कुल ₹"+total.toFixed(2)+"। "+(paymentMethod==="cash_on_delivery"?"Cash on Delivery चुना गया है। डिलीवरी पर नकद दें।":"अब UPI ऐप में भुगतान पूरा करें; UTR बाद में दर्ज करें।");
+ const {data:confirmedOrder,error:orderReadError}=await client.from("store_orders").select("total_amount").eq("id",orderId).single();
+ if(orderReadError||!confirmedOrder){$("storeStatus").textContent="ऑर्डर #"+String(orderId).slice(0,8)+" बन गया है, लेकिन सर्वर से अंतिम राशि नहीं पढ़ी जा सकी। दोबारा ऑर्डर न बनाएँ; Order History रीफ्रेश करें या विद्यालय से संपर्क करें।";storeCart=[];saveStoreCart();renderStoreCart();if(storeCurrentUserId)await loadParentStoreOrderHistory(storeCurrentUserId);return}
+ const total=Number(confirmedOrder.total_amount);
+ $("storeStatus").textContent="ऑर्डर #"+String(orderId).slice(0,8)+" भेज दिया गया। सर्वर द्वारा पुष्टि की गई कुल राशि ₹"+total.toFixed(2)+"। "+(paymentMethod==="cash_on_delivery"?"Cash on Delivery चुना गया है। डिलीवरी पर नकद दें।":"अब UPI ऐप में भुगतान पूरा करें; Order History में UTR जमा करें।");
  if(paymentMethod==="upi"){
   const {data:accounts}=await client.from("school_payment_accounts").select("account_holder,upi_id").eq("account_purpose","store").eq("is_active",true).not("upi_id","is",null).limit(1);
   const account=accounts?.[0];
