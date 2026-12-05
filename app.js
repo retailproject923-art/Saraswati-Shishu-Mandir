@@ -146,7 +146,7 @@ async function loadPaymentReviewInbox(){
  const pending=all.filter(x=>["pending","awaiting_payment","processing"].includes(String(x.status||"").toLowerCase()));
  const inboxButton=$("managementQuickActions")?.querySelector('[data-quick-admin="managementPaymentInboxPage"]');
  if(inboxButton){let badge=inboxButton.querySelector("[data-payment-inbox-count]");if(!badge){badge=document.createElement("em");badge.dataset.paymentInboxCount="1";inboxButton.append(badge)}badge.textContent=String(pending.length);badge.hidden=pending.length===0;inboxButton.setAttribute("aria-label","पेमेंट संदेश, "+pending.length+" लंबित");}
- if(!paymentInboxRefreshTimer){paymentInboxRefreshTimer=setInterval(()=>{const page=$("managementPaymentInboxPage");if(page&&!page.hidden&&$("adminPanel")&&!$("adminPanel").classList.contains("hidden"))loadPaymentReviewInbox()},30000)}
+ if(!paymentInboxRefreshTimer){paymentInboxRefreshTimer=setInterval(()=>{const page=$("managementPaymentInboxPage");if(page&&$("adminPanel")&&!$("adminPanel").classList.contains("hidden"))loadPaymentReviewInbox()},30000)}
 
  panel.innerHTML='<div class="role-stats"><article class="admin-record"><b>'+all.length+'</b><small>कुल भुगतान / ऑर्डर</small></article><article class="admin-record"><b>'+pending.length+'</b><small>लंबित पुष्टि</small></article><article class="admin-record"><b>₹'+pending.reduce((n,x)=>n+Number(x.amount||0),0).toLocaleString("en-IN")+'</b><small>लंबित राशि</small></article></div><button type="button" class="outline" id="refreshPaymentInbox">रीफ्रेश करें</button><div id="paymentInboxRecords"></div>';
  const list=panel.querySelector("#paymentInboxRecords");
