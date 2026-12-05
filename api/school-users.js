@@ -60,7 +60,9 @@ export default async function handler(req,res){
   const role=String(body.role||"");
   const allowed=["management","accountant","teacher","staff","parent","student"];
   if(!fullName||!/^\+[1-9]\d{7,14}$/.test(phone)||!allowed.includes(role))return json(res,400,{error:"नाम, +91 सहित सही फोन और सही भूमिका भरें।"});
-  const pool=await fetch(SUPABASE_URL+"/rest/v1/school_access_codes?assigned_user_id=is.null&is_active=eq.true&select=id,code&limit=1",{headers});
+  // Never issue a code from another role pool. Parent and student share the student-code pool.
+  const codeRoleFilter=role==="parent"?"&assigned_role=in.(parent,student)":"&assigned_role=eq."+encodeURIComponent(role);
+  const pool=await fetch(SUPABASE_URL+"/rest/v1/school_access_codes?assigned_user_id=is.null&is_active=eq.true"+codeRoleFilter+"&select=id,code&order=created_at.asc&limit=1",{headers});
   const available=await pool.json().catch(()=>[]);
   if(!pool.ok||!available?.[0])return json(res,503,{error:"अभी कोई खाली Access Code नहीं है।"});
   const accessCode=available[0].code,codeId=available[0].id,loginId=accessCode,password=accessCode;
