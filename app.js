@@ -90,7 +90,8 @@ function ensureManagementWorkspaceLayout(){
   books:make("managementBookDonationPage","📚 Kitabdaan / किताब दान","विद्यार्थियों की दान की गई किताबों का विवरण।"),
   expenses:make("managementExpensesPage","🧾 Expenses / खर्च","स्कूल के खर्च जोड़ें, रिकॉर्ड देखें और हटाएँ।"),
   contacts:make("managementContactsPage","☎️ School Contacts / स्कूल संपर्क","संपर्क व्यक्ति, मोबाइल नंबर और विवरण जोड़ें।"),
-  manual:make("managementManualPage","📖 App User Manual / ऐप उपयोग विधि","Management, शिक्षक, स्टाफ, विद्यार्थी और अभिभावक के लिए ऐप चलाने की विधि।")
+  manual:make("managementManualPage","📖 App User Manual / ऐप उपयोग विधि","Management, शिक्षक, स्टाफ, विद्यार्थी और अभिभावक के लिए ऐप चलाने की विधि।"),
+  payments:make("managementPaymentInboxPage","💬 Payment Inbox / भुगतान संदेश","फीस, डोनेशन और स्टोर के नए ऑर्डर, रसीदें, UTR और बैंक पुष्टि एक जगह।")
  };
  const userApproval=$("userApprovalSection");
  const assignmentForm=$("schoolUserForm");
@@ -124,6 +125,44 @@ function ensureManagementWorkspaceLayout(){
  const marker=document.createElement("span");marker.id="managementWorkspaceReady";marker.hidden=true;panel.append(marker);
  ensureManagementNoticePanel();move("managementNoticeSection",pages.notices);
 }
+
+async function loadPaymentReviewInbox(){
+ const host=$("managementPaymentInboxPage");if(!host||!client)return;
+ let panel=host.querySelector("#paymentReviewInboxList");
+ if(!panel){panel=document.createElement("div");panel.id="paymentReviewInboxList";host.append(panel)}
+ panel.textContent="भुगतान और ऑर्डर रिकॉर्ड लोड हो रहे हैं…";
+ const [fees,donations,orders]=await Promise.all([
+  client.from("fee_payment_requests").select("id,student_name,admission_no,class_name,section,parent_phone,fee_month,amount,transaction_reference,status,receipt_no,created_at,payment_proof_path").order("created_at",{ascending:false}).limit(150),
+  client.from("school_donations").select("id,donor_name,donor_phone,purpose,amount,transaction_reference,payment_status,receipt_no,created_at,payment_proof_path").order("created_at",{ascending:false}).limit(150),
+  client.from("store_orders").select("id,total_amount,payment_status,order_status,payment_reference,created_at,payment_proof_path,students(student_name,admission_no),store_order_items(product_name,quantity,line_total)").order("created_at",{ascending:false}).limit(150)
+ ]);
+ const errs=[fees.error,donations.error,orders.error].filter(Boolean);
+ const all=[];
+ for(const x of fees.data||[])all.push({kind:"fee",id:x.id,status:x.status,amount:x.amount,name:x.student_name,detail:"फीस · "+(x.class_name||"")+" "+(x.section||"")+" · "+(x.fee_month||""),ref:x.transaction_reference,proof:x.payment_proof_path,created:x.created_at,receipt:x.receipt_no});
+ for(const x of donations.data||[])all.push({kind:"donation",id:x.id,status:x.payment_status,amount:x.amount,name:x.donor_name||"गुमनाम दानदाता",detail:"डोनेशन · "+(x.purpose||""),ref:x.transaction_reference,proof:x.payment_proof_path,created:x.created_at,receipt:x.receipt_no});
+ for(const x of orders.data||[])all.push({kind:"store",id:x.id,status:x.payment_status,amount:x.total_amount,name:x.students?.student_name||"Parent / Student",detail:"स्टोर ऑर्डर · "+(x.store_order_items||[]).map(i=>i.product_name+" × "+i.quantity).join(", "),ref:x.payment_reference,proof:x.payment_proof_path,created:x.created_at,order:x.order_status});
+ all.sort((a,b)=>new Date(b.created||0)-new Date(a.created||0));
+ const pending=all.filter(x=>["pending","awaiting_payment","processing"].includes(String(x.status||"").toLowerCase()));
+ panel.innerHTML='<div class="role-stats"><article class="admin-record"><b>'+all.length+'</b><small>कुल भुगतान / ऑर्डर</small></article><article class="admin-record"><b>'+pending.length+'</b><small>लंबित पुष्टि</small></article><article class="admin-record"><b>₹'+pending.reduce((n,x)=>n+Number(x.amount||0),0).toLocaleString("en-IN")+'</b><small>लंबित राशि</small></article></div><button type="button" class="outline" id="refreshPaymentInbox">रीफ्रेश करें</button><div id="paymentInboxRecords"></div>';
+ const list=panel.querySelector("#paymentInboxRecords");
+ if(errs.length){list.textContent="कुछ रिकॉर्ड लोड नहीं हुए: "+errs.map(e=>e.message).join(" · ");return}
+ list.innerHTML=all.map(x=>'<article class="admin-record"><b>'+({fee:"💳 फीस",donation:"🙏 डोनेशन",store:"🛍️ स्टोर"}[x.kind])+' · ₹'+Number(x.amount||0).toLocaleString("en-IN")+' · '+escapeHtml(x.name||"—")+'</b><small>'+escapeHtml(x.detail)+' · '+escapeHtml(x.created?new Date(x.created).toLocaleString("hi-IN"):"")+'</small><small>स्थिति: '+escapeHtml(x.status||"pending")+' · UTR: '+escapeHtml(x.ref||"नहीं दिया")+(x.receipt?" · रसीद: "+escapeHtml(x.receipt):"")+'</small>'+(x.proof?'<button type="button" class="outline" data-payment-proof="'+escapeAttr(x.proof)+'">रसीद / स्क्रीनशॉट देखें</button>':'<small>रसीद अपलोड नहीं की गई</small>')+((x.kind==="fee"&&x.status==="pending")?'<button type="button" class="primary" data-payment-approve="fee" data-payment-id="'+x.id+'">फीस Confirm करें</button>':"")+((x.kind==="donation"&&x.status==="pending")?'<button type="button" class="primary" data-payment-approve="donation" data-payment-id="'+x.id+'">डोनेशन Verified करें</button>':"")+((x.kind==="store"&&x.status==="pending")?'<button type="button" class="primary" data-payment-approve="store" data-payment-id="'+x.id+'">स्टोर भुगतान Confirm करें</button>':"")+'</article>').join("")||"अभी कोई भुगतान या ऑर्डर नहीं आया है।";
+ if(panel.dataset.bound!=="1"){panel.dataset.bound="1";panel.addEventListener("click",async e=>{
+  if(e.target.id==="refreshPaymentInbox"){await loadPaymentReviewInbox();return}
+  const proof=e.target.closest("[data-payment-proof]");if(proof){const {data,error}=await client.storage.from("payment-proofs").createSignedUrl(proof.dataset.paymentProof,3600);if(error||!data?.signedUrl){alert("रसीद नहीं खुली: "+(error?.message||"फाइल उपलब्ध नहीं"));return}window.open(data.signedUrl,"_blank","noopener");return}
+  const btn=e.target.closest("[data-payment-approve]");if(!btn)return;
+  const kind=btn.dataset.paymentApprove,id=btn.dataset.paymentId;
+  const label={fee:"फीस",donation:"डोनेशन",store:"स्टोर"}[kind];
+  if(!confirm("क्या आपने बैंक / UPI ऐप में वास्तविक भुगतान जाँच लिया है? पुष्टि करने पर "+label+" Paid / Confirmed हो जाएगा।"))return;
+  btn.disabled=true;const {data:{session}}=await client.auth.getSession();let result;
+  if(kind==="fee")result=await client.from("fee_payment_requests").update({status:"confirmed",confirmed_at:new Date().toISOString(),confirmed_by:session?.user?.id||null}).eq("id",id).eq("status","pending");
+  if(kind==="donation")result=await client.from("school_donations").update({payment_status:"verified",verified_by:session?.user?.id||null}).eq("id",id).eq("payment_status","pending");
+  if(kind==="store")result=await client.from("store_orders").update({payment_status:"paid"}).eq("id",id).eq("payment_status","pending");
+  if(result?.error){alert(label+" Confirm नहीं हुआ: "+result.error.message);btn.disabled=false;return}
+  await loadPaymentReviewInbox();if(kind==="donation")await loadSchoolDonationsAdmin();if(kind==="store")await loadStoreOrdersAdmin();if(kind==="fee")await loadFeePaymentHistoryAdmin();
+ }) }
+}
+
 function ensureManagementQuickActions(){
  const panel=$("adminPanel");if(!panel||$("managementQuickActions"))return;
  ensureManagementWorkspaceLayout();
@@ -145,13 +184,14 @@ function ensureManagementQuickActions(){
   ["managementBookDonationPage","📖",en?"Book Donation":"किताबदान"],
   ["managementExpensesPage","🧾",en?"Expenses":"एक्सपेंस"],
   ["managementContactsPage","☎️",en?"School Contacts":"स्कूल संपर्क"],
-  ["managementManualPage","📘",en?"App User Manual":"ऐप यूजर मेनू"]
+  ["managementManualPage","📘",en?"App User Manual":"ऐप यूजर मेनू"],
+  ["managementPaymentInboxPage","💬",en?"Payment Inbox":"पेमेंट संदेश"]
  ];
  actions.forEach(([target,icon,label])=>{const b=document.createElement("button");b.type="button";b.className="primary management-icon-only";b.innerHTML='<span aria-hidden="true">'+icon+'</span><small>'+escapeHtml(label)+'</small>';b.title=label;b.setAttribute("aria-label",label);b.dataset.quickAdmin=target;bar.appendChild(b)});
  const head=panel.querySelector(".section-head");if(head)head.after(bar);else panel.prepend(bar);
  const back=document.createElement("button");back.type="button";back.id="managementFocusBack";back.className="outline management-back";back.textContent="← Back";back.hidden=true;bar.after(back);
  const toolsHost=panel.querySelector(".management-tools");
- const pages=[...panel.querySelectorAll("#managementAddUserPage, #managementAccessCodesPage, #managementAddStudentPage, #managementFeesPage, #managementPayrollPage, #managementGalleryPage, #managementStorePage, #managementDonationPage, #managementAdsPage, #managementNoticesPage, #managementClassesPage, #managementLivePage, #managementBookDonationPage, #managementExpensesPage, #managementContactsPage, #managementManualPage")];
+ const pages=[...panel.querySelectorAll("#managementAddUserPage, #managementAccessCodesPage, #managementAddStudentPage, #managementFeesPage, #managementPayrollPage, #managementGalleryPage, #managementStorePage, #managementDonationPage, #managementAdsPage, #managementNoticesPage, #managementClassesPage, #managementLivePage, #managementBookDonationPage, #managementExpensesPage, #managementContactsPage, #managementManualPage, #managementPaymentInboxPage")];
  // Keep the lower 16-option dashboard and its pages; hide legacy/duplicate panels.
  pages.forEach(p=>{p.classList.add("management-workspace-page");if(toolsHost&&p.parentElement!==toolsHost)toolsHost.append(p)});
  if(toolsHost)[...toolsHost.children].forEach(el=>{if(!pages.includes(el))el.hidden=true});
@@ -345,9 +385,9 @@ async function showAdmin(session){
  document.body.classList.remove("single-role-portal");
  if(portalTrack){portalTrack.style.overflowX="";portalTrack.style.scrollSnapType="";portalTrack.style.touchAction="";}
  prepareAuthenticatedWorkspace("adminPanel");
- $("adminPanel").classList.remove("hidden");syncAppBackButton();ensureManagementQuickActions();bindManagementExtraModules();ensureManagementTaskPanel();if($("managementTaskSection"))$("managementTaskSection").hidden=true;ensureLiveClassManagementPanel();const livePage=$("managementLivePage");if(livePage&&$("liveClassManagementSection"))livePage.append($("liveClassManagementSection"));loadTeacherClassAssignmentOptions();loadManagementNotices();loadSchoolGalleryAdmin();loadSchoolDonationsAdmin();$("adminPanel").scrollIntoView({behavior:"smooth"});
+ $("adminPanel").classList.remove("hidden");syncAppBackButton();ensureManagementQuickActions();bindManagementExtraModules();ensureManagementTaskPanel();if($("managementTaskSection"))$("managementTaskSection").hidden=true;ensureLiveClassManagementPanel();const livePage=$("managementLivePage");if(livePage&&$("liveClassManagementSection"))livePage.append($("liveClassManagementSection"));loadTeacherClassAssignmentOptions();loadManagementNotices();loadSchoolGalleryAdmin();loadSchoolDonationsAdmin();loadPaymentReviewInbox();$("adminPanel").scrollIntoView({behavior:"smooth"});
  loadCodeAssignmentStudentOptions();loadAdminAds();loadPaymentAccountsAdmin();loadProductsAdmin();loadStoreOrdersAdmin();loadSchoolUsers();loadManagementDistributionAdmin();loadFeesAdmin();loadTeacherAttendanceAdmin();loadSalaryAdmin();loadSystemHealthAdmin();loadManagementAccessAdmin();
- const targets={overview:null,users:"managementAddUserPage",access:"managementAccessCodesPage",classes:"managementClassesPage",tasks:"managementTaskSection",students:"managementAddStudentPage",parents:"managementAccessCodesPage",fees:"managementFeesPage",paymentinfo:"managementFeesPage",expenses:"managementExpensesPage",salary:"managementPayrollPage",attendance:"managementPayrollPage",staffattendance:"managementPayrollPage",timetable:"managementClassesPage",results:"managementFeesPage",notices:"managementNoticesPage",grievance:"managementNoticesPage",ads:"managementAdsPage",store:"managementStorePage",live:"managementLivePage",donation:"managementDonationPage",gallery:"managementGalleryPage",books:"managementBookDonationPage",contacts:"managementContactsPage",manual:"managementManualPage"};
+ const targets={overview:null,users:"managementAddUserPage",access:"managementAccessCodesPage",classes:"managementClassesPage",tasks:"managementTaskSection",students:"managementAddStudentPage",parents:"managementAccessCodesPage",fees:"managementFeesPage",paymentinfo:"managementFeesPage",expenses:"managementExpensesPage",salary:"managementPayrollPage",attendance:"managementPayrollPage",staffattendance:"managementPayrollPage",timetable:"managementClassesPage",results:"managementFeesPage",notices:"managementNoticesPage",grievance:"managementNoticesPage",ads:"managementAdsPage",store:"managementStorePage",live:"managementLivePage",donation:"managementDonationPage",gallery:"managementGalleryPage",books:"managementBookDonationPage",contacts:"managementContactsPage",manual:"managementManualPage",payments:"managementPaymentInboxPage"};
  const pageId=targets[requestedModule];if(pageId){const quick=$("managementQuickActions")?.querySelector('[data-quick-admin="'+pageId+'"]');if(quick)quick.click();else $(pageId)?.scrollIntoView({behavior:"smooth",block:"start"});}
 }
 
