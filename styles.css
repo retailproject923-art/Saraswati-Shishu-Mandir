@@ -493,3 +493,21 @@ body.portal-app-mode #portalSlideTrack .feature-shortcut>span{font-size:32px!imp
 .management-icon-only>span,.role-icon-only>span{display:grid!important;place-items:center!important;line-height:1.1!important;}
 .module-card strong,.school-dashboard-item>span:not(.dashboard-icon){display:block!important;visibility:visible!important;opacity:1!important;}
 @media(max-width:520px){.management-icon-only small,.role-icon-only b,.role-icon-only small{font-size:10px!important;line-height:1.2!important;}}
+
+
+/* Critical portal label fix: earlier icon-only rules hid every feature caption. */
+body.portal-app-mode #portalSlideTrack .feature-shortcut b,
+body.portal-app-mode #portalSlideTrack .feature-shortcut strong,
+.role-module-icon-grid .feature-shortcut b,
+.role-module-icon-grid .feature-shortcut strong,
+.feature-shortcut b,.feature-shortcut strong{
+ display:block!important;visibility:visible!important;opacity:1!important;
+ position:static!important;width:auto!important;height:auto!important;
+ max-width:100%!important;overflow:visible!important;clip:auto!important;
+ margin:0!important;color:inherit!important;font-size:11px!important;
+ line-height:1.2!important;text-align:center!important;white-space:normal!important;
+ overflow-wrap:anywhere!important;text-indent:0!important;
+}
+body.portal-app-mode #portalSlideTrack .feature-shortcut{gap:6px!important;}
+body.portal-app-mode #portalSlideTrack .feature-shortcut>span{font-size:26px!important;}
+@media(max-width:520px){body.portal-app-mode #portalSlideTrack .feature-shortcut b,.role-module-icon-grid .feature-shortcut b,.feature-shortcut b{font-size:10px!important;line-height:1.15!important;}}
