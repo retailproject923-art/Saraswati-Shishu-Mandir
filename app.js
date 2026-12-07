@@ -259,7 +259,7 @@ async function showAdmin(session){
   if(!allowedPortalRoles.includes(profile.role)){await client.auth.signOut();location.replace("/"+(portalMode==="accountant"?"accountant":portalMode)+".html");return}
   document.body.classList.add("role-portal-mode");document.body.dataset.portalMode=portalMode;
  }
- if(pendingLoginRole){const allowed=pendingLoginRole==="management"?["owner","principal","management","accountant"].includes(profile.role):profile.role===pendingLoginRole;if(!allowed){$("loginStatus").textContent="इस सेक्शन के लिए सही भूमिका वाला अकाउंट इस्तेमाल करें।";await client.auth.signOut();$("loginDialog").showModal();return}}
+ if(pendingLoginRole){const allowed=pendingLoginRole==="management"?["owner","principal","management","accountant"].includes(profile.role):(pendingLoginRole==="parent"&&portalMode==="family"?["parent","student"].includes(profile.role):profile.role===pendingLoginRole);if(!allowed){$("loginStatus").textContent="इस सेक्शन के लिए सही भूमिका वाला अकाउंट इस्तेमाल करें।";await client.auth.signOut();$("loginDialog").showModal();return}}
  const requestedModule=pendingModuleId;pendingLoginRole=null;pendingModuleId=null;
  prepareAuthenticatedWorkspace("roleDashboard");
  if(!["owner","principal","management","accountant"].includes(profile.role)){
@@ -2003,7 +2003,7 @@ async function loadPublicNoticeBoard(){
   const gallery=document.createElement("button");gallery.type="button";gallery.className="outline";gallery.textContent="🖼️ स्कूल गैलरी";gallery.addEventListener("click",()=>showPortal("schoolGallery"));extra.append(gallery);
   const share=document.createElement("button");share.type="button";share.className="outline";share.textContent="↗ इस पेज को शेयर करें";share.addEventListener("click",()=>shareSchoolApp(schoolPortalModeByIndex[index]));extra.append(share);
   const install=document.createElement("button");install.type="button";install.className="primary";install.textContent="⬇ इंस्टॉल";install.addEventListener("click",()=>{const b=document.getElementById("installBtn");if(b&&!b.classList.contains("hidden"))b.click();else showInstallHelp()});extra.append(install);
-  const roleOptions=index===0?[["management","🛡️","Management Login"]]:index===1?[["teacher","👩‍🏫","Teacher Login"],["staff","🏫","Staff Login"]]:[["parent","👨‍👩‍👧","Parent + Student Login"],["student","🎒","Student Login"]];
+  const roleOptions=index===0?[["management","🛡️","Management Login"]]:index===1?[["teacher","👩‍🏫","Teacher Login"],["staff","🏫","Staff Login"]]:[["parent","👨‍👩‍👧","Parent + Student Login"]];
   roleOptions.forEach(([role,icon,label])=>{const b=document.createElement("button");b.type="button";b.className="feature-shortcut portal-role-login";b.dataset.roleLogin=role;b.innerHTML='<span aria-hidden="true">'+icon+'</span><b>'+label+'</b>';grid.prepend(b)});
   slide.append(grid,extra);
  });
