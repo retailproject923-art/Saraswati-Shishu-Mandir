@@ -60,9 +60,9 @@ jobs:
           const ai = fs.readFileSync('api/chat.js','utf8');
           const vercel = JSON.parse(fs.readFileSync('vercel.json','utf8'));
           assert.ok(access.includes('.eq("assigned_role", poolRole)'), 'student/parent code assignment must use the correct role pool');
-          assert.ok(ai.includes('gemini-3.5-flash-lite') && ai.includes('gemini-3.1-flash-lite'), 'Rishika AI free-tier model fallback missing');
-          assert.ok(ai.includes('AbortSignal.timeout(12000)') && !ai.includes('googleSearch:{'), 'Rishika AI timeout/free-tier grounding configuration invalid');
-          assert.equal(vercel.functions?.['api/chat.js']?.maxDuration,30,'Rishika AI function maxDuration must be 30 seconds');
+          assert.ok(ai.includes('gemini-3.5-flash-lite') && ai.includes('gemini-3.1-flash-lite') && ai.includes('gemini-3.5-flash'), 'Rishika AI free-tier model fallback missing');
+          assert.ok(ai.includes('AbortSignal.timeout(9000)') && !ai.includes('googleSearch:{'), 'Rishika AI timeout/free-tier grounding configuration invalid');
+          assert.equal(vercel.functions?.['api/chat.js']?.maxDuration,40,'Rishika AI function maxDuration must be 30 seconds');
           assert.ok(app.includes('profile.role==="accountant"'),'accountant finance-only dashboard missing');
           assert.ok(app.includes('liveStudentId') && app.includes('selectedStudent'),'multi-child live-class selector missing');
           assert.ok(app.includes('b.inert=false') && app.includes('appBackButton'),'interactive bottom Back fix missing');
