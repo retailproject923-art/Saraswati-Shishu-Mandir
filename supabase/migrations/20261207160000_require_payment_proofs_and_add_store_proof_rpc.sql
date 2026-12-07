@@ -6,35 +6,34 @@ SECURITY DEFINER
 SET search_path = ''
 AS $function$
 BEGIN
-  IF TG_TABLE_NAME = 'fee_payment_requests'
-     AND NEW.status = 'confirmed'
-     AND OLD.status IS DISTINCT FROM 'confirmed' THEN
-    IF NULLIF(pg_catalog.btrim(COALESCE(NEW.transaction_reference, '')), '') IS NULL
-       OR NULLIF(pg_catalog.btrim(COALESCE(NEW.payment_proof_path, '')), '') IS NULL
-       OR NOT EXISTS (SELECT 1 FROM storage.objects o WHERE o.bucket_id = 'payment-proofs' AND o.name = NEW.payment_proof_path) THEN
-      RAISE EXCEPTION 'Fee payment proof and UTR must be uploaded before confirmation';
+  IF TG_TABLE_NAME = 'fee_payment_requests' THEN
+    IF NEW.status = 'confirmed' AND OLD.status IS DISTINCT FROM 'confirmed' THEN
+      IF NULLIF(pg_catalog.btrim(COALESCE(NEW.transaction_reference, '')), '') IS NULL
+         OR NULLIF(pg_catalog.btrim(COALESCE(NEW.payment_proof_path, '')), '') IS NULL
+         OR NOT EXISTS (SELECT 1 FROM storage.objects o WHERE o.bucket_id='payment-proofs' AND o.name=NEW.payment_proof_path) THEN
+        RAISE EXCEPTION 'Fee payment proof and UTR must be uploaded before confirmation';
+      END IF;
     END IF;
-  ELSIF TG_TABLE_NAME = 'school_donations'
-     AND NEW.payment_status = 'verified'
-     AND OLD.payment_status IS DISTINCT FROM 'verified' THEN
-    IF NULLIF(pg_catalog.btrim(COALESCE(NEW.transaction_reference, '')), '') IS NULL
-       OR NULLIF(pg_catalog.btrim(COALESCE(NEW.payment_proof_path, '')), '') IS NULL
-       OR NOT EXISTS (SELECT 1 FROM storage.objects o WHERE o.bucket_id = 'payment-proofs' AND o.name = NEW.payment_proof_path) THEN
-      RAISE EXCEPTION 'Donation payment proof and UTR must be uploaded before verification';
+  ELSIF TG_TABLE_NAME = 'school_donations' THEN
+    IF NEW.payment_status = 'verified' AND OLD.payment_status IS DISTINCT FROM 'verified' THEN
+      IF NULLIF(pg_catalog.btrim(COALESCE(NEW.transaction_reference, '')), '') IS NULL
+         OR NULLIF(pg_catalog.btrim(COALESCE(NEW.payment_proof_path, '')), '') IS NULL
+         OR NOT EXISTS (SELECT 1 FROM storage.objects o WHERE o.bucket_id='payment-proofs' AND o.name=NEW.payment_proof_path) THEN
+        RAISE EXCEPTION 'Donation payment proof and UTR must be uploaded before verification';
+      END IF;
     END IF;
-  ELSIF TG_TABLE_NAME = 'store_orders'
-     AND NEW.payment_status = 'paid'
-     AND OLD.payment_status IS DISTINCT FROM 'paid' THEN
-    IF NULLIF(pg_catalog.btrim(COALESCE(NEW.payment_reference, '')), '') IS NULL
-       OR NULLIF(pg_catalog.btrim(COALESCE(NEW.payment_proof_path, '')), '') IS NULL
-       OR NOT EXISTS (SELECT 1 FROM storage.objects o WHERE o.bucket_id = 'payment-proofs' AND o.name = NEW.payment_proof_path) THEN
-      RAISE EXCEPTION 'Store order payment proof and UTR must be uploaded before marking paid';
+  ELSIF TG_TABLE_NAME = 'store_orders' THEN
+    IF NEW.payment_status = 'paid' AND OLD.payment_status IS DISTINCT FROM 'paid' THEN
+      IF NULLIF(pg_catalog.btrim(COALESCE(NEW.payment_reference, '')), '') IS NULL
+         OR NULLIF(pg_catalog.btrim(COALESCE(NEW.payment_proof_path, '')), '') IS NULL
+         OR NOT EXISTS (SELECT 1 FROM storage.objects o WHERE o.bucket_id='payment-proofs' AND o.name=NEW.payment_proof_path) THEN
+        RAISE EXCEPTION 'Store order payment proof and UTR must be uploaded before marking paid';
+      END IF;
     END IF;
   END IF;
   RETURN NEW;
 END;
 $function$;
-
 DROP TRIGGER IF EXISTS require_fee_payment_proof_before_confirm ON public.fee_payment_requests;
 CREATE TRIGGER require_fee_payment_proof_before_confirm BEFORE UPDATE ON public.fee_payment_requests
 FOR EACH ROW EXECUTE FUNCTION public.enforce_school_payment_proof();
