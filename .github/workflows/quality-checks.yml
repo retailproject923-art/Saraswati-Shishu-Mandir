@@ -52,7 +52,7 @@ jobs:
           assert.ok(feeHtml.includes('id="paymentProof"') && feeHtml.includes('required'), 'fee payment proof upload must be mandatory');
           assert.ok(feeJs.includes('submit_fee_payment_proof') && feeJs.includes('payment-proofs'), 'fee payment proof must be uploaded and linked to its request');
           assert.ok(html.includes('id="donationPaymentProof"') && app.includes('submit_school_donation_proof'), 'donation proof upload must be mandatory and linked');
-          assert.ok(app.includes('submit_store_order_payment_proof') && app.includes('id="storePaymentProof"'), 'store payment proof must be uploaded and linked');
+          assert.ok(app.includes('submit_store_order_payment_proof') && app.includes('proof.id="storePaymentProof"'), 'store payment proof must be uploaded and linked');
           assert.ok(!legacyUsers.includes('/auth/v1/admin/users') && legacyUsers.includes('owner","principal","management","accountant'), 'legacy endpoint must not create unscoped school accounts');
           const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
           assert.ok(canonical, 'canonical URL missing');
