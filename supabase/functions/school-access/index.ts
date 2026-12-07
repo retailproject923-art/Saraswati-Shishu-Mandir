@@ -96,7 +96,7 @@ Deno.serve(async (req: Request) => {
     const auth = await managementUser(req);
     if (auth.error) return reply(401, { error: auth.error });
     if (action === "list_codes") {
-      const { data, error } = await admin.from("school_access_codes").select("id,code,assigned_role,assigned_user_id,is_active,created_at,assigned_at,assigned_full_name,assigned_phone,assigned_address,assigned_class,assigned_admission_no,assigned_subject,assigned_roll_number,assigned_parent_name,assigned_parent_phone,assigned_designation,assigned_department,assigned_child_name").order("created_at", { ascending: true }).limit(2000);
+      const { data, error } = await admin.from("school_access_codes").select("id,code,assigned_role,assigned_user_id,is_active,created_at,assigned_at,assigned_full_name,assigned_phone,assigned_address,assigned_class,assigned_admission_no,assigned_subject,assigned_roll_number,assigned_parent_name,assigned_parent_phone,assigned_designation,assigned_department,assigned_child_name").in("assigned_role", ["student","parent"]).order("created_at", { ascending: true }).limit(2000);
       if (error) return reply(500, { error: "Access Code सूची नहीं खुली।" });
       return reply(200, { codes: data || [] });
     }
@@ -136,6 +136,7 @@ Deno.serve(async (req: Request) => {
       const { data: codeRow, error: codeReadError } = await admin.from("school_access_codes")
         .select("id,code,assigned_role,assigned_user_id,is_active").eq("id", codeId).maybeSingle();
       if (codeReadError || !codeRow) return reply(404, { error: "यह Access Code नहीं मिला।" });
+      if (["teacher","staff"].includes(String(codeRow.assigned_role || ""))) return reply(403, { error: "Teacher/Staff अब Employee ID से लॉगिन करते हैं; पुराने Access Codes इस्तेमाल न करें।" });
       if (!["owner", "principal"].includes(auth.profile.role) && ["owner", "principal", "management", "accountant"].includes(String(codeRow.assigned_role || "")))
         return reply(403, { error: "Management केवल Teacher/Staff/Student/Parent कोड नियंत्रित कर सकता है।" });
       const userId = codeRow.assigned_user_id;
