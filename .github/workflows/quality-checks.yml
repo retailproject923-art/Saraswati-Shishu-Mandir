@@ -155,6 +155,20 @@ jobs:
                 console.log('PASS browser portals', viewport.width+'x'+viewport.height, metrics.tiles.join('/'));
                 await page.close();
               }
+              const aiPage = await browser.newPage({viewport:{width:390,height:844}});
+              const aiErrors = [];
+              aiPage.on('pageerror', e => aiErrors.push(e.message));
+              await aiPage.goto(base + '/', {waitUntil:'domcontentloaded',timeout:90000});
+              await aiPage.locator('#aiLauncher').click();
+              assert.equal(await aiPage.locator('#aiWindow').isVisible(), true, 'Rishika AI launcher must open the chat');
+              await aiPage.locator('#aiInput').fill('Reply with the single word OK.');
+              await aiPage.locator('#aiSend').click();
+              await aiPage.waitForFunction(() => document.querySelectorAll('#aiMessages .ai-msg.ai-bot').length > 1, null, {timeout:60000});
+              const aiReply = await aiPage.locator('#aiMessages .ai-msg.ai-bot').last().innerText();
+              assert.ok(aiReply.trim().length > 0 && !/temporarily unavailable|API key missing|समस्या से संपर्क/i.test(aiReply), 'Rishika AI UI did not return a usable answer');
+              assert.deepEqual(aiErrors, [], 'AI browser errors: ' + aiErrors.join('; '));
+              console.log('PASS Rishika AI chat UI returned a response');
+              await aiPage.close();
             } finally { await browser.close(); }
           })().catch(error => { console.error(error); process.exit(1); });
           NODE
