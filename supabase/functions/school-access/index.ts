@@ -88,9 +88,13 @@ Deno.serve(async (req: Request) => {
       const userId = userData.user.id;
       const { data: profile, error: profileError } = await admin.from("profiles").select("role,is_active").eq("id", userId).maybeSingle();
       if (profileError || !profile || !profile.is_active) return reply(200, { active: false });
+      if (["teacher","staff"].includes(profile.role)) {
+        const { data: employee, error: employeeError } = await admin.from("school_employee_profiles").select("is_active,is_approved").eq("profile_id",userId).maybeSingle();
+        if (employeeError) return reply(503,{active:true,warning:"Employee status temporarily unavailable"});
+        return reply(200,{active:!!employee?.is_active&&!!employee?.is_approved});
+      }
       const { data: accessCode, error: codeError } = await admin.from("school_access_codes").select("is_active").eq("assigned_user_id", userId).maybeSingle();
       if (codeError) return reply(503, { active: true, warning: "Status check temporarily unavailable" });
-      if (["teacher","staff"].includes(profile.role) && !accessCode) { const { data: employee, error: employeeError } = await admin.from("school_employee_profiles").select("is_active,is_approved").eq("profile_id",userId).maybeSingle(); if (employeeError) return reply(503,{active:true,warning:"Employee status temporarily unavailable"}); return reply(200,{active:!!employee?.is_active&&!!employee?.is_approved}); }
       return reply(200, { active: accessCode ? accessCode.is_active === true : true });
     }
     const auth = await managementUser(req);
