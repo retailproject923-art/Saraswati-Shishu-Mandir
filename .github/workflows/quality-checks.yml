@@ -55,6 +55,9 @@ jobs:
           assert.ok(html.includes('id="donationPaymentProof"') && app.includes('submit_school_donation_proof'), 'donation proof upload must be mandatory and linked');
           assert.ok(app.includes('submit_store_order_payment_proof') && app.includes('proof.id="storePaymentProof"'), 'store payment proof must be uploaded and linked');
           assert.ok(app.includes('place_school_store_order_v2'), 'store checkout must use the authenticated order RPC');
+          assert.ok(app.includes('cancel_school_store_order_without_proof'), 'failed store proof uploads must cancel the pending order');
+          const cancelMigration = fs.readFileSync('supabase/migrations/20261207173000_cancel_store_orders_without_payment_proof.sql', 'utf8');
+          assert.ok(cancelMigration.includes('order_status=\'cancelled\'') && cancelMigration.includes('payment_status=\'failed\''), 'store proof upload failures must release reserved stock');
           const paymentMigration = fs.readFileSync('supabase/migrations/20261207163000_reset_client_supplied_payment_proof_fields.sql', 'utf8');
           assert.ok(paymentMigration.includes('reset_untrusted_payment_fields') && paymentMigration.includes('payment_proof_path := NULL'), 'public payment inserts must not accept spoofed proof paths');
           const payrollMigration = fs.readFileSync('supabase/migrations/20261207164500_allow_staff_read_own_payroll.sql', 'utf8');
