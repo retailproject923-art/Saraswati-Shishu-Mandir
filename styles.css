@@ -402,3 +402,7 @@ body.authenticated-workspace #aiWidget{display:block!important;visibility:visibl
 #portalSlideTrack .feature-slide-actions[hidden]{display:none!important;}
 #portalSlideTrack .feature-shortcut-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
 @media(max-width:620px){#portalSlideTrack>.portal-slide{padding:14px;}}
+
+/* Keep portal landing minimal: title, icon tiles and page navigation only. */
+#schoolApps .dashboard-head,.portal-slider-controls>span,.portal-slide-heading p,.portal-slide-count{display:none!important;}
+.portal-slide-heading{margin-bottom:12px!important;}
