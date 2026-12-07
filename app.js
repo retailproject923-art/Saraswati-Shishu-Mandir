@@ -1217,7 +1217,7 @@ async function placeStoreOrder(){
  if(!allowed[file.type]||file.size>5*1024*1024){$("storeStatus").textContent="JPG, PNG, WEBP या PDF फाइल चुनें (5 MB तक)।";return}
  const items=storeCart.map(x=>({product_id:x.id,quantity:x.qty}));
  $("storeStatus").textContent="ऑर्डर बनाया जा रहा है…";
- const {data:orderId,error}=await client.rpc("place_school_store_order",{p_student_id:studentId,p_items:items,p_payment_reference:reference});
+ const {data:orderId,error}=await client.rpc("place_school_store_order_v2",{p_student_id:studentId,p_items:items,p_payment_reference:reference,p_payment_method:"upi"});
  if(error){$("storeStatus").textContent="ऑर्डर नहीं बना: "+error.message;return}
  const path="store/"+session.user.id+"/"+orderId+"/"+Date.now()+"-"+crypto.randomUUID()+"."+allowed[file.type];
  const upload=await client.storage.from("payment-proofs").upload(path,file,{contentType:file.type,upsert:false});
