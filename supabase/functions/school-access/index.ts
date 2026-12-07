@@ -185,7 +185,10 @@ Deno.serve(async (req: Request) => {
       employeeId = (role === "teacher" ? "TCH-" : "STF-") + new Date().getFullYear() + "-" + Array.from(random, x => x.toString(16).padStart(2,"0")).join("").toUpperCase();
       code = employeeId;
     } else {
-      const { data, error: poolError } = await admin.from("school_access_codes").select("id,code").is("assigned_user_id", null).eq("is_active", true).limit(1).maybeSingle();
+      const poolRole = role === "parent" ? "student" : role;
+      if (![ "student", "parent" ].includes(role) && !isEmployee) return reply(400, { error: "इस भूमिका के लिए अलग अनुमोदित अकाउंट प्रक्रिया आवश्यक है।" });
+      if (isEmployee && !useEmployeeId) return reply(400, { error: "Teacher/Staff के लिए Employee विवरण और Employee ID जरूरी है।" });
+      const { data, error: poolError } = await admin.from("school_access_codes").select("id,code").eq("assigned_role", poolRole).is("assigned_user_id", null).eq("is_active", true).order("created_at", { ascending: true }).limit(1).maybeSingle();
       if (poolError || !data) return reply(503, { error: "अभी कोई खाली Student/Access Code नहीं है।" });
       available = data; code = data.code;
     }
