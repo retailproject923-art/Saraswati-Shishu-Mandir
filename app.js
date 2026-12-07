@@ -495,8 +495,7 @@ $("schoolUserList")?.addEventListener("click",async e=>{
    const {error}=await client.from("profiles").update({is_active:nextActive}).eq("id",id);
    if(error){$("schoolUserStatus").textContent="स्थिति नहीं बदली: "+error.message;return}
   }
-  if(!nextActive){const linkedStudents=await client.from("students").update({is_active:false}).or("student_user_id.eq."+id+",parent_user_id.eq."+id);if(linkedStudents.error)console.warn("Linked student deactivation",linkedStudents.error.message)}
-  else{const linkedStudents=await client.from("students").update({is_active:true}).or("student_user_id.eq."+id+",parent_user_id.eq."+id);if(linkedStudents.error)console.warn("Linked student activation",linkedStudents.error.message)}
+  if(target.role==="student"){const linkedStudent=await client.from("students").update({is_active:nextActive}).eq("student_user_id",id);if(linkedStudent.error)console.warn("Linked student activation status",linkedStudent.error.message)}
  }
  $("schoolUserStatus").textContent=nextActive?"यूजर/कर्मचारी अप्रूव और Active हो गया।":"यूजर/कर्मचारी लॉगिन बंद कर दिया गया।";
  loadSchoolUsers();
