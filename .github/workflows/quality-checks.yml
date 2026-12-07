@@ -39,9 +39,9 @@ jobs:
           const aiSource = fs.readFileSync('api/chat.js', 'utf8');
           const vercel = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
           const schoolAccess = fs.readFileSync('supabase/functions/school-access/index.ts', 'utf8');
-          assert.ok(aiSource.includes('gemini-3.5-flash-lite') && aiSource.includes('gemini-3.1-flash-lite'), 'Rishika AI free-tier model fallback missing');
-          assert.ok(aiSource.includes('AbortSignal.timeout(12000)') && !aiSource.includes('googleSearch:{'), 'Rishika AI free-tier timeout/grounding configuration invalid');
-          assert.equal(vercel.functions?.['api/chat.js']?.maxDuration, 30, 'Rishika AI function maxDuration must be 30 seconds');
+          assert.ok(aiSource.includes('gemini-3.5-flash-lite') && aiSource.includes('gemini-3.1-flash-lite') && aiSource.includes('gemini-3.5-flash'), 'Rishika AI free-tier model fallback missing');
+          assert.ok(aiSource.includes('AbortSignal.timeout(9000)') && !aiSource.includes('googleSearch:{'), 'Rishika AI free-tier timeout/grounding configuration invalid');
+          assert.equal(vercel.functions?.['api/chat.js']?.maxDuration, 40, 'Rishika AI function maxDuration must be 30 seconds');
           assert.ok(schoolAccess.includes('.eq("assigned_role", poolRole)'), 'student/parent access-code pool must be role-scoped');
           const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
           assert.ok(canonical, 'canonical URL missing');
