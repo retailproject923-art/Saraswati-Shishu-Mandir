@@ -1,4 +1,4 @@
-name: Non-AI school app quality gate
+name: School app quality gate
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 jobs:
-  non-ai-quality:
+  school-quality:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -35,6 +35,7 @@ jobs:
           node --check india-map-widget.js
           node --check management-dashboard-fix.js
           node --check api/school-users.js
+          node --check api/chat.js
           node --check sw.js
       - name: Validate manifests and HTML IDs
         run: |
@@ -56,6 +57,12 @@ jobs:
           const app = fs.readFileSync('app.js','utf8');
           const api = fs.readFileSync('api/school-users.js','utf8');
           const access = fs.readFileSync('supabase/functions/school-access/index.ts','utf8');
+          const ai = fs.readFileSync('api/chat.js','utf8');
+          const vercel = JSON.parse(fs.readFileSync('vercel.json','utf8'));
+          assert.ok(access.includes('.eq("assigned_role", poolRole)'), 'student/parent code assignment must use the correct role pool');
+          assert.ok(ai.includes('gemini-3.5-flash-lite') && ai.includes('gemini-3.1-flash-lite'), 'Rishika AI free-tier model fallback missing');
+          assert.ok(ai.includes('AbortSignal.timeout(12000)') && !ai.includes('googleSearch:{'), 'Rishika AI timeout/free-tier grounding configuration invalid');
+          assert.equal(vercel.functions?.['api/chat.js']?.maxDuration,30,'Rishika AI function maxDuration must be 30 seconds');
           assert.ok(app.includes('profile.role==="accountant"'),'accountant finance-only dashboard missing');
           assert.ok(app.includes('liveStudentId') && app.includes('selectedStudent'),'multi-child live-class selector missing');
           assert.ok(app.includes('b.inert=false') && app.includes('appBackButton'),'interactive bottom Back fix missing');
