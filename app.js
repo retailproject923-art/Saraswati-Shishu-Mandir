@@ -1221,7 +1221,7 @@ async function placeStoreOrder(){
  if(error){$("storeStatus").textContent="ऑर्डर नहीं बना: "+error.message;return}
  const path="store/"+session.user.id+"/"+orderId+"/"+Date.now()+"-"+crypto.randomUUID()+"."+allowed[file.type];
  const upload=await client.storage.from("payment-proofs").upload(path,file,{contentType:file.type,upsert:false});
- if(upload.error){const cancelled=await client.rpc("cancel_school_store_order_without_proof",{p_order_id:orderId});$("storeStatus").textContent="पेमेंट प्रमाण अपलोड नहीं हुआ: "+upload.error.message+(cancelled.data===true?"। ऑर्डर रद्द करके स्टॉक वापस कर दिया गया।":"। ऑर्डर रद्द करने के लिए Management से संपर्क करें।");return}
+ if(upload.error){await client.storage.from("payment-proofs").remove([path]);const cancelled=await client.rpc("cancel_school_store_order_without_proof",{p_order_id:orderId});$("storeStatus").textContent="पेमेंट प्रमाण अपलोड नहीं हुआ: "+upload.error.message+(cancelled.data===true?"। ऑर्डर रद्द करके स्टॉक वापस कर दिया गया।":"। ऑर्डर रद्द करने के लिए Management से संपर्क करें।");return}
  const proof=await client.rpc("submit_store_order_payment_proof",{p_order_id:orderId,p_path:path,p_reference:reference});
  if(proof.error||proof.data!==true){await client.storage.from("payment-proofs").remove([path]);const cancelled=await client.rpc("cancel_school_store_order_without_proof",{p_order_id:orderId});$("storeStatus").textContent="पेमेंट प्रमाण रिकॉर्ड से नहीं जुड़ा।"+(cancelled.data===true?" ऑर्डर रद्द करके स्टॉक वापस कर दिया गया।":" Management से संपर्क करें; भुगतान Pending रहेगा।");return}
  $("storeStatus").textContent="ऑर्डर #"+String(orderId).slice(0,8)+" और पेमेंट प्रमाण जमा हो गया। Management बैंक में जाँचकर Paid करेगा। पुष्टि से पहले ऑर्डर Paid नहीं होगा।";
