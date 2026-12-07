@@ -259,7 +259,7 @@ async function showAdmin(session){
   if(!allowedPortalRoles.includes(profile.role)){await client.auth.signOut();location.replace("/"+(portalMode==="accountant"?"accountant":portalMode)+".html");return}
   document.body.classList.add("role-portal-mode");document.body.dataset.portalMode=portalMode;
  }
- if(pendingLoginRole){const allowed=pendingLoginRole==="management"?["owner","principal","management","accountant"].includes(profile.role):(pendingLoginRole==="parent"&&portalMode==="family"?["parent","student"].includes(profile.role):profile.role===pendingLoginRole);if(!allowed){$("loginStatus").textContent="इस सेक्शन के लिए सही भूमिका वाला अकाउंट इस्तेमाल करें।";await client.auth.signOut();$("loginDialog").showModal();return}}
+ if(pendingLoginRole){const allowed=pendingLoginRole==="management"?["owner","principal","management","accountant"].includes(profile.role):(pendingLoginRole==="parent"&&(portalMode==="family"||activeSchoolPortalMode==="family")?["parent","student"].includes(profile.role):profile.role===pendingLoginRole);if(!allowed){$("loginStatus").textContent="इस सेक्शन के लिए सही भूमिका वाला अकाउंट इस्तेमाल करें।";await client.auth.signOut();$("loginDialog").showModal();return}}
  const requestedModule=pendingModuleId;pendingLoginRole=null;pendingModuleId=null;
  prepareAuthenticatedWorkspace("roleDashboard");
  if(!["owner","principal","management","accountant"].includes(profile.role)){
