@@ -38,7 +38,7 @@ module.exports = async function handler(req,res){
    activeModel=model;
    const url="https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent";
    try{
-    response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":process.env.GEMINI_API_KEY},body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents,...(needsSearch?{}),generationConfig:{temperature:needsSearch?0.7:0.2,maxOutputTokens:300}}),signal:AbortSignal.timeout(12000)});
+    response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":process.env.GEMINI_API_KEY},body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents,generationConfig:{temperature:needsSearch?0.7:0.2,maxOutputTokens:300}}),signal:AbortSignal.timeout(12000)});
     data=await response.json().catch(()=>({}));
     if(response.ok){console.info("Gemini response received",model,response.status);break;}
     const status=response.status;
