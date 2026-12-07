@@ -208,6 +208,15 @@ jobs:
           const publishableKey = source.match(/const SUPABASE_KEY="([^"]+)"/)?.[1];
           assert.ok(supabaseUrl && publishableKey, 'Supabase public client configuration missing');
           const headers = {apikey:publishableKey};
+          for (const code of ['TCH-0000-00000000','STF-0000-00000000']) {
+            const response = await fetch(supabaseUrl + '/functions/v1/school-access', {
+              method:'POST',
+              headers:{apikey:publishableKey,Authorization:'Bearer '+publishableKey,'content-type':'application/json'},
+              body:JSON.stringify({action:'code_login',code})
+            });
+            assert.equal(response.status, 403, 'Unassigned Employee ID must pass format validation then be safely rejected');
+            console.log('PASS Employee ID endpoint validation', code.slice(0,3));
+          }
           for (const table of ['app_advertisements','store_products']) {
             const response = await fetch(supabaseUrl + '/rest/v1/' + table + '?select=id&limit=1', {headers});
             assert.equal(response.status, 200, 'public read for ' + table + ' returned ' + response.status);
