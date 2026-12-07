@@ -50,6 +50,7 @@ jobs:
           assert.equal(vercel.functions?.['api/chat.js']?.maxDuration, 40, 'Rishika AI function maxDuration must be 40 seconds');
           assert.ok(schoolAccess.includes('.eq("assigned_role", poolRole)'), 'student/parent access-code pool must be role-scoped');
           assert.ok(app.includes('validEmployee') && app.includes('TCH-') && app.includes('STF-'), 'Teacher and Staff must accept their separate Employee ID formats');
+          assert.ok(app.includes('set_employee_status') && app.includes('data-employee-status'), 'Management must be able to approve or disable Teacher and Staff Employee IDs');
           assert.ok(/^(TCH|STF)-\d{4}-[A-F0-9]{8}$/.test('TCH-2026-A1B2C3D4') && /^(TCH|STF)-\d{4}-[A-F0-9]{8}$/.test('STF-2026-A1B2C3D4'), 'Employee ID format must match the school-access function');
           assert.ok(css.includes('scroll-snap-type:x mandatory!important') && css.includes('flex:0 0 100%!important'), 'three portal pages must remain horizontally swipeable');
           assert.ok(feeHtml.includes('id="paymentProof"') && feeHtml.includes('required'), 'fee payment proof upload must be mandatory');
