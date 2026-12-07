@@ -436,7 +436,7 @@ let accessCodesCache=[],accessCodesPage=0;
 async function loadSchoolAccessCodes(){
  const host=$("schoolAccessCodeList");if(!host||!client)return;
  const {data:{session}}=await client.auth.getSession();if(!session){host.textContent="Management login आवश्यक है।";return}
- host.textContent="1,600 Access Codes लोड हो रहे हैं…";
+ host.textContent="1,500 Student / Parent Access Codes लोड हो रहे हैं…";
  try{
   const response=await fetch(SCHOOL_ACCESS_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY,Authorization:"Bearer "+session.access_token},body:JSON.stringify({action:"list_codes"})});
   const result=await response.json();if(!response.ok)throw new Error(result.error||"कोड सूची नहीं खुली।");
@@ -447,7 +447,7 @@ let accessCodesCategory="teacherstaff";
 function renderAccessCodes(){
  const host=$("schoolAccessCodeList");if(!host)return;
  const groups={
-  teacherstaff:{title:"👩‍🏫 Teacher & Staff Codes / शिक्षक और स्टाफ",roles:["teacher","staff"],items:accessCodesCache.filter(x=>["teacher","staff"].includes(String(x.assigned_role||"").toLowerCase()))},
+  teacherstaff:{title:"👩‍🏫 Teacher & Staff Employee IDs / शिक्षक और स्टाफ",roles:[],items:[]},
   family:{title:"🎒 Student & Parent Codes / विद्यार्थी और अभिभावक",roles:["student","parent"],items:accessCodesCache.filter(x=>["student","parent"].includes(String(x.assigned_role||"").toLowerCase()))},
   unused:{title:"🗃️ Unused Codes / अप्रयुक्त कोड",roles:[],items:accessCodesCache.filter(x=>!x.assigned_user_id)},
   other:{title:"Management & Accountant Codes / अन्य",roles:[],items:accessCodesCache.filter(x=>x.assigned_user_id&&!["teacher","staff","student","parent"].includes(String(x.assigned_role||"").toLowerCase()))}
@@ -457,7 +457,7 @@ function renderAccessCodes(){
  host.innerHTML='<p><b>'+accessCodesCache.length+'</b> कुल कोड · '+accessCodesCache.filter(x=>!x.assigned_user_id&&x.is_active).length+' अप्रयुक्त · '+accessCodesCache.filter(x=>x.assigned_user_id&&x.is_active).length+' जारी</p>'+
  '<div class="access-code-category-tabs">'+Object.entries(groups).map(([key,g])=>'<button type="button" class="'+(key===accessCodesCategory?"primary":"outline")+'" data-access-category="'+key+'">'+g.title+' ('+g.items.length+')</button>').join("")+'</div>'+
  '<section class="access-code-category"><h3>'+active.title+'</h3><p>इस सेक्शन में इसी भूमिका को जारी किए गए कोड दिखेंगे। अप्रयुक्त कोड अलग सेक्शन में हैं।</p>'+
- (items.length?'<div class="access-code-grid">'+items.map(x=>'<article class="admin-record access-code-item"><b>'+escapeHtml(x.code)+'</b><small>'+escapeHtml(x.assigned_role||"अप्रयुक्त")+' · '+(x.assigned_user_id?"जारी":"Available")+' · '+(x.is_active?"Active":"Declined")+'</small><div class="record-actions"><button class="outline" type="button" data-copy-access-code="'+escapeAttr(x.code)+'">कोड कॉपी</button><button class="'+(x.is_active?"outline":"primary")+'" type="button" data-access-status="'+escapeAttr(x.id)+'" data-next-active="'+(x.is_active?"false":"true")+'">'+(x.is_active?"Decline":"Activate")+'</button></div></article>').join("")+'</div>':'<p class="muted">इस सेक्शन में अभी कोई कोड जारी नहीं हुआ है। Management से इस भूमिका का अकाउंट बनाएँ, कोड यहाँ दिखाई देगा।</p>')+
+ (items.length?'<div class="access-code-grid">'+items.map(x=>'<article class="admin-record access-code-item"><b>'+escapeHtml(x.code)+'</b><small>'+escapeHtml(x.assigned_role||"अप्रयुक्त")+' · '+(x.assigned_user_id?"जारी":"Available")+' · '+(x.is_active?"Active":"Declined")+'</small><div class="record-actions"><button class="outline" type="button" data-copy-access-code="'+escapeAttr(x.code)+'">कोड कॉपी</button><button class="'+(x.is_active?"outline":"primary")+'" type="button" data-access-status="'+escapeAttr(x.id)+'" data-next-active="'+(x.is_active?"false":"true")+'">'+(x.is_active?"Decline":"Activate")+'</button></div></article>').join("")+'</div>':'<p class="muted">'+(accessCodesCategory==="teacherstaff"?"Teacher/Staff के लिए Access Code नहीं है। Employee ID देखने और Approve/Decline करने के लिए ऊपर Employee Directory इस्तेमाल करें।":"इस सेक्शन में अभी कोई कोड जारी नहीं हुआ है। Management से इस भूमिका का अकाउंट बनाएँ, कोड यहाँ दिखाई देगा।")+'</p>')+
  '<div class="record-actions"><button class="outline" type="button" id="accessCodesPrev" '+(accessCodesPage===0?"disabled":"")+'>पिछले 100</button><span>पेज '+(accessCodesPage+1)+' / '+Math.max(1,Math.ceil(active.items.length/pageSize))+'</span><button class="outline" type="button" id="accessCodesNext" '+(start+pageSize>=active.items.length?"disabled":"")+'>अगले 100</button></div></section>';
  host.querySelectorAll("[data-access-category]").forEach(b=>b.addEventListener("click",()=>{accessCodesCategory=b.dataset.accessCategory;accessCodesPage=0;renderAccessCodes()}));
  host.querySelector("#accessCodesPrev")?.addEventListener("click",()=>{accessCodesPage=Math.max(0,accessCodesPage-1);renderAccessCodes()});
