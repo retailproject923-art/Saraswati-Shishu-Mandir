@@ -684,8 +684,8 @@ $("loginForm").addEventListener("submit",async e=>{
  if(["teacher","student","parent","staff"].includes(pendingLoginRole)){
   const code=$("loginAccessCode").value.trim().toUpperCase();
   const isEmployee=["teacher","staff"].includes(pendingLoginRole);
-  const validEmployee=pendingLoginRole==="teacher"?/^TCH-\\d{4}-[A-F0-9]{8}$/.test(code):pendingLoginRole==="staff"?/^STF-\\d{4}-[A-F0-9]{8}$/.test(code):false;
-  const validAccess=/^(?:SSM-[A-F0-9]{20}|STD-\\d{4}-[A-F0-9]{8})$/.test(code);
+  const validEmployee=pendingLoginRole==="teacher"?/^TCH-\d{4}-[A-F0-9]{8}$/.test(code):pendingLoginRole==="staff"?/^STF-\d{4}-[A-F0-9]{8}$/.test(code):false;
+  const validAccess=/^(?:SSM-[A-F0-9]{20}|STD-\d{4}-[A-F0-9]{8})$/.test(code);
   if(isEmployee?!validEmployee:!validAccess){$("loginStatus").textContent=isEmployee?"Management से मिला सही Teacher/Staff Employee ID डालें।":"Management से मिला सही Parent/Student Access Code डालें।";return}
   try{const r=await fetch(SCHOOL_ACCESS_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY},body:JSON.stringify({action:"code_login",code})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Access Code से प्रवेश नहीं हुआ।");const {data,error}=await client.auth.setSession(d.session);if(error)throw error;session=data.session}catch(error){$("loginStatus").textContent="लॉगिन नहीं हुआ: "+error.message;return}
  }else{
