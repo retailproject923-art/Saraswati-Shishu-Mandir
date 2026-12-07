@@ -409,7 +409,26 @@ async function loadSchoolUsers(){
 }
 async function loadEmployeeDirectory(){
  const {data,error}=await client.from("school_employee_profiles").select("employee_id,employee_role,full_name,phone,details,is_approved,is_active,profile_id,created_at").order("created_at",{ascending:false}).limit(300);
- const render=(role,hostId)=>{const host=$(hostId);if(!host)return;if(error){host.textContent="कर्मचारी सूची नहीं खुली: "+error.message;return}const rows=(data||[]).filter(x=>x.employee_role===role);host.innerHTML=rows.map(x=>'<article class="admin-record"><b>'+escapeHtml(x.full_name)+'</b><small>Employee ID: '+escapeHtml(x.employee_id)+' · '+escapeHtml(x.is_approved?"Approved":"Pending Approval")+' · '+escapeHtml(x.is_active?"Active":"Inactive")+'</small><small>'+escapeHtml(x.details?.designation||"पद नहीं भरा")+' · '+escapeHtml(x.details?.department||"विभाग नहीं भरा")+' · '+escapeHtml(x.details?.subject||"")+'</small><small>'+escapeHtml(x.phone||"")+' · '+escapeHtml(x.details?.qualification||"")+'</small></article>').join("")||"अभी इस भूमिका का कोई कर्मचारी रिकॉर्ड नहीं है।"};
+ const render=(role,hostId)=>{
+  const host=$(hostId);if(!host)return;
+  if(error){host.textContent="कर्मचारी सूची नहीं खुली: "+error.message;return}
+  const rows=(data||[]).filter(x=>x.employee_role===role);
+  host.innerHTML=rows.map(x=>{
+   const active=x.is_active&&x.is_approved;
+   const action='<div class="record-actions"><button type="button" class="'+(active?"outline":"primary")+'" data-employee-status="'+escapeAttr(x.profile_id)+'" data-next-active="'+(!active)+'">'+(active?"लॉगिन बंद करें":"Approve / Activate")+'</button></div>';
+   return '<article class="admin-record"><b>'+escapeHtml(x.full_name)+'</b><small>Employee ID: '+escapeHtml(x.employee_id)+' · '+escapeHtml(active?"Approved + Active":x.is_approved?"Approved · Inactive":"Pending Approval")+'</small><small>'+escapeHtml(x.details?.designation||"पद नहीं भरा")+' · '+escapeHtml(x.details?.department||"विभाग नहीं भरा")+' · '+escapeHtml(x.details?.subject||"")+'</small><small>'+escapeHtml(x.phone||"")+' · '+escapeHtml(x.details?.qualification||"")+'</small>'+action+'</article>';
+  }).join("")||"अभी इस भूमिका का कोई कर्मचारी रिकॉर्ड नहीं है।";
+  host.onclick=async e=>{
+   const button=e.target.closest("[data-employee-status]");if(!button)return;
+   const {data:{session}}=await client.auth.getSession();if(!session){alert("Management login आवश्यक है।");return}
+   const active=button.dataset.nextActive==="true";button.disabled=true;button.textContent="अपडेट हो रहा है…";
+   try{
+    const response=await fetch(SCHOOL_ACCESS_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY,Authorization:"Bearer "+session.access_token},body:JSON.stringify({action:"set_employee_status",profile_id:button.dataset.employeeStatus,is_active:active})});
+    const result=await response.json();if(!response.ok)throw new Error(result.error||"कर्मचारी स्थिति अपडेट नहीं हुई।");
+    await loadEmployeeDirectory();loadSchoolUsers();
+   }catch(err){alert("कर्मचारी स्थिति अपडेट नहीं हुई: "+err.message);button.disabled=false;button.textContent=active?"Approve / Activate":"लॉगिन बंद करें"}
+  };
+ };
  render("teacher","teacherEmployeeList");render("staff","staffEmployeeList");
 }
 
