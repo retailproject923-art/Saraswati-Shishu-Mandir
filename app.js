@@ -2046,11 +2046,17 @@ function showInstallHelp(){const english=document.documentElement.lang==="en";al
   const {data,error}=await q;
   if(error){host.textContent="फीस अनुरोध नहीं खुले: "+error.message;return}
   host.innerHTML=(data||[]).map(r=>{
-   const actions=r.status==="pending"?'<button type="button" class="primary" data-fee-request-confirm="'+r.id+'">पेमेंट कन्फर्म करें</button> <button type="button" class="outline" data-fee-request-reject="'+r.id+'">Reject</button>':"";
+   const actions=r.status==="pending"?(r.payment_proof_path&&r.transaction_reference?'<button type="button" class="primary" data-fee-request-confirm="'+r.id+'">पेमेंट कन्फर्म करें</button> <button type="button" class="outline" data-fee-request-reject="'+r.id+'">Reject</button>':"<small>स्क्रीनशॉट/रसीद और UTR मिलने के बाद ही पुष्टि करें।</small>"):"";
    const share=r.status==="confirmed"&&r.receipt_no?'<button type="button" class="outline" data-fee-request-share="'+r.id+'">रसीद WhatsApp पर शेयर करें</button>':"";
    const receipt=r.status==="confirmed"&&r.receipt_no?'<button type="button" class="outline" data-fee-request-print="'+r.id+'">रसीद प्रिंट</button>':"";
-   return '<article class="admin-record"><b>'+esc(r.student_name)+' · '+esc(r.class_name)+(r.section?' / '+esc(r.section):'')+'</b><small>मोबाइल: '+esc(r.parent_phone)+' | Admission: '+esc(r.admission_no||"—")+' | फीस: '+esc(r.fee_month)+' | ₹'+Number(r.amount).toFixed(2)+'</small><small>UTR / Transaction: '+esc(r.transaction_reference||"अभी दर्ज नहीं")+' | '+esc(statusLabel(r.status))+' | '+new Date(r.created_at).toLocaleString("hi-IN")+'</small>'+(r.receipt_no?'<small><b>रसीद नंबर: '+esc(r.receipt_no)+'</b> · पुष्टि: '+(r.confirmed_at?new Date(r.confirmed_at).toLocaleString("hi-IN"):"")+'</small>':"")+(r.management_note?'<small>Management: '+esc(r.management_note)+'</small>':"")+'<div class="record-actions">'+actions+receipt+share+'</div></article>';
-  }).join("")||"इस स्थिति में कोई फीस अनुरोध नहीं है।";
+   return '<article class="admin-record"><b>'+esc(r.student_name)+' · '+esc(r.class_name)+(r.section?' / '+esc(r.section):'')+'</b><small>मोबाइल: '+esc(r.parent_phone)+' | Admission: '+esc(r.admission_no||"—")+' | फीस: '+esc(r.fee_month)+' | ₹'+Number(r.amount).toFixed(2)+'</small><small>UTR / Transaction: '+esc(r.transaction_reference||"अभी दर्ज नहीं")+' | '+esc(statusLabel(r.status))+' | '+new Date(r.created_at).toLocaleString("hi-IN")+'</small><span data-fee-proof-holder="'+r.id+'"></span>'+(r.receipt_no?'<small><b>रसीद नंबर: '+esc(r.receipt_no)+'</b> · पुष्टि: '+(r.confirmed_at?new Date(r.confirmed_at).toLocaleString("hi-IN"):"")+'</small>':"")+(r.management_note?'<small>Management: '+esc(r.management_note)+'</small>':"")+'<div class="record-actions">'+actions+receipt+share+'</div></article>';
+  }).join("")||"इस स्थिति में कोई फीस अनुरोध नहीं है。";
+  for(const r of data||[]){
+   if(!r.payment_proof_path)continue;
+   const holder=host.querySelector('[data-fee-proof-holder="'+r.id+'"]');if(!holder)continue;
+   const signed=await client.storage.from("payment-proofs").createSignedUrl(r.payment_proof_path,3600);
+   if(!signed.error&&signed.data?.signedUrl){const a=document.createElement("a");a.className="outline";a.href=signed.data.signedUrl;a.target="_blank";a.rel="noopener";a.textContent="पेमेंट प्रमाण देखें";holder.append(a)}
+  }
  }
  $("refreshParentFeeRequests")?.addEventListener("click",load);
  filter?.addEventListener("change",load);
