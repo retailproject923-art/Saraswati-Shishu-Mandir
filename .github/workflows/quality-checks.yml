@@ -57,6 +57,10 @@ jobs:
           assert.ok(app.includes('place_school_store_order_v2'), 'store checkout must use the authenticated order RPC');
           const paymentMigration = fs.readFileSync('supabase/migrations/20261207163000_reset_client_supplied_payment_proof_fields.sql', 'utf8');
           assert.ok(paymentMigration.includes('reset_untrusted_payment_fields') && paymentMigration.includes('payment_proof_path := NULL'), 'public payment inserts must not accept spoofed proof paths');
+          const payrollMigration = fs.readFileSync('supabase/migrations/20261207164500_allow_staff_read_own_payroll.sql', 'utf8');
+          assert.ok(payrollMigration.includes("p.role = 'staff'") && payrollMigration.includes('staff_user_id'), 'staff may read only their own payroll');
+          const activeGateMigration = fs.readFileSync('supabase/migrations/20261207170000_add_active_user_gates_to_remaining_school_tables.sql', 'utf8');
+          for (const table of ['live_class_sessions','live_class_attendance','school_book_donations','school_employee_profiles']) assert.ok(activeGateMigration.includes(table), 'active user RLS gate missing for ' + table);
           assert.ok(!legacyUsers.includes('/auth/v1/admin/users') && legacyUsers.includes('owner","principal","management","accountant'), 'legacy endpoint must not create unscoped school accounts');
           const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
           assert.ok(canonical, 'canonical URL missing');
