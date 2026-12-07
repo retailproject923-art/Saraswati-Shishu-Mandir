@@ -26,6 +26,7 @@ jobs:
           node --check api/chat.js
           node --check api/school-users.js
           node --check sw.js
+          node --check fee-payment.js
       - name: Validate SEO and PWA files
         run: |
           node --input-type=module <<'NODE'
@@ -61,7 +62,7 @@ jobs:
           assert.ok(sitemap.includes('<loc>' + canonical + '</loc>'), 'sitemap URL differs from canonical');
           assert.ok(robots.includes('Sitemap: ' + canonical.replace(/\/$/, '') + '/sitemap.xml') || robots.includes('/sitemap.xml'), 'robots sitemap reference missing');
           assert.ok(manifest.name && manifest.start_url === '/', 'PWA manifest invalid');
-          for (const asset of ['/','/index.html','/styles.css','/app.js','/manifest.json','/india-map.svg','/india-map-widget.js']) {
+          for (const asset of ['/','/index.html','/styles.css','/app.js','/manifest.json','/india-map.svg','/india-map-widget.js','/fee-payment.html','/fee-payment.js']) {
             assert.ok(sw.includes(JSON.stringify(asset)), 'service worker cache list missing ' + asset);
           }
           console.log('SEO metadata, sitemap, robots, manifest and service-worker assets passed.');
@@ -107,12 +108,12 @@ jobs:
                 assert.ok(metrics.scrollWidth > metrics.clientWidth, 'Portal track must scroll horizontally');
                 assert.ok(metrics.snap.includes('x mandatory'), 'Horizontal snap must be enabled');
                 await page.locator('#portalNext').click();
-                await page.waitForFunction(() => document.querySelector('#portalSlideTrack').scrollLeft > 10, {timeout:5000});
+                await page.waitForFunction(() => document.querySelector('#portalSlideTrack').scrollLeft > 10, null, {timeout:5000});
                 await page.locator('#portalSlideDots [data-portal-index="2"]').click();
                 await page.waitForFunction(() => {
                   const el=document.querySelector('#portalSlideTrack');
                   return el.scrollLeft > el.clientWidth * 1.5;
-                }, {timeout:5000});
+                }, null, {timeout:5000});
                 await page.locator('#portalSlideDots [data-portal-index="0"]').click();
                 await page.waitForFunction(() => document.querySelector('#portalSlideTrack').scrollLeft < 10, {timeout:5000});
                 assert.deepEqual(pageErrors, [], 'Uncaught browser errors: ' + pageErrors.join('; '));
