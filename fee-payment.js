@@ -31,10 +31,27 @@ $("feeRequestForm").addEventListener("submit",async e=>{
  trackingToken=data.tracking_token;history.replaceState(null,"",location.pathname+"?track="+encodeURIComponent(trackingToken));setTrackingLink();showRequest(data);status.textContent="आपका फीस अनुरोध Management रिकॉर्ड में सेव हो गया।";btn.disabled=false;
 });
 $("referenceForm").addEventListener("submit",async e=>{
- e.preventDefault();const ref=$("transactionReference").value.trim(),status=$("referenceStatus");if(!trackingToken||!ref)return;
+ e.preventDefault();
+ const ref=$("transactionReference").value.trim(),file=$("paymentProof")?.files?.[0],status=$("referenceStatus");
+ if(!trackingToken||!ref){status.textContent="UTR / Transaction ID भरें।";return}
+ if(!file){status.textContent="पेमेंट का स्क्रीनशॉट या रसीद अपलोड करें।";return}
+ const allowed={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","application/pdf":"pdf"};
+ if(!allowed[file.type]||file.size>5*1024*1024){status.textContent="JPG, PNG, WEBP या PDF फाइल चुनें (5 MB तक)।";return}
+ const button=e.submitter; if(button)button.disabled=true;
+ status.textContent="पेमेंट प्रमाण अपलोड हो रहा है…";
+ const path="fee/"+trackingToken+"/"+Date.now()+"-"+crypto.randomUUID()+"."+allowed[file.type];
+ const upload=await db.storage.from("payment-proofs").upload(path,file,{contentType:file.type,upsert:false});
+ if(upload.error){status.textContent="पेमेंट प्रमाण अपलोड नहीं हुआ: "+upload.error.message;if(button)button.disabled=false;return}
+ const proof=await db.rpc("submit_fee_payment_proof",{p_tracking_token:trackingToken,p_path:path});
+ if(proof.error||proof.data!==true){
+  await db.storage.from("payment-proofs").remove([path]);
+  status.textContent="पेमेंट प्रमाण रिकॉर्ड से नहीं जुड़ा। दोबारा प्रयास करें।";
+  if(button)button.disabled=false;return;
+ }
  const {data,error}=await db.rpc("submit_fee_payment_reference",{p_tracking_token:trackingToken,p_reference:ref});
- if(error||data!==true){status.textContent="UTR सेव नहीं हुआ। अनुरोध की स्थिति जाँचें या विद्यालय से संपर्क करें।";return}
- status.textContent="UTR सेव हो गया। Management पेमेंट जाँचकर पुष्टि करेगा।";refreshStatus();
+ if(error||data!==true){status.textContent="प्रमाण अपलोड हुआ, लेकिन UTR सेव नहीं हुआ। UTR दोबारा जाँचकर भेजें।";if(button)button.disabled=false;return}
+ status.textContent="पेमेंट प्रमाण और UTR सेव हो गए। Management बैंक में जाँचकर पुष्टि करेगा; पुष्टि से पहले रसीद जारी नहीं होगी।";
+ $("paymentProof").value="";refreshStatus();if(button)button.disabled=false;
 });
 async function refreshStatus(){
  if(!trackingToken)return;
