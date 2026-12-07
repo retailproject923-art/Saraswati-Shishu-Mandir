@@ -144,6 +144,10 @@ jobs:
                 await page.locator('#portalSlideTrack [data-role-login="parent"]').click();
                 assert.equal(await page.locator('#loginAccessCode').getAttribute('placeholder'), 'SSM-XXXXXXXXXXXXXXXXXXXX');
                 await page.locator('#closeLogin').click();
+                await page.goto(base + '/fee-payment.html', {waitUntil:'domcontentloaded'});
+                assert.equal(await page.locator('#paymentProof').evaluate(el => el.required), true, 'Fee payment proof upload must be required');
+                await page.goto(base + '/', {waitUntil:'domcontentloaded'});
+                assert.equal(await page.locator('#donationPaymentProof').evaluate(el => el.required), true, 'Donation proof upload must be required');
                 assert.deepEqual(pageErrors, [], 'Uncaught browser errors: ' + pageErrors.join('; '));
                 console.log('PASS browser portals', viewport.width+'x'+viewport.height, metrics.tiles.join('/'));
                 await page.close();
