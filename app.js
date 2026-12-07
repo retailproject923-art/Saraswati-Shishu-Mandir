@@ -1991,21 +1991,20 @@ async function loadPublicNoticeBoard(){
  const donationFeature={id:"donation",title:"विद्यालय सहयोग / Donation"};
  slides.forEach((slide,index)=>{
   slide.innerHTML="";slide.setAttribute("aria-label",titles[index]);
-  const count=document.createElement("span");count.className="portal-slide-count";count.textContent=(index===0?"16":index===1?"10":"12")+" विकल्प";slide.append(count);
   slide.classList.remove("feature-accordion","feature-accordion-closed");
-  const head=document.createElement("div");head.className="portal-slide-heading";head.innerHTML='<span aria-hidden="true">'+["🛡️","👩‍🏫","👨‍👩‍👧"][index]+'</span><div><h3>'+titles[index]+'</h3><p>'+subtitles[index]+'</p></div>';slide.append(head);
+  const head=document.createElement("div");head.className="portal-slide-heading";const pageTitle=index===0?"विद्यालय प्रबंधन डैशबोर्ड":titles[index];head.innerHTML='<span aria-hidden="true">'+["🛡️","👩‍🏫","👨‍👩‍👧"][index]+'</span><div><h3>'+pageTitle+'</h3></div>';slide.append(head);
   const grid=document.createElement("div");grid.className="feature-shortcut-grid";grid.hidden=false;
   buckets[index].forEach(id=>{
    const m=id==="donation"?donationFeature:byId.get(id);if(!m)return;
    const b=document.createElement("button");b.type="button";b.className="feature-shortcut";if(id==="donation")b.dataset.publicDonation="1";else b.dataset.module=id;
-   b.setAttribute("aria-label",m.title+" — खोलें");b.innerHTML='<span>'+(iconMap[id]||"📱")+'</span><b>'+m.title+'</b><small>खोलने के लिए टैप करें</small>';grid.append(b);
+   b.setAttribute("aria-label",m.title+" — खोलें");b.innerHTML='<span>'+(iconMap[id]||"📱")+'</span><b>'+m.title+'</b>';grid.append(b);
   });
   const extra=document.createElement("div");extra.className="feature-slide-actions";
   const gallery=document.createElement("button");gallery.type="button";gallery.className="outline";gallery.textContent="🖼️ स्कूल गैलरी";gallery.addEventListener("click",()=>showPortal("schoolGallery"));extra.append(gallery);
   const share=document.createElement("button");share.type="button";share.className="outline";share.textContent="↗ इस पेज को शेयर करें";share.addEventListener("click",()=>shareSchoolApp(schoolPortalModeByIndex[index]));extra.append(share);
   const install=document.createElement("button");install.type="button";install.className="primary";install.textContent="⬇ इंस्टॉल";install.addEventListener("click",()=>{const b=document.getElementById("installBtn");if(b&&!b.classList.contains("hidden"))b.click();else showInstallHelp()});extra.append(install);
   const roleOptions=index===0?[["management","🛡️","Management Login"]]:index===1?[["teacher","👩‍🏫","Teacher Login"],["staff","🏫","Staff Login"]]:[["parent","👨‍👩‍👧","Parent + Student Login"],["student","🎒","Student Login"]];
-  roleOptions.forEach(([role,icon,label])=>{const b=document.createElement("button");b.type="button";b.className="feature-shortcut portal-role-login";b.dataset.roleLogin=role;b.innerHTML='<span aria-hidden="true">'+icon+'</span><b>'+label+'</b><small>लॉगिन / Login</small>';grid.prepend(b)});
+  roleOptions.forEach(([role,icon,label])=>{const b=document.createElement("button");b.type="button";b.className="feature-shortcut portal-role-login";b.dataset.roleLogin=role;b.innerHTML='<span aria-hidden="true">'+icon+'</span><b>'+label+'</b>';grid.prepend(b)});
   slide.append(grid,extra);
  });
  const requestedPortal=new URLSearchParams(location.search).get("portal");
