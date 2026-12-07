@@ -477,12 +477,29 @@ function renderAccessCodes(){
  }));
 }
 $("schoolUserList")?.addEventListener("click",async e=>{
- const id=e.target.dataset.userToggle;if(!id)return;const active=e.target.dataset.active==="true";
- let codeRow=accessCodesCache.find(x=>x.assigned_user_id===id);if(!codeRow){const lookup=await client.from("school_access_codes").select("id,assigned_user_id,is_active").eq("assigned_user_id",id).maybeSingle();codeRow=lookup.data||null;}
- if(codeRow){const {data:{session}}=await client.auth.getSession();if(!session){$("schoolUserStatus").textContent="Management login जरूरी है।";return}const response=await fetch(SCHOOL_ACCESS_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY,Authorization:"Bearer "+session.access_token},body:JSON.stringify({action:"set_code_status",code_id:codeRow.id,is_active:!active})});const result=await response.json();if(!response.ok){$("schoolUserStatus").textContent=result.error||"अप्रूवल अपडेट नहीं हुआ।";return}}
- else{const {error}=await client.from("profiles").update({is_active:!active}).eq("id",id);if(error){$("schoolUserStatus").textContent="स्थिति नहीं बदली: "+error.message;return}}
- if(!active){const emp=await client.from("school_employee_profiles").update({is_approved:true,updated_at:new Date().toISOString()}).eq("profile_id",id);if(emp.error)console.warn("Employee approval status",emp.error.message)}
- if(!active){const linkedStudents=await client.from("students").update({is_active:true}).or("student_user_id.eq."+id+",parent_user_id.eq."+id);if(linkedStudents.error)console.warn("Linked student activation",linkedStudents.error.message)}$("schoolUserStatus").textContent=!active?"यूजर और Access Code अप्रूव/Active हो गया।":"यूजर और Access Code बंद कर दिया गया।";loadSchoolUsers();
+ const button=e.target.closest("[data-user-toggle]");if(!button)return;
+ const id=button.dataset.userToggle,active=button.dataset.active==="true",nextActive=!active;
+ const {data:{session}}=await client.auth.getSession();if(!session){$("schoolUserStatus").textContent="Management login जरूरी है।";return}
+ const {data:target,error:targetError}=await client.from("profiles").select("role").eq("id",id).single();
+ if(targetError||!target){$("schoolUserStatus").textContent="यूजर भूमिका नहीं मिली।";return}
+ if(["teacher","staff"].includes(target.role)){
+  const response=await fetch(SCHOOL_ACCESS_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY,Authorization:"Bearer "+session.access_token},body:JSON.stringify({action:"set_employee_status",profile_id:id,is_active:nextActive})});
+  const result=await response.json();if(!response.ok){$("schoolUserStatus").textContent=result.error||"कर्मचारी अनुमति अपडेट नहीं हुई।";return}
+ }else{
+  let codeRow=accessCodesCache.find(x=>x.assigned_user_id===id);
+  if(!codeRow){const lookup=await client.from("school_access_codes").select("id,assigned_user_id,is_active").eq("assigned_user_id",id).maybeSingle();codeRow=lookup.data||null;}
+  if(codeRow){
+   const response=await fetch(SCHOOL_ACCESS_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY,Authorization:"Bearer "+session.access_token},body:JSON.stringify({action:"set_code_status",code_id:codeRow.id,is_active:nextActive})});
+   const result=await response.json();if(!response.ok){$("schoolUserStatus").textContent=result.error||"Access Code स्थिति अपडेट नहीं हुई।";return}
+  }else{
+   const {error}=await client.from("profiles").update({is_active:nextActive}).eq("id",id);
+   if(error){$("schoolUserStatus").textContent="स्थिति नहीं बदली: "+error.message;return}
+  }
+  if(!nextActive){const linkedStudents=await client.from("students").update({is_active:false}).or("student_user_id.eq."+id+",parent_user_id.eq."+id);if(linkedStudents.error)console.warn("Linked student deactivation",linkedStudents.error.message)}
+  else{const linkedStudents=await client.from("students").update({is_active:true}).or("student_user_id.eq."+id+",parent_user_id.eq."+id);if(linkedStudents.error)console.warn("Linked student activation",linkedStudents.error.message)}
+ }
+ $("schoolUserStatus").textContent=nextActive?"यूजर/कर्मचारी अप्रूव और Active हो गया।":"यूजर/कर्मचारी लॉगिन बंद कर दिया गया।";
+ loadSchoolUsers();
 });
 $("schoolUserForm")?.addEventListener("submit",async e=>{
  e.preventDefault();const status=$("schoolUserStatus");status.textContent="अकाउंट बनाया जा रहा है…";
