@@ -862,11 +862,25 @@ async function loadDonationStatus(token){
  host.append(card);
 }
 $("donationReferenceForm")?.addEventListener("submit",async e=>{
- e.preventDefault();const token=$("donationTrackingPanel")?.dataset.token||new URLSearchParams(location.search).get("donation_status"),ref=$("donationTransactionReference")?.value.trim();
- if(!token||!ref){$("donationReferenceStatus").textContent="UTR / Transaction ID भरें।";return}
+ e.preventDefault();
+ const token=$("donationTrackingPanel")?.dataset.token||new URLSearchParams(location.search).get("donation_status");
+ const ref=$("donationTransactionReference")?.value.trim(),file=$("donationPaymentProof")?.files?.[0],status=$("donationReferenceStatus");
+ if(!token||!ref){status.textContent="UTR / Transaction ID भरें।";return}
+ if(!file){status.textContent="पेमेंट का स्क्रीनशॉट या रसीद अपलोड करें।";return}
+ const allowed={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","application/pdf":"pdf"};
+ if(!allowed[file.type]||file.size>5*1024*1024){status.textContent="JPG, PNG, WEBP या PDF फाइल चुनें (5 MB तक)।";return}
+ const button=e.submitter;if(button)button.disabled=true;
+ status.textContent="पेमेंट प्रमाण अपलोड हो रहा है…";
+ const path="donation/"+token+"/"+Date.now()+"-"+crypto.randomUUID()+"."+allowed[file.type];
+ const upload=await client.storage.from("payment-proofs").upload(path,file,{contentType:file.type,upsert:false});
+ if(upload.error){status.textContent="पेमेंट प्रमाण अपलोड नहीं हुआ: "+upload.error.message;if(button)button.disabled=false;return}
+ const proof=await client.rpc("submit_school_donation_proof",{p_token:token,p_path:path});
+ if(proof.error||proof.data!==true){await client.storage.from("payment-proofs").remove([path]);status.textContent="पेमेंट प्रमाण रिकॉर्ड से नहीं जुड़ा। दोबारा प्रयास करें।";if(button)button.disabled=false;return}
  const {data,error}=await client.rpc("submit_school_donation_reference",{p_token:token,p_reference:ref});
- if(error||data!==true){$("donationReferenceStatus").textContent="UTR सेव नहीं हुआ। कृपया Management से संपर्क करें।";return}
- $("donationReferenceStatus").textContent="UTR सेव हो गया। Management 4 घंटे के भीतर बैंक में मिलान करके Confirm करेगा।";loadDonationStatus(token)
+ if(error||data!==true){status.textContent="प्रमाण अपलोड हुआ, लेकिन UTR सेव नहीं हुआ। UTR दोबारा जाँचकर भेजें।";if(button)button.disabled=false;return}
+ $("donationPaymentProof").value="";
+ status.textContent="पेमेंट प्रमाण और UTR सेव हो गए। Management बैंक में जाँचकर पुष्टि करेगा; पुष्टि से पहले रसीद जारी नहीं होगी।";
+ loadDonationStatus(token);if(button)button.disabled=false;
 });
 $("copyDonationTrackingLink")?.addEventListener("click",async()=>{
  try{await navigator.clipboard.writeText($("donationTrackingLink").value);$("donationReferenceStatus").textContent="स्थिति लिंक कॉपी हो गया।"}
@@ -877,10 +891,16 @@ if(donationStatusToken){$("donationPage")?.classList.remove("hidden");loadDonati
 
 async function loadSchoolDonationsAdmin(){
  const host=$("schoolDonationsAdminList");if(!host||!client)return;host.textContent="दान रिकॉर्ड लोड हो रहे हैं…";
- const {data,error}=await client.from("school_donations").select("id,donor_name,donor_phone,purpose,amount,payment_method,transaction_reference,payment_status,receipt_no,created_at,payment_submitted_at,confirmation_deadline_at").order("created_at",{ascending:false}).limit(200);
+ const {data,error}=await client.from("school_donations").select("id,donor_name,donor_phone,purpose,amount,payment_method,transaction_reference,payment_status,receipt_no,created_at,payment_submitted_at,confirmation_deadline_at,payment_proof_path").order("created_at",{ascending:false}).limit(200);
  if(error){host.textContent="दान रिकॉर्ड नहीं खुला: "+error.message;return}
- host.innerHTML=(data||[]).map(x=>'<article class="admin-record donation-admin-record"><b>'+escapeHtml(x.donor_name||"गुमनाम दानदाता")+' · ₹'+Number(x.amount||0).toLocaleString("en-IN")+'</b><small>'+escapeHtml(x.purpose||"विद्यालय सहयोग")+' · '+escapeHtml(x.payment_status||"pending")+' · '+escapeHtml(x.payment_method||"UPI")+' · '+escapeHtml(x.created_at?new Date(x.created_at).toLocaleDateString("en-IN"):"")+(x.confirmation_deadline_at?" · पुष्टि की समय-सीमा: "+new Date(x.confirmation_deadline_at).toLocaleString("en-IN"):" · UTR जमा करने पर 4 घंटे की समय-सीमा शुरू होगी")+(x.transaction_reference?" · Ref: "+escapeHtml(x.transaction_reference):"")+(x.receipt_no?" · Receipt: "+escapeHtml(x.receipt_no):"")+'</small>'+(x.payment_status==="pending"?'<label>Transaction Ref (यदि उपलब्ध)<input data-donation-ref="'+escapeAttr(x.id)+'" maxlength="120" placeholder="UTR / Reference"></label><button type="button" class="primary" data-donation-verify="'+escapeAttr(x.id)+'">भुगतान जाँचकर Verified करें</button>':"")+'</article>').join("")||"अभी कोई दान रिकॉर्ड नहीं है।";
- host.querySelectorAll("[data-donation-verify]").forEach(b=>b.addEventListener("click",async()=>{const id=b.dataset.donationVerify,ref=host.querySelector('[data-donation-ref="'+id+'"]')?.value.trim()||null;if(!confirm("क्या आपने बैंक/UPI में भुगतान जाँच लिया है और इसे Verified करना चाहते हैं?"))return;const {data:{session}}=await client.auth.getSession();const {error}=await client.from("school_donations").update({payment_status:"verified",transaction_reference:ref,verified_by:session?.user?.id||null}).eq("id",id);if(error){alert("Verified नहीं हुआ: "+error.message);return}loadSchoolDonationsAdmin()}));
+ const rows=await Promise.all((data||[]).map(async x=>{
+  let proofLink="";
+  if(x.payment_proof_path){const signed=await client.storage.from("payment-proofs").createSignedUrl(x.payment_proof_path,3600);if(!signed.error&&signed.data?.signedUrl)proofLink='<a class="outline" href="'+escapeAttr(signed.data.signedUrl)+'" target="_blank" rel="noopener">पेमेंट प्रमाण देखें</a>'}
+  const canVerify=x.payment_status==="pending"&&x.payment_proof_path&&x.transaction_reference;
+  return '<article class="admin-record donation-admin-record"><b>'+escapeHtml(x.donor_name||"गुमनाम दानदाता")+' · ₹'+Number(x.amount||0).toLocaleString("en-IN")+'</b><small>'+escapeHtml(x.purpose||"विद्यालय सहयोग")+' · '+escapeHtml(x.payment_status||"pending")+' · '+escapeHtml(x.payment_method||"UPI")+' · '+escapeHtml(x.created_at?new Date(x.created_at).toLocaleDateString("en-IN"):"")+(x.confirmation_deadline_at?" · पुष्टि की समय-सीमा: "+new Date(x.confirmation_deadline_at).toLocaleString("en-IN"):" · UTR जमा करने पर 4 घंटे की समय-सीमा शुरू होगी")+(x.transaction_reference?" · Ref: "+escapeHtml(x.transaction_reference):"")+(x.receipt_no?" · Receipt: "+escapeHtml(x.receipt_no):"")+'</small>'+proofLink+(canVerify?'<button type="button" class="primary" data-donation-verify="'+escapeAttr(x.id)+'">भुगतान जाँचकर Verified करें</button>':(x.payment_status==="pending"?"<small>पेमेंट प्रमाण और UTR मिलने के बाद ही पुष्टि करें।</small>":""))+'</article>';
+ }));
+ host.innerHTML=rows.join("")||"अभी कोई दान रिकॉर्ड नहीं है।";
+ host.querySelectorAll("[data-donation-verify]").forEach(b=>b.addEventListener("click",async()=>{const id=b.dataset.donationVerify;if(!confirm("क्या आपने बैंक/UPI में भुगतान और अपलोड प्रमाण जाँच लिया है और इसे Verified करना चाहते हैं?"))return;const {data:{session}}=await client.auth.getSession();const {error}=await client.from("school_donations").update({payment_status:"verified",verified_by:session?.user?.id||null}).eq("id",id);if(error){alert("Verified नहीं हुआ: "+error.message);return}loadSchoolDonationsAdmin()}));
 }
 
 async function loadSchoolGalleryAdmin(){
