@@ -2,7 +2,7 @@ name: Website quality checks
 
 on:
   push:
-    branches: [main]
+    branches: [main, "fix/shared-portal-link-isolation-2026-12-11"]
   workflow_dispatch:
 
 permissions:
@@ -158,6 +158,22 @@ jobs:
                 console.log('PASS browser portals', viewport.width+'x'+viewport.height, metrics.tiles.join('/'));
                 await page.close();
               }
+              const sharedPortalPage = await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+              for (const [portal,expected] of [["teacherstaff","शिक्षक + स्टाफ"],["family","अभिभावक + छात्र"]]) {
+                await sharedPortalPage.goto(base + "/?portal=" + portal, {waitUntil:"domcontentloaded",timeout:90000});
+                await sharedPortalPage.waitForSelector("#portalSlideTrack>.portal-slide .feature-shortcut", {timeout:45000});
+                const visibleSlides = await sharedPortalPage.locator("#portalSlideTrack>.portal-slide").evaluateAll(nodes => nodes.filter(node => !node.hidden && getComputedStyle(node).display !== "none").length);
+                assert.equal(visibleSlides, 1, portal + " shared link must expose only its selected portal");
+                const visibleTitle = await sharedPortalPage.locator("#portalSlideTrack>.portal-slide:not([hidden]) h3").first().innerText();
+                assert.ok(visibleTitle.includes(expected), portal + " opened the wrong portal");
+                assert.equal(await sharedPortalPage.locator("#portalPrev").isVisible(), false, portal + " link must not navigate to another portal");
+                assert.equal(await sharedPortalPage.locator("#portalNext").isVisible(), false, portal + " link must not navigate to another portal");
+              }
+              await sharedPortalPage.goto(base + "/?portal=management", {waitUntil:"domcontentloaded",timeout:90000});
+              await sharedPortalPage.waitForSelector("#portalSlideTrack>.portal-slide .feature-shortcut", {timeout:45000});
+              const managementSlides = await sharedPortalPage.locator("#portalSlideTrack>.portal-slide").evaluateAll(nodes => nodes.filter(node => !node.hidden && getComputedStyle(node).display !== "none").length);
+              assert.equal(managementSlides, 3, "Management link must retain access to all three portals");
+              await sharedPortalPage.close();
               const aiPage = await browser.newPage({viewport:{width:390,height:844}});
               const aiErrors = [];
               aiPage.on('pageerror', e => aiErrors.push(e.message));
