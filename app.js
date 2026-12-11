@@ -1633,7 +1633,7 @@ function setupRoleModuleLauncher(host,profile,english){
  const hub=host.querySelector(".role-service-hub");if(!hub)return;
  const family=["parent","student"].includes(profile.role);
  if(family){
-  const items=[["homework","📚","होमवर्क"],["live","🎥","लाइव क्लासेस"],["donation","🙏","दान / डोनेशन"],["gallery","🖼️","स्कूल गैलरी"],["notices","📢","सूचना"],["grievance","📝","शिकायत"],["books","📖","बुक दान"],["contacts","☎️","स्कूल संपर्क"],["store","🛍️","स्कूल स्टोर"],["fees","💳","फीस जमा / रिफंड रिकॉर्ड"],["manual","📘","यूजर मैनुअल"]];
+  const items=[["homework","📚","होमवर्क"],["live","🎥","लाइव क्लासेस"],["donation","🙏","दान / डोनेशन"],["gallery","🖼️","स्कूल गैलरी"],["notices","📢","सूचना"],["grievance","📝","शिकायत"],["books","📖","बुक दान"],["contacts","☎️","स्कूल संपर्क"],["store","🛍️","स्कूल स्टोर"],["fees","💳","फीस जमा / रिफंड रिकॉर्ड"],["results","📊","रिपोर्ट कार्ड"],["manual","📘","यूजर मैनुअल"]];
   const sections=[...host.children].filter(x=>x.tagName==="SECTION"&&x!==hub);sections.forEach(x=>{x.dataset.familyPanel="1";x.style.display="none"});
   hub.innerHTML='<div class="role-hub-heading"><h2>अभिभावक एवं छात्र डैशबोर्ड</h2><p>अपनी जरूरत का विकल्प चुनें।</p></div>';
   const grid=document.createElement("div");grid.className="role-module-icon-grid unified-role-dashboard";grid.id="familyServiceGrid";
@@ -1647,6 +1647,7 @@ function setupRoleModuleLauncher(host,profile,english){
    if(key==="homework"){openSection(label,/homework|होमवर्क/);return}
    if(key==="live"){const s=host.querySelector("#liveClassRoleSection");if(s){sections.forEach(x=>x.style.display="none");panel.hidden=true;grid.hidden=true;s.style.display="";const rb=document.createElement("button");rb.type="button";rb.className="outline";rb.textContent="↩️ डैशबोर्ड पर वापस";rb.addEventListener("click",()=>{rb.remove();s.style.display="none";grid.hidden=false;hub.scrollIntoView({behavior:"smooth"})},{once:true});s.prepend(rb);s.scrollIntoView({behavior:"smooth",block:"start"});}else show(label,"<p>अभी कोई लाइव क्लास उपलब्ध नहीं है। शिक्षक द्वारा क्लास शुरू होने पर यहाँ दिखाई देगी।</p>");return}
    if(key==="notices"){openSection(label,/notice|सूचना/);return}
+   if(key==="results"){openSection(label,/results|परीक्षा परिणाम|रिपोर्ट कार्ड/);return}
    if(key==="fees"){const s=findSection(/fee|फीस/);show(label,'<p>फीस जमा करने के लिए नीचे टैप करें। फीस की रसीदें और रिकॉर्ड आपके खाते में दिखाई देंगे। रिफंड का रिकॉर्ड प्रबंधन द्वारा दर्ज होने पर दिखेगा।</p><p><a class="primary" href="/fee-payment.html">💳 फीस जमा करें</a></p>'+(s?'<div id="familyFeeCopy"></div>':'<p>अभी फीस रिकॉर्ड उपलब्ध नहीं है।</p>'));if(s)document.getElementById("familyFeeCopy").append(s.cloneNode(true));return}
    if(key==="donation"){showPortal("donation");return}
    if(key==="gallery"){showPortal("schoolGallery");return}
