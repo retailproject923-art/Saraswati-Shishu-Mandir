@@ -1975,14 +1975,18 @@ const schoolPortalModeByIndex=["management","teacherstaff","family"];
  const slides=[...track.querySelectorAll(".portal-slide")],tabButtons=[...dots.querySelectorAll("[data-portal-index]")];
  const prev=document.getElementById("portalPrev"),next=document.getElementById("portalNext");
  if(slides.length!==3||tabButtons.length!==3)return;
- let active=0,touchStartX=null,touchStartY=null;
+ const requested=new URLSearchParams(location.search).get("portal");
+ const requestedIndex={management:0,teacherstaff:1,family:2,parent:2,student:2}[requested];
+ const restrictedIndex=Number.isInteger(requestedIndex)&&requestedIndex!==0?requestedIndex:null;
+ let active=Number.isInteger(requestedIndex)?requestedIndex:0,touchStartX=null,touchStartY=null;
  function update(){
   activeSchoolPortalMode=schoolPortalModeByIndex[active];
-  slides.forEach(slide=>{slide.hidden=false;slide.setAttribute("aria-hidden","false");slide.inert=false;});
-  tabButtons.forEach((b,i)=>{if(i===active){b.setAttribute("aria-selected","true");b.setAttribute("aria-current","true");}else{b.setAttribute("aria-selected","false");b.removeAttribute("aria-current");}});
-  if(prev)prev.disabled=active===0;if(next)next.disabled=active===slides.length-1;
+  slides.forEach((slide,i)=>{const visible=restrictedIndex===null||i===restrictedIndex;slide.hidden=!visible;slide.setAttribute("aria-hidden",String(!visible));slide.inert=!visible;});
+  tabButtons.forEach((b,i)=>{b.hidden=restrictedIndex!==null&&i!==restrictedIndex;if(i===active){b.setAttribute("aria-selected","true");b.setAttribute("aria-current","true");}else{b.setAttribute("aria-selected","false");b.removeAttribute("aria-current");}});
+  if(prev){prev.disabled=active===0;prev.hidden=restrictedIndex!==null;}if(next){next.disabled=active===slides.length-1;next.hidden=restrictedIndex!==null;}
  }
  function goTo(index){
+  if(restrictedIndex!==null&&index!==restrictedIndex)return;
   active=Math.max(0,Math.min(slides.length-1,index));update();
   slides[active].scrollIntoView({behavior:"smooth",block:"start"});
   const category=slides[active].querySelector(".feature-category-toggle");
@@ -1994,9 +1998,6 @@ const schoolPortalModeByIndex=["management","teacherstaff","family"];
  track.addEventListener("touchstart",e=>{const t=e.changedTouches[0];touchStartX=t.clientX;touchStartY=t.clientY;},{passive:true});
  track.addEventListener("touchend",e=>{if(touchStartX===null)return;const t=e.changedTouches[0],dx=t.clientX-touchStartX,dy=t.clientY-touchStartY;touchStartX=touchStartY=null;if(Math.abs(dx)>35&&Math.abs(dx)>Math.abs(dy)*1.15)goTo(active+(dx<0?1:-1));},{passive:true});
  track.addEventListener("keydown",e=>{if(e.key==="ArrowLeft"){e.preventDefault();goTo(active-1);}if(e.key==="ArrowRight"){e.preventDefault();goTo(active+1);}});
- const requested=new URLSearchParams(location.search).get("portal");
- const requestedIndex={management:0,teacherstaff:1,family:2,parent:2,student:2}[requested];
- if(Number.isInteger(requestedIndex))active=requestedIndex;
  update();
 })();
 async function loadPublicNoticeBoard(){
@@ -2006,7 +2007,7 @@ async function loadPublicNoticeBoard(){
  const portal=new URLSearchParams(location.search).get("portal")||"all";
  const {data,error}=await client.from("notices").select("title,body,target_audience,published_at").eq("is_published",true).order("published_at",{ascending:false}).limit(100);
  const list=board.querySelector(".public-notice-list");if(error){list.textContent="नोटिस अभी लोड नहीं हो सके।";return}
- const match=n=>{const a=n.target_audience||"all";if(a==="all")return true;if(portal==="teacherstaff")return a==="teacher";if(portal==="family")return a==="parent"||a==="student";if(portal==="management")return true;return true};
+ const match=n=>{const a=n.target_audience||"all";if(a==="all")return true;if(portal==="teacherstaff")return a==="teacher";if(["family","parent","student"].includes(portal))return a==="parent"||a==="student";if(portal==="management")return true;return true};
  const items=(data||[]).filter(match);
  list.innerHTML=items.length?items.map(n=>'<article class="public-notice-card"><strong>'+escapeHtml(n.title)+'</strong><small>'+escapeHtml(({all:"सभी",teacher:"Teacher / Staff",parent:"अभिभावक",student:"विद्यार्थी"}[n.target_audience]||"सभी"))+' · '+(n.published_at?new Date(n.published_at).toLocaleDateString("hi-IN"):"")+'</small><p>'+escapeHtml(n.body||"")+'</p></article>').join(""):'<p>इस पेज के लिए अभी कोई प्रकाशित नोटिस नहीं है।</p>';
 }
