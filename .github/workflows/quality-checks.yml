@@ -92,7 +92,7 @@ jobs:
           node <<'NODE'
           const assert = require('node:assert/strict');
           const { chromium } = require('playwright');
-          const base = 'https://saraswati-shishu-mandir-retailproject923-6937.vercel.app';
+          const base = 'https://saraswati-shishu-mandir-git-fix-sh-0f52c7-retailproject923-6937.vercel.app';
           const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
           (async () => {
             let ready = false;
