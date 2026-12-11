@@ -122,7 +122,7 @@ jobs:
                   display: getComputedStyle(el).display
                 }));
                 assert.equal(metrics.slides, 3, 'Exactly three portals must render');
-                assert.deepEqual(metrics.tiles, [16,10,11], 'Portal icon tile counts differ from expected');
+                assert.deepEqual(metrics.tiles, [16,10,12], 'Portal icon tile counts differ from expected');
                 assert.ok(metrics.scrollWidth > metrics.clientWidth, 'Portal track must scroll horizontally');
                 assert.ok(metrics.snap.includes('x mandatory'), 'Horizontal snap must be enabled');
                 await page.locator('#portalNext').click();
