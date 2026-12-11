@@ -161,7 +161,7 @@ jobs:
               const sharedPortalPage = await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
               for (const [portal,expected] of [["teacherstaff","शिक्षक + स्टाफ"],["family","अभिभावक + छात्र"]]) {
                 await sharedPortalPage.goto(base + "/?portal=" + portal, {waitUntil:"domcontentloaded",timeout:90000});
-                await sharedPortalPage.waitForSelector("#portalSlideTrack>.portal-slide .feature-shortcut", {timeout:45000});
+                await sharedPortalPage.waitForSelector("#portalSlideTrack>.portal-slide:not([hidden]) .feature-shortcut", {timeout:45000});
                 const visibleSlides = await sharedPortalPage.locator("#portalSlideTrack>.portal-slide").evaluateAll(nodes => nodes.filter(node => !node.hidden && getComputedStyle(node).display !== "none").length);
                 assert.equal(visibleSlides, 1, portal + " shared link must expose only its selected portal");
                 const visibleTitle = await sharedPortalPage.locator("#portalSlideTrack>.portal-slide:not([hidden]) h3").first().innerText();
