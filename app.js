@@ -2022,7 +2022,7 @@ async function loadPublicNoticeBoard(){
  const buckets=[
   ["overview","users","classes","tasks","ads","fees","paymentinfo","expenses","salary","students","attendance","staffattendance","results","notices","store"],
   ["teacher","timetable","staffattendance","attendance","homework","results","notices","fees"],
-  ["homework","fees","paymentinfo","store","notices","grievance","students","parents","attendance","results"]
+  ["homework","fees","paymentinfo","donation","store","notices","grievance","students","parents","attendance","results"]
  ];
  const titles=["मैनेजमेंट","शिक्षक + स्टाफ","अभिभावक + छात्र"];
  const subtitles=["विद्यालय प्रबंधन • यूजर • फीस • लेखा • रिपोर्ट","Teacher • Staff • Attendance • Payroll","Parent • Student • Homework • Fees"];
