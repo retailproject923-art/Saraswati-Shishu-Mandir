@@ -1317,8 +1317,7 @@ async function placeStoreOrder(){
  storeCart=[];saveStoreCart();renderStoreCart();
 }
 
-const priorOpenModule=openModule;
-openModule=function(id){if(id==="store"){openStorePage();$("moduleDetail").classList.remove("hidden");return}priorOpenModule(id)};
+// Store feature uses the shared module detail view; its action button opens the store page.
 
 
 
