@@ -176,7 +176,8 @@ jobs:
                 }
                 await page.locator('#portalSlideDots [data-portal-index="0"]').click();
                 await page.waitForFunction(() => document.querySelector('#portalSlideTrack').scrollLeft < 10, null, {timeout:5000});
-                await page.locator('#portalNext').click();
+                await page.locator('#portalSlideDots [data-portal-index="0"]').click();
+              await page.locator('#portalNext').click();
                 await page.waitForFunction(() => document.querySelector('#portalSlideTrack').scrollLeft > 10, null, {timeout:5000});
                 await page.locator('#portalSlideDots [data-portal-index="2"]').click();
                 await page.waitForFunction(() => {
