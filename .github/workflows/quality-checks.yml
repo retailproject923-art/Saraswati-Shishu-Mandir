@@ -3,6 +3,8 @@ name: Website quality checks
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -33,6 +35,9 @@ jobs:
           import fs from 'node:fs';
           import assert from 'node:assert/strict';
           const html = fs.readFileSync('index.html', 'utf8');
+          assert.ok(!html.includes('class="main-nav"'), 'Legacy all-in-one navigation must not be shown');
+          assert.ok(!html.includes('class="goddess"'), 'Duplicate goddess image must not be shown');
+          
           const sitemap = fs.readFileSync('sitemap.xml', 'utf8');
           const robots = fs.readFileSync('robots.txt', 'utf8');
           const manifest = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
@@ -56,6 +61,34 @@ jobs:
           assert.ok(employeeStatusBranch >= 0 && legacyCodeLookup > employeeStatusBranch, 'Teacher/Staff account status must be checked through Employee ID records before legacy code pools');
           assert.ok(app.includes('validEmployee') && app.includes('TCH-') && app.includes('STF-'), 'Teacher and Staff must accept their separate Employee ID formats');
           assert.ok(app.includes('set_employee_status') && app.includes('data-employee-status'), 'Management must be able to approve or disable Teacher and Staff Employee IDs');
+          const managementTargets = app.match(/const targets=\{([^}]+)\};/)?.[1] || '';
+          for (const [feature, page] of [['access','managementAccessCodesPage'],['gallery','managementGalleryPage'],['live','managementLivePage'],['books','managementBookDonationPage'],['contacts','managementContactsPage'],['manual','managementManualPage'],['donation','managementDonationPage']]) {
+            assert.ok(managementTargets.includes(feature + ':"' + page + '"'), 'Management ' + feature + ' must open its dedicated workspace page');
+          }
+          assert.ok(app.includes('["results","📊","रिपोर्ट कार्ड / परिणाम"]') && app.includes('["results","📊","रिपोर्ट कार्ड"]'), 'Parent/Student and Teacher dashboards must include report cards');
+          assert.ok(app.includes('GPS हाजिरी + पेरोल') && app.includes('पेरोल / सैलरी'), 'Teacher dashboard must expose GPS attendance and payroll together');
+          assert.ok(app.includes('staffAttendanceSection') && app.includes('teacherAttendanceForm'), 'Staff must have the GPS selfie attendance form too');
+          assert.ok(app.includes('managementResultForm') && app.includes('from("results").insert'), 'Management must be able to publish student results');
+          assert.ok(app.includes('managementStudentAttendanceForm') && app.includes('onConflict:"student_id,attendance_date"'), 'Management student attendance must update without duplicate daily rows');
+          assert.ok(app.includes('managementTimetableForm') && app.includes('onConflict:"class_id,weekday,period_no"'), 'Management timetable must save unique class periods');
+          assert.ok(app.includes('managementGrievanceList') && app.includes('loadManagementGrievances') && app.includes('data-grievance-update'), 'Management must review and update grievance status');
+          const moduleSwitch = app.slice(app.indexOf('function openModule('), app.indexOf('function closeModule('));
+          for (const check of [
+            ['salary','role("teacher"','role("staff"'],
+            ['attendance','role("teacher"','role("staff"'],
+            ['notices','role("teacher"','role("staff"'],
+            ['grievance','role("teacher"','role("staff"'],
+            ['live','role("teacher"','role("student"'],
+            ['contacts','role("teacher"','role("staff"','role("parent"','role("student"'],
+            ['manual','role("teacher"','role("staff"','role("parent"','role("student"']
+          ]) {
+            const start = moduleSwitch.indexOf('case "' + check[0] + '":');
+            const end = moduleSwitch.indexOf('break;', start);
+            const route = moduleSwitch.slice(start, end < 0 ? undefined : end);
+            assert.ok(start >= 0 && check.slice(1).every(token => route.includes(token)), 'Role access missing for ' + check[0]);
+          }
+          
+          
           assert.ok(/^(TCH|STF)-\d{4}-[A-F0-9]{8}$/.test('TCH-2026-A1B2C3D4') && /^(TCH|STF)-\d{4}-[A-F0-9]{8}$/.test('STF-2026-A1B2C3D4'), 'Employee ID format must match the school-access function');
           assert.ok(css.includes('scroll-snap-type:x mandatory!important') && css.includes('flex:0 0 100%!important'), 'three portal pages must remain horizontally swipeable');
           assert.ok(feeHtml.includes('id="paymentProof"') && feeHtml.includes('required'), 'fee payment proof upload must be mandatory');
@@ -92,7 +125,7 @@ jobs:
           node <<'NODE'
           const assert = require('node:assert/strict');
           const { chromium } = require('playwright');
-          const base = 'https://saraswati-shishu-mandir-retailproject923-6937.vercel.app';
+          const base = 'https://saraswati-shishu-mandir-git-fix-ha-bcb3f1-retailproject923-6937.vercel.app';
           const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
           (async () => {
             let ready = false;
@@ -104,7 +137,7 @@ jobs:
               if (css.includes('scroll-snap-type:x mandatory!important') && app.includes('विद्यालय प्रबंधन डैशबोर्ड')) { ready = true; break; }
               await sleep(2000);
             }
-            assert.ok(ready, 'Production did not serve the latest horizontal portal build in time');
+            assert.ok(ready, 'Preview did not serve the latest horizontal portal build in time');
             const browser = await chromium.launch({headless:true});
             try {
               for (const viewport of [{width:390,height:844},{width:768,height:1024},{width:1365,height:900}]) {
@@ -115,18 +148,71 @@ jobs:
                 await page.waitForSelector('#portalSlideTrack>.portal-slide .feature-shortcut', {timeout:45000});
                 const metrics = await page.locator('#portalSlideTrack').evaluate(el => ({
                   slides: el.querySelectorAll(':scope>.portal-slide').length,
-                  tiles: [...el.querySelectorAll(':scope>.portal-slide')].map(s => s.querySelectorAll('.feature-shortcut').length),
+                  tiles: [...el.querySelectorAll(':scope>.portal-slide')].map(s => s.querySelectorAll('.feature-shortcut-grid>.feature-shortcut').length),
+                  loginTiles: [...el.querySelectorAll(':scope>.portal-slide')].map(s => s.querySelectorAll('.portal-role-login').length),
                   scrollWidth: el.scrollWidth,
                   clientWidth: el.clientWidth,
                   snap: getComputedStyle(el).scrollSnapType,
                   display: getComputedStyle(el).display
                 }));
                 assert.equal(metrics.slides, 3, 'Exactly three portals must render');
-                assert.deepEqual(metrics.tiles, [16,10,11], 'Portal icon tile counts differ from expected');
+                assert.deepEqual(metrics.tiles, [16,10,12], 'Portal feature tile counts differ from expected');
+                assert.deepEqual(metrics.loginTiles, [1,2,1], 'Portal login buttons must remain separate from feature tiles');
                 assert.ok(metrics.scrollWidth > metrics.clientWidth, 'Portal track must scroll horizontally');
                 assert.ok(metrics.snap.includes('x mandatory'), 'Horizontal snap must be enabled');
+                async function assertFeatureActions(slideIndex, featureId, expected) {
+                await page.locator('#portalSlideDots [data-portal-index="' + slideIndex + '"]').click();
+                const feature = page.locator('#portalSlideTrack>.portal-slide').nth(slideIndex).locator('[data-module="' + featureId + '"]');
+                await feature.click();
+                const actions = (await page.locator('#detailContent button').allTextContents()).map(x => x.trim());
+                for (const label of expected) assert.ok(actions.some(x => x.includes(label)), featureId + ' missing role action ' + label + ': ' + actions.join(' | '));
+                await page.locator('#detailContent button').last().click();
+                await page.waitForFunction(() => document.querySelector('#moduleDetail').classList.contains('hidden'), null, {timeout:5000});
+              }
+              for (const [id, labels] of [
+                ['salary',['शिक्षक लॉगिन','स्टाफ लॉगिन']],
+                ['attendance',['शिक्षक लॉगिन','स्टाफ लॉगिन']],
+                ['notices',['शिक्षक लॉगिन','स्टाफ लॉगिन']],
+                ['grievance',['शिक्षक लॉगिन','स्टाफ लॉगिन']],
+                ['live',['शिक्षक लॉगिन','स्टाफ लॉगिन']],
+                ['contacts',['शिक्षक लॉगिन','स्टाफ लॉगिन']],
+                ['manual',['शिक्षक यूजर मैनुअल','स्टाफ यूजर मैनुअल']]
+              ]) await assertFeatureActions(1,id,labels);
+              for (const [id, labels] of [
+                ['live',['अभिभावक लॉगिन','विद्यार्थी लॉगिन']],
+                ['notices',['अभिभावक लॉगिन','विद्यार्थी लॉगिन']],
+                ['grievance',['अभिभावक लॉगिन','विद्यार्थी लॉगिन']],
+                ['books',['अभिभावक लॉगिन','विद्यार्थी लॉगिन']],
+                ['contacts',['अभिभावक लॉगिन','विद्यार्थी लॉगिन']],
+                ['manual',['अभिभावक यूजर मैनुअल','विद्यार्थी यूजर मैनुअल']]
+              ]) await assertFeatureActions(2,id,labels);
+              await page.locator('#portalPrev').click();
+                await page.locator('#portalPrev').click();
+                await page.waitForFunction(() => document.querySelector('#portalSlideTrack').scrollLeft < 10, null, {timeout:5000});
                 await page.locator('#portalNext').click();
                 await page.waitForFunction(() => document.querySelector('#portalSlideTrack').scrollLeft > 10, null, {timeout:5000});
+                await page.locator('#portalSlideDots [data-portal-index="0"]').click();
+                await page.waitForFunction(() => document.querySelector('#portalSlideTrack').scrollLeft < 10, null, {timeout:5000});
+                for (let slideIndex = 0; slideIndex < 3; slideIndex++) {
+                  await page.locator('#portalSlideDots [data-portal-index="' + slideIndex + '"]').click();
+                  const features = page.locator('#portalSlideTrack>.portal-slide').nth(slideIndex).locator('.feature-shortcut-grid>.feature-shortcut');
+                  const featureCount = await features.count();
+                  for (let featureIndex = 0; featureIndex < featureCount; featureIndex++) {
+                    await features.nth(featureIndex).click();
+                    await page.waitForFunction(() => {
+                      const d=document.querySelector('#moduleDetail');
+                      return d && !d.classList.contains('hidden');
+                    }, null, {timeout:5000});
+                    const featureId = await features.nth(featureIndex).getAttribute('data-module');
+                    const detailTitle = await page.locator('#detailContent h2').innerText().catch(() => '');
+                    assert.ok(detailTitle.trim().length > 0, 'Feature detail title is missing for ' + featureId + '; page errors: ' + pageErrors.join('; '));
+                    await page.locator('#detailContent button').last().click();
+                    await page.waitForFunction(() => {
+                      const d=document.querySelector('#moduleDetail');
+                      return !d || d.classList.contains('hidden');
+                    }, null, {timeout:5000});
+                  }
+                }
                 await page.locator('#portalSlideDots [data-portal-index="2"]').click();
                 await page.waitForFunction(() => {
                   const el=document.querySelector('#portalSlideTrack');
@@ -176,11 +262,11 @@ jobs:
           })().catch(error => { console.error(error); process.exit(1); });
           NODE
 
-      - name: Production HTTP smoke test
+      - name: Preview HTTP smoke test
         run: |
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict';
-          const base = 'https://saraswati-shishu-mandir-retailproject923-6937.vercel.app';
+          const base = 'https://saraswati-shishu-mandir-git-fix-ha-bcb3f1-retailproject923-6937.vercel.app';
           const paths = ['/', '/index.html', '/styles.css', '/app.js', '/manifest.json', '/sitemap.xml', '/robots.txt', '/sw.js', '/india-map.svg', '/india-map-widget.js','/fee-payment.html','/fee-payment.js'];
           for (const path of paths) {
             let response;
@@ -223,7 +309,7 @@ jobs:
           assert.equal(create.status, 401, 'unauthenticated account creation must be rejected');
           console.log('PASS unauthenticated account creation rejected with 401');
 
-          const source = await (await fetch('https://raw.githubusercontent.com/retailproject923-art/Saraswati-Shishu-Mandir/main/app.js')).text();
+          const source = (await import('node:fs')).readFileSync('app.js','utf8');
           const supabaseUrl = source.match(/const SUPABASE_URL="([^"]+)"/)?.[1];
           const publishableKey = source.match(/const SUPABASE_KEY="([^"]+)"/)?.[1];
           assert.ok(supabaseUrl && publishableKey, 'Supabase public client configuration missing');
@@ -246,5 +332,13 @@ jobs:
             const response = await fetch(supabaseUrl + '/rest/v1/' + table + '?select=id&limit=1', {headers});
             assert.ok([401,403].includes(response.status), 'private table ' + table + ' unexpectedly exposed: ' + response.status);
             console.log('PASS private table blocked', table, response.status);
+          }
+          for (const [rpc,args] of [
+            ['submit_store_order_proof',{p_order_id:'00000000-0000-4000-8000-000000000000',p_path:'store/nope'}],
+            ['submit_store_order_reference',{p_order_id:'00000000-0000-4000-8000-000000000000',p_reference:'NOPE'}]
+          ]) {
+            const response = await fetch(supabaseUrl + '/rest/v1/rpc/' + rpc, {method:'POST',headers:{...headers,Authorization:'Bearer '+publishableKey,'content-type':'application/json'},body:JSON.stringify(args)});
+            assert.equal(response.status,401,'obsolete legacy RPC must be inaccessible: '+rpc);
+            console.log('PASS obsolete legacy RPC blocked',rpc);
           }
           NODE
