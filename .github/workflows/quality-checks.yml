@@ -71,6 +71,7 @@ jobs:
           assert.ok(app.includes('managementResultForm') && app.includes('from("results").insert'), 'Management must be able to publish student results');
           assert.ok(app.includes('managementStudentAttendanceForm') && app.includes('onConflict:"student_id,attendance_date"'), 'Management student attendance must update without duplicate daily rows');
           assert.ok(app.includes('managementTimetableForm') && app.includes('onConflict:"class_id,weekday,period_no"'), 'Management timetable must save unique class periods');
+          assert.ok(app.includes('managementGrievanceList') && app.includes('loadManagementGrievances') && app.includes('data-grievance-update'), 'Management must review and update grievance status');
           const moduleSwitch = app.slice(app.indexOf('function openModule('), app.indexOf('function closeModule('));
           for (const check of [
             ['salary','role("teacher"','role("staff"'],
