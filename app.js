@@ -2033,7 +2033,7 @@ async function loadPublicNoticeBoard(){
  ];
  const titles=["मैनेजमेंट","शिक्षक + स्टाफ","अभिभावक + छात्र"];
  const subtitles=["विद्यालय प्रबंधन • यूजर • फीस • लेखा • रिपोर्ट","Teacher • Staff • Attendance • Payroll","Parent • Student • Homework • Fees"];
- const iconMap={overview:"🏫",users:"🔐",classes:"📘",tasks:"📋",ads:"📣",fees:"💳",paymentinfo:"🏦",expenses:"🧾",salary:"💼",students:"🎒",parents:"👨‍👩‍👧",homework:"📚",attendance:"✅",results:"📊",grievance:"💬",store:"🛍️",notices:"📢",teacher:"👩‍🏫",timetable:"🗓️",staffattendance:"🕘"};
+ const iconMap={overview:"🏫",users:"🔐",access:"🪪",classes:"📘",tasks:"📋",ads:"📣",fees:"💳",paymentinfo:"🏦",expenses:"🧾",salary:"💼",students:"🎒",parents:"👨‍👩‍👧",homework:"📚",attendance:"✅",results:"📊",grievance:"💬",store:"🛍️",notices:"📢",teacher:"👩‍🏫",timetable:"🗓️",staffattendance:"🕘",gallery:"🖼️",live:"🎥",books:"📖",contacts:"☎️",manual:"📘",donation:"🙏"};
  const byId=new Map(moduleData.map(m=>[m.id,m]));
  const donationFeature=moduleData.find(m=>m.id==="donation")||{id:"donation",title:"विद्यालय सहयोग / Donation"};
  slides.forEach((slide,index)=>{
