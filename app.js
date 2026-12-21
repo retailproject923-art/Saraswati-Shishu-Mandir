@@ -1038,7 +1038,7 @@ function openModule(id){
  const english=document.documentElement.lang==="en";
  const addText=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;host.append(el);return el};
  addText("span","SCHOOL ERP MODULE").className="eyebrow";
- addText("h2",english?(m.en||m.title):m.title);
+ addText("h2",String((english?(m.en||m.title):(m.title||m.en))||id));
  addText("p",english?(schoolHiToEn[m.desc]||m.desc):m.desc);
  addText("h3",english?"Choose login / action":"लॉगिन या काम चुनें");
  const ul=document.createElement("ul");m.what.forEach(x=>{const li=document.createElement("li");li.textContent=english?(schoolHiToEn[x]||x):x;ul.append(li)});host.append(ul);
