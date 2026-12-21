@@ -183,7 +183,7 @@ jobs:
                 ['grievance',['अभिभावक लॉगिन','विद्यार्थी लॉगिन']],
                 ['books',['अभिभावक लॉगिन','विद्यार्थी लॉगिन']],
                 ['contacts',['अभिभावक लॉगिन','विद्यार्थी लॉगिन']],
-                ['manual',['अभिभावक लॉगिन','विद्यार्थी लॉगिन']]
+                ['manual',['अभिभावक यूजर मैनुअल','विद्यार्थी यूजर मैनुअल']]
               ]) await assertFeatureActions(2,id,labels);
               await page.locator('#portalNext').click();
                 await page.waitForFunction(() => document.querySelector('#portalSlideTrack').scrollLeft > 10, null, {timeout:5000});
