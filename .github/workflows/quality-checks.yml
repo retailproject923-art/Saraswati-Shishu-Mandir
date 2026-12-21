@@ -159,7 +159,33 @@ jobs:
                 assert.deepEqual(metrics.loginTiles, [1,2,1], 'Portal login buttons must remain separate from feature tiles');
                 assert.ok(metrics.scrollWidth > metrics.clientWidth, 'Portal track must scroll horizontally');
                 assert.ok(metrics.snap.includes('x mandatory'), 'Horizontal snap must be enabled');
-                await page.locator('#portalNext').click();
+                async function assertFeatureActions(slideIndex, featureId, expected) {
+                await page.locator('#portalSlideDots [data-portal-index="' + slideIndex + '"]').click();
+                const feature = page.locator('#portalSlideTrack>.portal-slide').nth(slideIndex).locator('[data-module="' + featureId + '"]');
+                await feature.click();
+                const actions = (await page.locator('#detailContent button').allTextContents()).map(x => x.trim());
+                for (const label of expected) assert.ok(actions.some(x => x.includes(label)), featureId + ' missing role action ' + label + ': ' + actions.join(' | '));
+                await page.locator('#detailContent button').last().click();
+                await page.waitForFunction(() => document.querySelector('#moduleDetail').classList.contains('hidden'), null, {timeout:5000});
+              }
+              for (const [id, labels] of [
+                ['salary',['शिक्षक लॉगिन','स्टाफ लॉगिन']],
+                ['attendance',['शिक्षक लॉगिन','स्टाफ लॉगिन']],
+                ['notices',['शिक्षक लॉगिन','स्टाफ लॉगिन']],
+                ['grievance',['शिक्षक लॉगिन','स्टाफ लॉगिन']],
+                ['live',['शिक्षक लॉगिन','स्टाफ लॉगिन']],
+                ['contacts',['शिक्षक लॉगिन','स्टाफ लॉगिन']],
+                ['manual',['शिक्षक यूजर मैनुअल','स्टाफ यूजर मैनुअल']]
+              ]) await assertFeatureActions(1,id,labels);
+              for (const [id, labels] of [
+                ['live',['अभिभावक लॉगिन','विद्यार्थी लॉगिन']],
+                ['notices',['अभिभावक लॉगिन','विद्यार्थी लॉगिन']],
+                ['grievance',['अभिभावक लॉगिन','विद्यार्थी लॉगिन']],
+                ['books',['अभिभावक लॉगिन','विद्यार्थी लॉगिन']],
+                ['contacts',['अभिभावक लॉगिन','विद्यार्थी लॉगिन']],
+                ['manual',['अभिभावक लॉगिन','विद्यार्थी लॉगिन']]
+              ]) await assertFeatureActions(2,id,labels);
+              await page.locator('#portalNext').click();
                 await page.waitForFunction(() => document.querySelector('#portalSlideTrack').scrollLeft > 10, null, {timeout:5000});
                 await page.locator('#portalSlideDots [data-portal-index="0"]').click();
                 await page.waitForFunction(() => document.querySelector('#portalSlideTrack').scrollLeft < 10, null, {timeout:5000});
