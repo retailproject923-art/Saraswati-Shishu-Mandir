@@ -24,7 +24,8 @@ $("portalLoginForm").addEventListener("submit",async e=>{
  e.preventDefault();const codeInput=$("portalAccessCode");
  if(codeInput){
   const code=codeInput.value.trim().toUpperCase();
-  if(!/^SSM-[A-F0-9]{20}$/.test(code)){$("portalStatus").textContent="Management द्वारा दिया गया सही Access Code डालें।";return}
+  const validCode=ROLE==="teacher"?/^TCH-\\d{4}-[A-F0-9]{8}$/.test(code):ROLE==="staff"?/^STF-\\d{4}-[A-F0-9]{8}$/.test(code):/^(?:SSM-[A-F0-9]{20}|STD-\\d{4}-[A-F0-9]{8})$/.test(code);
+  if(!validCode){$("portalStatus").textContent=ROLE==="teacher"?"Management द्वारा दिया गया सही Teacher Employee ID डालें।":ROLE==="staff"?"Management द्वारा दिया गया सही Staff Employee ID डालें।":"Management द्वारा दिया गया सही Parent/Student Access Code डालें।";return}
   $("portalStatus").textContent="Access Code जाँचा जा रहा है…";$("portalSubmit").disabled=true;
   try{
    const response=await fetch(SCHOOL_ACCESS_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY},body:JSON.stringify({action:"code_login",code})});
