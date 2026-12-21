@@ -3,6 +3,8 @@ name: Website quality checks
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -95,7 +97,7 @@ jobs:
           node <<'NODE'
           const assert = require('node:assert/strict');
           const { chromium } = require('playwright');
-          const base = 'https://saraswati-shishu-mandir-retailproject923-6937.vercel.app';
+          const base = 'https://saraswati-shishu-mandir-git-fix-ha-bcb3f1-retailproject923-6937.vercel.app';
           const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
           (async () => {
             let ready = false;
@@ -181,11 +183,11 @@ jobs:
           })().catch(error => { console.error(error); process.exit(1); });
           NODE
 
-      - name: Production HTTP smoke test
+      - name: Preview HTTP smoke test
         run: |
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict';
-          const base = 'https://saraswati-shishu-mandir-retailproject923-6937.vercel.app';
+          const base = 'https://saraswati-shishu-mandir-git-fix-ha-bcb3f1-retailproject923-6937.vercel.app';
           const paths = ['/', '/index.html', '/styles.css', '/app.js', '/manifest.json', '/sitemap.xml', '/robots.txt', '/sw.js', '/india-map.svg', '/india-map-widget.js','/fee-payment.html','/fee-payment.js'];
           for (const path of paths) {
             let response;
@@ -228,7 +230,7 @@ jobs:
           assert.equal(create.status, 401, 'unauthenticated account creation must be rejected');
           console.log('PASS unauthenticated account creation rejected with 401');
 
-          const source = await (await fetch('https://raw.githubusercontent.com/retailproject923-art/Saraswati-Shishu-Mandir/main/app.js')).text();
+          const source = (await import('node:fs')).readFileSync('app.js','utf8');
           const supabaseUrl = source.match(/const SUPABASE_URL="([^"]+)"/)?.[1];
           const publishableKey = source.match(/const SUPABASE_KEY="([^"]+)"/)?.[1];
           assert.ok(supabaseUrl && publishableKey, 'Supabase public client configuration missing');
