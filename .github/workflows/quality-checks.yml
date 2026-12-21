@@ -68,6 +68,19 @@ jobs:
           assert.ok(app.includes('["results","📊","रिपोर्ट कार्ड / परिणाम"]') && app.includes('["results","📊","रिपोर्ट कार्ड"]'), 'Parent/Student and Teacher dashboards must include report cards');
           assert.ok(app.includes('GPS हाजिरी + पेरोल') && app.includes('पेरोल / सैलरी'), 'Teacher dashboard must expose GPS attendance and payroll together');
           assert.ok(app.includes('staffAttendanceSection') && app.includes('teacherAttendanceForm'), 'Staff must have the GPS selfie attendance form too');
+          const moduleSwitch = app.slice(app.indexOf('function openModule('), app.indexOf('function closeModule('));
+          for (const check of [
+            ['salary','role("teacher"','role("staff"'],
+            ['attendance','role("teacher"','role("staff"'],
+            ['notices','role("teacher"','role("staff"'],
+            ['grievance','role("teacher"','role("staff"'],
+            ['live','role("teacher"','role("student"']
+          ]) {
+            const start = moduleSwitch.indexOf('case "' + check[0] + '":');
+            const end = moduleSwitch.indexOf('break;', start);
+            const route = moduleSwitch.slice(start, end < 0 ? undefined : end);
+            assert.ok(start >= 0 && check.slice(1).every(token => route.includes(token)), 'Role access missing for ' + check[0]);
+          }
           
           
           assert.ok(/^(TCH|STF)-\d{4}-[A-F0-9]{8}$/.test('TCH-2026-A1B2C3D4') && /^(TCH|STF)-\d{4}-[A-F0-9]{8}$/.test('STF-2026-A1B2C3D4'), 'Employee ID format must match the school-access function');
