@@ -63,6 +63,8 @@ jobs:
           assert.ok(app.includes('set_employee_status') && app.includes('data-employee-status'), 'Management must be able to approve or disable Teacher and Staff Employee IDs');
           assert.ok(app.includes('["results","📊","रिपोर्ट कार्ड / परिणाम"]') && app.includes('["results","📊","रिपोर्ट कार्ड"]'), 'Parent/Student and Teacher dashboards must include report cards');
           assert.ok(app.includes('GPS हाजिरी + पेरोल') && app.includes('पेरोल / सैलरी'), 'Teacher dashboard must expose GPS attendance and payroll together');
+          assert.ok(app.includes('staffAttendanceSection') && app.includes('teacherAttendanceForm'), 'Staff must have the GPS selfie attendance form too');
+          
           
           assert.ok(/^(TCH|STF)-\d{4}-[A-F0-9]{8}$/.test('TCH-2026-A1B2C3D4') && /^(TCH|STF)-\d{4}-[A-F0-9]{8}$/.test('STF-2026-A1B2C3D4'), 'Employee ID format must match the school-access function');
           assert.ok(css.includes('scroll-snap-type:x mandatory!important') && css.includes('flex:0 0 100%!important'), 'three portal pages must remain horizontally swipeable');
