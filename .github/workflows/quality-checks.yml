@@ -154,6 +154,10 @@ jobs:
                 assert.deepEqual(metrics.loginTiles, [1,2,1], 'Portal login buttons must remain separate from feature tiles');
                 assert.ok(metrics.scrollWidth > metrics.clientWidth, 'Portal track must scroll horizontally');
                 assert.ok(metrics.snap.includes('x mandatory'), 'Horizontal snap must be enabled');
+                await page.locator('#portalNext').click();
+                await page.waitForFunction(() => document.querySelector('#portalSlideTrack').scrollLeft > 10, null, {timeout:5000});
+                await page.locator('#portalSlideDots [data-portal-index="0"]').click();
+                await page.waitForFunction(() => document.querySelector('#portalSlideTrack').scrollLeft < 10, null, {timeout:5000});
                 for (let slideIndex = 0; slideIndex < 3; slideIndex++) {
                   await page.locator('#portalSlideDots [data-portal-index="' + slideIndex + '"]').click();
                   const features = page.locator('#portalSlideTrack>.portal-slide').nth(slideIndex).locator('.feature-shortcut-grid>.feature-shortcut');
@@ -174,11 +178,6 @@ jobs:
                     }, null, {timeout:5000});
                   }
                 }
-                await page.locator('#portalSlideDots [data-portal-index="0"]').click();
-                await page.waitForFunction(() => document.querySelector('#portalSlideTrack').scrollLeft < 10, null, {timeout:5000});
-                await page.locator('#portalSlideDots [data-portal-index="0"]').click();
-              await page.locator('#portalNext').click();
-                await page.waitForFunction(() => document.querySelector('#portalSlideTrack').scrollLeft > 10, null, {timeout:5000});
                 await page.locator('#portalSlideDots [data-portal-index="2"]').click();
                 await page.waitForFunction(() => {
                   const el=document.querySelector('#portalSlideTrack');
