@@ -846,7 +846,14 @@ const moduleData=[
 {id:"notices",group:"reports",title:"नोटिस एवं घोषणाएँ",en:"Notices & Announcements",desc:"विद्यालय की सामान्य और जरूरी सूचनाएँ।",what:["नोटिस लिखना","कक्षा/सभी यूजर को भेजना","पुराने नोटिस देखना"],status:"नोटिस मैनेजमेंट स्क्रीन बाकी",img:"https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=900"},
 {id:"grievance",group:"reports",title:"शिकायत एवं सुझाव",en:"Complaints & Suggestions",desc:"अभिभावक/विद्यार्थी की शिकायतों का प्रबंधन।",what:["शिकायत दर्ज करना","प्रबंधन को असाइन करना","स्थिति और जवाब अपडेट करना"],status:"शिकायत पोर्टल बाकी",img:"https://images.unsplash.com/photo-1521791136064-7986c2920216?w=900"},
 {id:"tasks",group:"management",title:"टास्क / कार्य असाइनमेंट",en:"Task Assignment",desc:"Management किसी शिक्षक या कर्मचारी को काम और समय-सीमा असाइन कर सकता है।",what:["किसी सक्रिय यूजर को टास्क देना","टास्क की अंतिम तिथि तय करना","टास्क की स्थिति देखना"],status:"टास्क असाइनमेंट",ready:true,img:"https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=900"},
-{id:"ads",group:"management",title:"विज्ञापन प्रबंधन",en:"Advertisement Manager",desc:"मुख्य पेज के विज्ञापन नियंत्रित करना।",what:["विज्ञापन जोड़ना/बदलना","चालू या बंद करना","क्रम और अवधि सेट करना"],status:"मौजूदा मालिक विज्ञापन पैनल उपलब्ध",img:"https://images.unsplash.com/photo-1558655146-d09347e92766?w=900",ready:true}
+{id:"ads",group:"management",title:"विज्ञापन प्रबंधन",en:"Advertisement Manager",desc:"मुख्य पेज के विज्ञापन नियंत्रित करना।",what:["विज्ञापन जोड़ना/बदलना","चालू या बंद करना","क्रम और अवधि सेट करना"],status:"मौजूदा मालिक विज्ञापन पैनल उपलब्ध",img:"https://images.unsplash.com/photo-1558655146-d09347e92766?w=900",ready:true},
+{id:"access",group:"management",title:"Access Codes / ID अप्रूवल",en:"Access Codes & ID Approval",desc:"विद्यार्थी और कर्मचारी की ID जारी करना तथा अप्रूवल नियंत्रित करना।",what:["विद्यार्थी/अभिभावक Access Code जारी करें","Teacher/Staff Employee ID अप्रूव करें","सक्रिय या Declined ID देखें"]},
+{id:"gallery",group:"management",title:"स्कूल गैलरी",en:"School Gallery",desc:"विद्यालय की प्रकाशित फोटो और दस्तावेज़ देखें या प्रबंधन से अपलोड करें।",what:["प्रकाशित फोटो और PDF देखें","Management नई पोस्ट प्रकाशित करे","पुरानी पोस्ट प्रबंधित करें"],ready:true},
+{id:"live",group:"teachers",title:"लाइव क्लासेस",en:"Live Classes",desc:"शिक्षक लाइव क्लास शुरू करें और विद्यार्थी जुड़ें।",what:["असाइन की गई कक्षा से लाइव क्लास शुरू करें","विद्यार्थी अपने खाते से जुड़ें","Management उपस्थिति रिपोर्ट देखे"]},
+{id:"books",group:"students",title:"बुक दान",en:"Book Donation",desc:"विद्यालय के लिए किताब दान का विवरण भेजें।",what:["दानदाता और किताब का विवरण भरें","किताबों की संख्या और स्थिति भेजें","Management स्वीकृति देखे"]},
+{id:"contacts",group:"students",title:"स्कूल संपर्क",en:"School Contacts",desc:"विद्यालय के प्रकाशित संपर्क विवरण देखें।",what:["कार्यालय और विभाग के संपर्क देखें","फोन या ईमेल से संपर्क करें","Management संपर्क विवरण अपडेट करे"],ready:true},
+{id:"manual",group:"students",title:"यूजर मैनुअल",en:"User Manual",desc:"भूमिका के अनुसार ऐप उपयोग करने की सहायता।",what:["अपनी भूमिका के फीचर समझें","सुरक्षित लॉगिन और ID निर्देश पढ़ें","समस्या होने पर स्कूल से संपर्क करें"],ready:true},
+{id:"donation",group:"management",title:"डोनेशन",en:"School Donation",desc:"विद्यालय सहयोग और दान रिकॉर्ड का प्रबंधन।",what:["बैंक/UPI/QR विवरण सेट करें","दान अनुरोध और प्रमाण देखें","बैंक मिलान के बाद पुष्टि करें"]}
 ];
 const navGroups={home:null,management:"management",students:"students",teachers:"teachers",fees:"fees",store:"store",attendance:"attendance",reports:"reports"};
 const navLabels={management:"Management",students:"Students",teachers:"Teachers",fees:"Fees & Accounts",attendance:"Attendance",reports:"Reports",store:"School Store"};
@@ -1041,6 +1048,8 @@ function openModule(id){
  const mgmt=(target=id)=>{if(activeSchoolPortalMode==="management")button(english?"Management Login":"मैनेजमेंट लॉगिन",()=>openAdmin(target));};
  const role=(r,label,target=id)=>{const allowed=activeSchoolPortalMode==="management"?[]:activeSchoolPortalMode==="family"?["parent","student"]:["teacher","staff"];if(!allowed.includes(r))return;button(label||({teacher:"शिक्षक लॉगिन",staff:"स्टाफ लॉगिन",student:"विद्यार्थी लॉगिन",parent:"अभिभावक लॉगिन"}[r]),()=>openRoleLogin(r,target));};
  switch(id){
+  case "gallery": button(english?"Open School Gallery":"स्कूल गैलरी खोलें",()=>showPortal("schoolGallery"));mgmt("gallery");break;
+  case "donation": button(english?"Open Donation":"डोनेशन खोलें",()=>showPortal("donation"));mgmt("donation");break;
   case "tasks": mgmt("tasks"); break;
   case "teacher": role("teacher",english?"Teacher Login":"शिक्षक लॉगिन"); break;
   case "parents": role("parent",english?"Parent Login":"अभिभावक लॉगिन"); break;
@@ -2015,18 +2024,18 @@ async function loadPublicNoticeBoard(){
  const track=document.getElementById("portalSlideTrack");if(!track)return;
  loadPublicNoticeBoard();
  const slides=[...track.querySelectorAll(".portal-slide")];
- // Exact dashboard counts: Management 16, Teacher + Staff 10, Parent + Student 12.
- // Login tiles are included in these totals; all tiles remain visible.
+ // Feature counts are independent of login controls: Management 16, Teacher + Staff 10, Parent + Student 12.
+ // Login buttons are rendered separately below each feature grid.
  const buckets=[
-  ["overview","users","classes","tasks","ads","fees","paymentinfo","expenses","salary","students","attendance","staffattendance","results","notices","store"],
-  ["teacher","timetable","staffattendance","attendance","homework","results","notices","fees"],
-  ["homework","fees","paymentinfo","store","notices","grievance","students","parents","attendance","results"]
+  ["users","access","students","fees","salary","gallery","store","donation","ads","notices","classes","live","books","expenses","contacts","manual"],
+  ["attendance","salary","homework","live","notices","gallery","contacts","grievance","donation","manual"],
+  ["homework","live","donation","gallery","notices","grievance","books","contacts","store","fees","manual","results"]
  ];
  const titles=["मैनेजमेंट","शिक्षक + स्टाफ","अभिभावक + छात्र"];
  const subtitles=["विद्यालय प्रबंधन • यूजर • फीस • लेखा • रिपोर्ट","Teacher • Staff • Attendance • Payroll","Parent • Student • Homework • Fees"];
  const iconMap={overview:"🏫",users:"🔐",classes:"📘",tasks:"📋",ads:"📣",fees:"💳",paymentinfo:"🏦",expenses:"🧾",salary:"💼",students:"🎒",parents:"👨‍👩‍👧",homework:"📚",attendance:"✅",results:"📊",grievance:"💬",store:"🛍️",notices:"📢",teacher:"👩‍🏫",timetable:"🗓️",staffattendance:"🕘"};
  const byId=new Map(moduleData.map(m=>[m.id,m]));
- const donationFeature={id:"donation",title:"विद्यालय सहयोग / Donation"};
+ const donationFeature=moduleData.find(m=>m.id==="donation")||{id:"donation",title:"विद्यालय सहयोग / Donation"};
  slides.forEach((slide,index)=>{
   slide.innerHTML="";slide.setAttribute("aria-label",titles[index]);
   slide.classList.remove("feature-accordion","feature-accordion-closed");
@@ -2034,15 +2043,14 @@ async function loadPublicNoticeBoard(){
   const grid=document.createElement("div");grid.className="feature-shortcut-grid";grid.hidden=false;
   buckets[index].forEach(id=>{
    const m=id==="donation"?donationFeature:byId.get(id);if(!m)return;
-   const b=document.createElement("button");b.type="button";b.className="feature-shortcut";if(id==="donation")b.dataset.publicDonation="1";else b.dataset.module=id;
+   const b=document.createElement("button");b.type="button";b.className="feature-shortcut";b.dataset.module=id;
    b.setAttribute("aria-label",m.title+" — खोलें");b.innerHTML='<span>'+(iconMap[id]||"📱")+'</span><b>'+m.title+'</b>';grid.append(b);
   });
   const extra=document.createElement("div");extra.className="feature-slide-actions";
-  const gallery=document.createElement("button");gallery.type="button";gallery.className="outline";gallery.textContent="🖼️ स्कूल गैलरी";gallery.addEventListener("click",()=>showPortal("schoolGallery"));extra.append(gallery);
   const share=document.createElement("button");share.type="button";share.className="outline";share.textContent="↗ इस पेज को शेयर करें";share.addEventListener("click",()=>shareSchoolApp(schoolPortalModeByIndex[index]));extra.append(share);
   const install=document.createElement("button");install.type="button";install.className="primary";install.textContent="⬇ इंस्टॉल";install.addEventListener("click",()=>{const b=document.getElementById("installBtn");if(b&&!b.classList.contains("hidden"))b.click();else showInstallHelp()});extra.append(install);
   const roleOptions=index===0?[["management","🛡️","Management Login"]]:index===1?[["teacher","👩‍🏫","Teacher Login"],["staff","🏫","Staff Login"]]:[["parent","👨‍👩‍👧","Parent + Student Login"]];
-  roleOptions.forEach(([role,icon,label])=>{const b=document.createElement("button");b.type="button";b.className="feature-shortcut portal-role-login";b.dataset.roleLogin=role;b.innerHTML='<span aria-hidden="true">'+icon+'</span><b>'+label+'</b>';grid.prepend(b)});
+  roleOptions.forEach(([role,icon,label])=>{const b=document.createElement("button");b.type="button";b.className="outline portal-role-login";b.dataset.roleLogin=role;b.innerHTML='<span aria-hidden="true">'+icon+'</span> '+label;extra.append(b)});
   slide.append(grid,extra);
  });
  const requestedPortal=new URLSearchParams(location.search).get("portal");
