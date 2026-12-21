@@ -1069,7 +1069,7 @@ function restoreModuleDialog(){
  document.body.classList.remove("module-dialog-open");
 }
 function openModule(id){
- const m=moduleData.find(x=>x.id===id);console.log("PORTAL MODULE OPEN",id,!!m,m?.title);if(!m)return;
+ const m=moduleData.find(x=>x.id===id);if(!m)return;
  const detail=$("moduleDetail");
  const wasOpen=activeModuleId!==null;
  if(!wasOpen){moduleReturnFocus=document.activeElement;moduleScrollY=window.scrollY}
@@ -2086,7 +2086,7 @@ async function loadPublicNoticeBoard(){
   const head=document.createElement("div");head.className="portal-slide-heading";const pageTitle=index===0?"विद्यालय प्रबंधन डैशबोर्ड":titles[index];head.innerHTML='<span aria-hidden="true">'+["🛡️","👩‍🏫","👨‍👩‍👧"][index]+'</span><div><h3>'+pageTitle+'</h3></div>';slide.append(head);
   const grid=document.createElement("div");grid.className="feature-shortcut-grid";grid.hidden=false;
   buckets[index].forEach(id=>{
-   const m=id==="donation"?donationFeature:byId.get(id);console.log("PORTAL FEATURE BUILD",index,id,!!m);if(!m)return;
+   const m=id==="donation"?donationFeature:byId.get(id);if(!m)return;
    const b=document.createElement("button");b.type="button";b.className="feature-shortcut";b.dataset.module=id;
    b.setAttribute("aria-label",m.title+" — खोलें");b.innerHTML='<span>'+(iconMap[id]||"📱")+'</span><b>'+m.title+'</b>';grid.append(b);
   });
