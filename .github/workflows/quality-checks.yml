@@ -241,12 +241,12 @@ jobs:
                 await page.goto(base + '/', {waitUntil:'domcontentloaded'});
                 assert.equal(await page.locator('#donationPaymentProof').evaluate(el => el.required), true, 'Donation proof upload must be required');
                 assert.deepEqual(pageErrors, [], 'Uncaught browser errors: ' + pageErrors.join('; '));
-      const managementWorkspaceForms = await page.evaluate(() => {
-        if (typeof ensureManagementWorkspaceLayout !== 'function') return null;
-        ensureManagementWorkspaceLayout();
-        return ['managementResultForm','managementStudentAttendanceForm','managementTimetableForm','managementGrievanceList'].map(id => !!document.getElementById(id));
-      });
-      assert.deepEqual(managementWorkspaceForms, [true,true,true,true], 'Management workspace must render results, attendance, timetable, and grievance tools');
+                const managementWorkspaceForms = await page.evaluate(() => {
+                if (typeof ensureManagementWorkspaceLayout !== 'function') return null;
+                ensureManagementWorkspaceLayout();
+                return ['managementResultForm','managementStudentAttendanceForm','managementTimetableForm','managementGrievanceList'].map(id => !!document.getElementById(id));
+                });
+                assert.deepEqual(managementWorkspaceForms, [true,true,true,true], 'Management workspace must render results, attendance, timetable, and grievance tools');
                 console.log('PASS browser portals', viewport.width+'x'+viewport.height, metrics.tiles.join('/'));
                 await page.close();
               }
