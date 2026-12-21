@@ -505,15 +505,56 @@ $("schoolUserForm")?.addEventListener("submit",async e=>{
  const {data:{session}}=await client.auth.getSession();if(!session){status.textContent="पहले Management लॉगिन करें।";return}
  let phone=$("newUserPhone").value.trim().replace(/[\s()-]/g,"");if(/^\d{10}$/.test(phone))phone="+91"+phone;
  const linkedStudentId=$("newUserLinkedStudent")?.value||null;const selectedRole=$("newUserRole").value;
+ if(["student","parent"].includes(selectedRole)){
+  if(!linkedStudentId){status.textContent="Student / Parent अकाउंट बनाने से पहले विद्यार्थी रिकॉर्ड चुनकर लिंक करना अनिवार्य है।";return}
+  const linkField=selectedRole==="student"?"student_user_id":"parent_user_id";
+  const {data:targetStudent,error:targetError}=await client.from("students").select("id,student_user_id,parent_user_id").eq("id",linkedStudentId).eq("is_active",true).maybeSingle();
+  if(targetError||!targetStudent){status.textContent="चुना हुआ सक्रिय विद्यार्थी रिकॉर्ड नहीं मिला। सूची रीफ्रेश करके फिर चुनें।";return}
+  if(targetStudent[linkField]){status.textContent=selectedRole==="student"?"इस विद्यार्थी का Student Login पहले से लिंक है।":"इस विद्यार्थी का Parent Login पहले से लिंक है।";await loadCodeAssignmentStudentOptions();return}
+ }
  try{
   const response=await fetch(SCHOOL_ACCESS_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY,Authorization:"Bearer "+session.access_token},body:JSON.stringify({action:"create",full_name:$("newUserName").value.trim(),phone,role:selectedRole,employee_details:["teacher","staff"].includes(selectedRole)?{designation:$("employeeDesignation")?.value.trim()||null,department:$("employeeDepartment")?.value.trim()||null,qualification:$("employeeQualification")?.value.trim()||null,joining_date:$("employeeJoiningDate")?.value||null,address:$("employeeAddress")?.value.trim()||null,subject:selectedRole==="teacher"?($("employeeSubject")?.value.trim()||null):null}:{}})});
   const data=await response.json();if(!response.ok)throw new Error(data.error||"अकाउंट नहीं बना।");
-  let linkMessage="";if(linkedStudentId&&["student","parent"].includes(selectedRole)&&data.user_id){const field=selectedRole==="student"?"student_user_id":"parent_user_id";const linkedUpdate={[field]:data.user_id};if(selectedRole==="student")linkedUpdate.student_code=data.access_code;const {error:linkError}=await client.from("students").update(linkedUpdate).eq("id",linkedStudentId);linkMessage=linkError?" अकाउंट बन गया, लेकिन विद्यार्थी लिंक नहीं हुआ: "+linkError.message:" विद्यार्थी रिकॉर्ड से लिंक हो गया।"}
+  let linkMessage="";
+  if(["student","parent"].includes(selectedRole)&&data.user_id){
+   const field=selectedRole==="student"?"student_user_id":"parent_user_id";
+   const linkedUpdate={[field]:data.user_id};if(selectedRole==="student")linkedUpdate.student_code=data.access_code;
+   const {data:linkedRow,error:linkError}=await client.from("students").update(linkedUpdate).eq("id",linkedStudentId).eq("is_active",true).is(field,null).select("id").maybeSingle();
+   if(linkError||!linkedRow){
+    const codeRow=await client.from("school_access_codes").select("id").eq("code",data.access_code).maybeSingle();
+    if(codeRow.data?.id)await fetch(SCHOOL_ACCESS_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY,Authorization:"Bearer "+session.access_token},body:JSON.stringify({action:"set_code_status",code_id:codeRow.data.id,is_active:false})});
+    status.textContent="अकाउंट विद्यार्थी से सुरक्षित रूप से लिंक नहीं हुआ; नया Access Code बंद कर दिया गया है। "+(linkError?.message||"किसी अन्य अकाउंट ने रिकॉर्ड पहले लिंक कर लिया है।");
+    await loadCodeAssignmentStudentOptions();return;
+   }
+   linkMessage=" विद्यार्थी रिकॉर्ड से लिंक हो गया।";
+  }
   const credentialNote=["teacher","staff"].includes(selectedRole)?"Employee ID: "+(data.employee_id||"—")+" (Pending Approval)":"Access Code: "+(data.access_code||"—");status.textContent="अकाउंट बनाया गया है और अभी Pending Approval है। "+credentialNote+" | फोन: "+data.phone+" — Management Approve करने के बाद ही लॉगिन सक्रिय होगा।"+linkMessage;
   $("schoolUserForm").reset();setupEmployeeRoleFields();loadSchoolUsers();loadCodeAssignmentStudentOptions();
  }catch(error){status.textContent=error.message}
 });
-async function loadCodeAssignmentStudentOptions(){const select=$("newUserLinkedStudent");if(!select||!client)return;const {data,error}=await client.from("students").select("id,student_name,parent_name,admission_no,roll_number,parent_phone,class_id,classes(class_name,section)").eq("is_active",true).order("student_name");if(error){select.innerHTML='<option value="">विद्यार्थी सूची नहीं खुली</option>';return}select.innerHTML='<option value="">विद्यार्थी चुनें (वैकल्पिक)</option>'+(data||[]).map(s=>'<option value="'+s.id+'">'+escapeHtml(s.student_name)+' — '+escapeHtml(s.admission_no)+' — '+escapeHtml(s.classes?.class_name||"कक्षा")+(s.roll_number?' — Roll '+escapeHtml(s.roll_number):"")+(s.parent_name?' — पिता/अभिभावक: '+escapeHtml(s.parent_name):"")+'</option>').join("");select.onchange=()=>{const s=(data||[]).find(x=>x.id===select.value);$("newUserStudentDetails").textContent=s?("विद्यार्थी: "+s.student_name+" | पिता/अभिभावक: "+(s.parent_name||"—")+" | कक्षा: "+(s.classes?.class_name||"—")+" "+(s.classes?.section||"")+" | रोल नंबर: "+(s.roll_number||"—")+" | Admission: "+(s.admission_no||"—")+" | फोन: "+(s.parent_phone||"—")):"विद्यार्थी चुनने पर पिता का नाम, कक्षा, रोल नंबर और Admission Number दिखेगा।";};}
+async function loadCodeAssignmentStudentOptions(){
+ const select=$("newUserLinkedStudent");if(!select||!client)return;
+ const role=$("newUserRole")?.value||"",field=role==="student"?"student_user_id":role==="parent"?"parent_user_id":null;
+ select.required=!!field;select.disabled=!field;
+ const label=select.closest("label");if(label)label.firstChild.textContent=field?"इस अकाउंट को विद्यार्थी से जोड़ें (अनिवार्य)":"Parent / Student अकाउंट के लिए विद्यार्थी लिंक चुनें";
+ let query=client.from("students").select("id,student_name,parent_name,admission_no,roll_number,parent_phone,class_id,classes(class_name,section)").eq("is_active",true);
+ if(field)query=query.is(field,null);
+ const {data,error}=await query.order("student_name");
+ if(error){select.innerHTML='<option value="">विद्यार्थी सूची नहीं खुली</option>';return}
+ select.innerHTML='<option value="">'+(field?"सक्रिय, बिना लिंक वाला विद्यार्थी चुनें":"पहले Parent / Student भूमिका चुनें")+'</option>'+(data||[]).map(s=>'<option value="'+s.id+'">'+escapeHtml(s.student_name)+' — '+escapeHtml(s.admission_no)+' — '+escapeHtml(s.classes?.class_name||"कक्षा")+(s.roll_number?' — Roll '+escapeHtml(s.roll_number):"")+(s.parent_name?' — पिता/अभिभावक: '+escapeHtml(s.parent_name):"")+'</option>').join("");
+ select.onchange=()=>{const student=(data||[]).find(x=>x.id===select.value);$("newUserStudentDetails").textContent=student?("विद्यार्थी: "+student.student_name+" | पिता/अभिभावक: "+(student.parent_name||"—")+" | कक्षा: "+(student.classes?.class_name||"—")+" "+(student.classes?.section||"")+" | रोल नंबर: "+(student.roll_number||"—")+" | Admission: "+(student.admission_no||"—")+" | फोन: "+(student.parent_phone||"—")):"विद्यार्थी चुनने पर पिता का नाम, कक्षा, रोल नंबर और Admission Number दिखेगा।";};
+}
+function setupEmployeeRoleFields(){
+ const role=$("newUserRole")?.value||"",employee=["teacher","staff"].includes(role),teacher=role==="teacher";
+ $("employeeRoleDetails")?.classList.toggle("hidden",!employee);
+ if($("employeeRoleDetailsTitle"))$("employeeRoleDetailsTitle").textContent=teacher?"Teacher Details / शिक्षक विवरण":"Staff Details / स्टाफ विवरण";
+ const subjectWrap=$("employeeSubjectWrap");if(subjectWrap)subjectWrap.classList.toggle("hidden",!teacher);
+ ["employeeDesignation","employeeDepartment","employeeAddress"].forEach(id=>{if($(id))$(id).required=employee});
+ if($("employeeSubject"))$("employeeSubject").required=teacher;
+ loadCodeAssignmentStudentOptions();
+}
+$("newUserRole")?.addEventListener("change",setupEmployeeRoleFields);
+setupEmployeeRoleFields();
 async function loadClassAndStudentManagement(){
  const classes=await client.from("classes").select("id,class_name,section,academic_year").order("class_name");
  const classSelect=$("newStudentClass");
