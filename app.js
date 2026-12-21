@@ -1126,6 +1126,8 @@ function openModule(id){
  const role=(r,label,target=id)=>{const allowed=activeSchoolPortalMode==="management"?[]:activeSchoolPortalMode==="family"?["parent","student"]:["teacher","staff"];if(!allowed.includes(r))return;button(label||({teacher:"शिक्षक लॉगिन",staff:"स्टाफ लॉगिन",student:"विद्यार्थी लॉगिन",parent:"अभिभावक लॉगिन"}[r]),()=>openRoleLogin(r,target));};
  switch(id){
   case "gallery": button(english?"Open School Gallery":"स्कूल गैलरी खोलें",()=>showPortal("schoolGallery"));mgmt("gallery");break;
+  case "contacts": mgmt("contacts");role("teacher",english?"Teacher: School contacts":"शिक्षक लॉगिन: स्कूल संपर्क");role("staff",english?"Staff: School contacts":"स्टाफ लॉगिन: स्कूल संपर्क");role("parent",english?"Parent: School contacts":"अभिभावक लॉगिन: स्कूल संपर्क");role("student",english?"Student: School contacts":"विद्यार्थी लॉगिन: स्कूल संपर्क");break;
+  case "manual": mgmt("manual");role("teacher",english?"Teacher user manual":"शिक्षक यूजर मैनुअल");role("staff",english?"Staff user manual":"स्टाफ यूजर मैनुअल");role("parent",english?"Parent user manual":"अभिभावक यूजर मैनुअल");role("student",english?"Student user manual":"विद्यार्थी यूजर मैनुअल");break;
   case "live": mgmt("live");role("teacher",english?"Teacher: Start / join live class":"शिक्षक लॉगिन: लाइव क्लास");role("staff",english?"Staff Login":"स्टाफ लॉगिन");role("parent",english?"Parent: Join live class":"अभिभावक लॉगिन: लाइव क्लास");role("student",english?"Student: Join live class":"विद्यार्थी लॉगिन: लाइव क्लास");break;
   case "donation": button(english?"Open Donation":"डोनेशन खोलें",()=>showPortal("donation"));mgmt("donation");break;
   case "tasks": mgmt("tasks"); break;
