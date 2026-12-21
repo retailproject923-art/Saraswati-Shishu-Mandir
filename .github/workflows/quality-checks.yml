@@ -57,6 +57,8 @@ jobs:
           assert.ok(app.includes('set_employee_status') && app.includes('data-employee-status'), 'Management must be able to approve or disable Teacher and Staff Employee IDs');
           assert.ok(/^(TCH|STF)-\d{4}-[A-F0-9]{8}$/.test('TCH-2026-A1B2C3D4') && /^(TCH|STF)-\d{4}-[A-F0-9]{8}$/.test('STF-2026-A1B2C3D4'), 'Employee ID format must match the school-access function');
           assert.ok(css.includes('scroll-snap-type:x mandatory!important') && css.includes('flex:0 0 100%!important'), 'three portal pages must remain horizontally swipeable');
+          assert.ok(app.includes('className=\"admin-section role-module-detail\"') && app.includes('detailBody.replaceChildren(section)'), 'Teacher/Staff modules must open inside the shared detail interface');
+          assert.ok(app.includes('activeRoleSectionParent.insertBefore(activeRoleSection,activeRoleSectionNext)'), 'module Back must restore the original dashboard section');
           assert.ok(feeHtml.includes('id="paymentProof"') && feeHtml.includes('required'), 'fee payment proof upload must be mandatory');
           assert.ok(feeJs.includes('submit_fee_payment_proof') && feeJs.includes('payment-proofs'), 'fee payment proof must be uploaded and linked to its request');
           assert.ok(html.includes('id="donationPaymentProof"') && app.includes('submit_school_donation_proof'), 'donation proof upload must be mandatory and linked');
