@@ -1642,7 +1642,7 @@ function setupRoleModuleLauncher(host,profile,english){
  const hub=host.querySelector(".role-service-hub");if(!hub)return;
  const family=["parent","student"].includes(profile.role);
  if(family){
-  const items=[["homework","📚","होमवर्क"],["live","🎥","लाइव क्लासेस"],["donation","🙏","दान / डोनेशन"],["gallery","🖼️","स्कूल गैलरी"],["notices","📢","सूचना"],["grievance","📝","शिकायत"],["books","📖","बुक दान"],["contacts","☎️","स्कूल संपर्क"],["store","🛍️","स्कूल स्टोर"],["fees","💳","फीस जमा / रिफंड रिकॉर्ड"],["manual","📘","यूजर मैनुअल"]];
+  const items=[["homework","📚","होमवर्क"],["live","🎥","लाइव क्लासेस"],["donation","🙏","दान / डोनेशन"],["gallery","🖼️","स्कूल गैलरी"],["notices","📢","सूचना"],["grievance","📝","शिकायत"],["books","📖","बुक दान"],["contacts","☎️","स्कूल संपर्क"],["store","🛍️","स्कूल स्टोर"],["fees","💳","फीस जमा / रिफंड रिकॉर्ड"],["results","📊","रिपोर्ट कार्ड / परिणाम"],["manual","📘","यूजर मैनुअल"]];
   const sections=[...host.children].filter(x=>x.tagName==="SECTION"&&x!==hub);sections.forEach(x=>{x.dataset.familyPanel="1";x.style.display="none"});
   hub.innerHTML='<div class="role-hub-heading"><h2>अभिभावक एवं छात्र डैशबोर्ड</h2><p>अपनी जरूरत का विकल्प चुनें।</p></div>';
   const grid=document.createElement("div");grid.className="role-module-icon-grid unified-role-dashboard";grid.id="familyServiceGrid";
@@ -1656,6 +1656,7 @@ function setupRoleModuleLauncher(host,profile,english){
    if(key==="homework"){openSection(label,/homework|होमवर्क/);return}
    if(key==="live"){const s=host.querySelector("#liveClassRoleSection");if(s){sections.forEach(x=>x.style.display="none");panel.hidden=true;grid.hidden=true;s.style.display="";const rb=document.createElement("button");rb.type="button";rb.className="outline";rb.textContent="↩️ डैशबोर्ड पर वापस";rb.addEventListener("click",()=>{rb.remove();s.style.display="none";grid.hidden=false;hub.scrollIntoView({behavior:"smooth"})},{once:true});s.prepend(rb);s.scrollIntoView({behavior:"smooth",block:"start"});}else show(label,"<p>अभी कोई लाइव क्लास उपलब्ध नहीं है। शिक्षक द्वारा क्लास शुरू होने पर यहाँ दिखाई देगी।</p>");return}
    if(key==="notices"){openSection(label,/notice|सूचना/);return}
+   if(key==="results"){openSection(label,/result|परिणाम|progress|प्रोग्रेस|रिपोर्ट कार्ड/,"<p>अभी कोई प्रकाशित रिपोर्ट कार्ड उपलब्ध नहीं है।</p>");return}
    if(key==="fees"){const s=findSection(/fee|फीस/);show(label,'<p>फीस जमा करने के लिए नीचे टैप करें। फीस की रसीदें और रिकॉर्ड आपके खाते में दिखाई देंगे। रिफंड का रिकॉर्ड प्रबंधन द्वारा दर्ज होने पर दिखेगा।</p><p><a class="primary" href="/fee-payment.html">💳 फीस जमा करें</a></p>'+(s?'<div id="familyFeeCopy"></div>':'<p>अभी फीस रिकॉर्ड उपलब्ध नहीं है।</p>'));if(s)document.getElementById("familyFeeCopy").append(s.cloneNode(true));return}
    if(key==="donation"){showPortal("donation");return}
    if(key==="gallery"){showPortal("schoolGallery");return}
@@ -1669,7 +1670,7 @@ function setupRoleModuleLauncher(host,profile,english){
   sections.forEach(s=>s.style.display="none");hub.style.display="";return;
  }
  if(["teacher","staff"].includes(profile.role)){
-  const items=[["attendance","📍","GPS हाजिरी"],["payroll","💼","पेरोल / सैलरी"],["homework","📚","क्लास के हिसाब से होमवर्क"],["live","🎥","लाइव क्लासेस"],["notices","📢","सूचना"],["gallery","🖼️","स्कूल गैलरी"],["contacts","☎️","स्कूल संपर्क"],["complaint","📝","शिकायत"],["donation","🙏","दान"],["manual","📘","यूजर मैनुअल"]];
+  const items=[["attendance","📍","GPS हाजिरी + पेरोल"],["homework","📚","क्लास के हिसाब से होमवर्क"],["live","🎥","लाइव क्लासेस"],["results","📊","रिपोर्ट कार्ड"],["notices","📢","सूचना"],["gallery","🖼️","स्कूल गैलरी"],["contacts","☎️","स्कूल संपर्क"],["complaint","📝","शिकायत"],["donation","🙏","दान"],["manual","📘","यूजर मैनुअल"]];
   const sections=[...host.querySelectorAll("section")].filter(s=>s!==hub);
   hub.innerHTML='<div class="role-hub-heading"><h2>'+(profile.role==="teacher"?"शिक्षक डैशबोर्ड":"स्टाफ डैशबोर्ड")+'</h2><p>'+(profile.role==="teacher"?"शिक्षक के लिए अलग सुरक्षित सेवाएँ।":"स्टाफ के लिए अलग सुरक्षित सेवाएँ।")+'</p></div>';
   const grid=document.createElement("div");grid.className="role-module-icon-grid unified-role-dashboard";
@@ -1679,8 +1680,8 @@ function setupRoleModuleLauncher(host,profile,english){
   const show=(label,html)=>{heading.textContent=label;body.innerHTML=html;grid.hidden=true;panel.hidden=false;panel.scrollIntoView({behavior:"smooth",block:"start"})};
   const open=(key,label,re,empty)=>{const s=sections.find(x=>re.test((x.querySelector("h2,h3,h4")?.textContent||"").toLowerCase()));if(!s){show(label,empty||"<p>यह सुविधा अभी उपलब्ध नहीं है।</p>");return}sections.forEach(x=>x.style.display="none");panel.hidden=true;grid.hidden=true;s.style.display="";const b=document.createElement("button");b.type="button";b.className="outline";b.textContent="↩️ डैशबोर्ड पर वापस";b.addEventListener("click",()=>{b.remove();s.style.display="none";grid.hidden=false;hub.scrollIntoView({behavior:"smooth"})},{once:true});s.prepend(b);s.scrollIntoView({behavior:"smooth",block:"start"})};
   items.forEach(([key,ic,label])=>{const b=document.createElement("button");b.type="button";b.className="feature-shortcut role-icon-only";b.innerHTML='<span aria-hidden="true">'+ic+'</span><b>'+label+'</b>';b.addEventListener("click",async()=>{
-   if(key==="attendance"){open(key,label,/gps|फोटो और gps|उपस्थिति|attendance/,"<p>GPS और फोटो हाजिरी का फॉर्म इस भूमिका के लिए अभी उपलब्ध नहीं है।");return}
-   if(key==="payroll"){open(key,label,/आपकी ड्यूटी का सारांश|आपका ड्यूटी के हिसाब से बना वेतन|मासिक वेतन विवरण|आपका वेतन|payroll|salary/);return}
+   if(key==="attendance"){show(label,"<p>अपनी हाजिरी और पेरोल की अलग जानकारी खोलें।</p>");const a=document.createElement("button");a.type="button";a.className="primary";a.textContent="📍 GPS फोटो हाजिरी";a.addEventListener("click",()=>open("attendance","GPS फोटो हाजिरी",/gps|फोटो और gps|उपस्थिति|attendance/,"<p>GPS और फोटो हाजिरी का फॉर्म अभी उपलब्ध नहीं है।</p>"));const p=document.createElement("button");p.type="button";p.className="outline";p.textContent="💼 पेरोल / सैलरी";p.addEventListener("click",()=>open("payroll","पेरोल / सैलरी",/आपकी ड्यूटी का सारांश|आपका ड्यूटी के हिसाब से बना वेतन|मासिक वेतन विवरण|आपका वेतन|payroll|salary/,"<p>अभी वेतन रिकॉर्ड उपलब्ध नहीं है।</p>"));body.append(a,p);return}
+   if(key==="results"){open(key,label,/प्रकाशित परिणाम|report card|result|रिपोर्ट कार्ड/,"<p>अभी कोई रिपोर्ट कार्ड उपलब्ध नहीं है या Management ने अनुमति नहीं दी है।");return}
    if(key==="homework"){open(key,label,/होमवर्क दें|assign homework|आपके दिए हुए होमवर्क/,"<p>होमवर्क असाइन करने की सुविधा शिक्षक के लिए उपलब्ध है। अपनी कक्षा/विषय Management से असाइन करवाएँ।");return}
    if(key==="live"){const s=host.querySelector("#liveClassRoleSection");if(s){open(key,label,/^$/);s.style.display="";panel.hidden=true;grid.hidden=true;const rb=document.createElement("button");rb.type="button";rb.className="outline";rb.textContent="↩️ डैशबोर्ड पर वापस";rb.addEventListener("click",()=>{rb.remove();s.style.display="none";grid.hidden=false;hub.scrollIntoView({behavior:"smooth"})},{once:true});s.prepend(rb);s.scrollIntoView({behavior:"smooth",block:"start"})}else show(label,"<p>अभी लाइव क्लास उपलब्ध नहीं है।</p>");return}
    if(key==="notices"){open(key,label,/school notices|विद्यालय सूचनाएँ|सूचना|notice/);return}
