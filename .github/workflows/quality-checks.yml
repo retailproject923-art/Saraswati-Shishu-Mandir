@@ -33,6 +33,9 @@ jobs:
           import fs from 'node:fs';
           import assert from 'node:assert/strict';
           const html = fs.readFileSync('index.html', 'utf8');
+          assert.ok(!html.includes('class="main-nav"'), 'Legacy all-in-one navigation must not be shown');
+          assert.ok(!html.includes('class="goddess"'), 'Duplicate goddess image must not be shown');
+          
           const sitemap = fs.readFileSync('sitemap.xml', 'utf8');
           const robots = fs.readFileSync('robots.txt', 'utf8');
           const manifest = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
@@ -115,14 +118,16 @@ jobs:
                 await page.waitForSelector('#portalSlideTrack>.portal-slide .feature-shortcut', {timeout:45000});
                 const metrics = await page.locator('#portalSlideTrack').evaluate(el => ({
                   slides: el.querySelectorAll(':scope>.portal-slide').length,
-                  tiles: [...el.querySelectorAll(':scope>.portal-slide')].map(s => s.querySelectorAll('.feature-shortcut').length),
+                  tiles: [...el.querySelectorAll(':scope>.portal-slide')].map(s => s.querySelectorAll('.feature-shortcut-grid>.feature-shortcut').length),
+                  loginTiles: [...el.querySelectorAll(':scope>.portal-slide')].map(s => s.querySelectorAll('.portal-role-login').length),
                   scrollWidth: el.scrollWidth,
                   clientWidth: el.clientWidth,
                   snap: getComputedStyle(el).scrollSnapType,
                   display: getComputedStyle(el).display
                 }));
                 assert.equal(metrics.slides, 3, 'Exactly three portals must render');
-                assert.deepEqual(metrics.tiles, [16,10,11], 'Portal icon tile counts differ from expected');
+                assert.deepEqual(metrics.tiles, [16,10,12], 'Portal feature tile counts differ from expected');
+                assert.deepEqual(metrics.loginTiles, [1,2,1], 'Portal login buttons must remain separate from feature tiles');
                 assert.ok(metrics.scrollWidth > metrics.clientWidth, 'Portal track must scroll horizontally');
                 assert.ok(metrics.snap.includes('x mandatory'), 'Horizontal snap must be enabled');
                 await page.locator('#portalNext').click();
