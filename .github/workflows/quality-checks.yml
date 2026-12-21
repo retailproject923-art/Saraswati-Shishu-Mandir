@@ -151,7 +151,9 @@ jobs:
                       const d=document.querySelector('#moduleDetail');
                       return d && !d.classList.contains('hidden');
                     }, null, {timeout:5000});
-                    assert.ok((await page.locator('#detailContent h2').innerText()).trim().length > 0, 'Feature detail title is missing');
+                    const featureId = await features.nth(featureIndex).getAttribute('data-module');
+                    const detailTitle = await page.locator('#detailContent h2').innerText().catch(() => '');
+                    assert.ok(detailTitle.trim().length > 0, 'Feature detail title is missing for ' + featureId + '; page errors: ' + pageErrors.join('; '));
                     await page.locator('#detailContent button').last().click();
                     await page.waitForFunction(() => {
                       const d=document.querySelector('#moduleDetail');
