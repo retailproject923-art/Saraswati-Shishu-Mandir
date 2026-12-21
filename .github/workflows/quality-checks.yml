@@ -61,6 +61,9 @@ jobs:
           assert.ok(employeeStatusBranch >= 0 && legacyCodeLookup > employeeStatusBranch, 'Teacher/Staff account status must be checked through Employee ID records before legacy code pools');
           assert.ok(app.includes('validEmployee') && app.includes('TCH-') && app.includes('STF-'), 'Teacher and Staff must accept their separate Employee ID formats');
           assert.ok(app.includes('set_employee_status') && app.includes('data-employee-status'), 'Management must be able to approve or disable Teacher and Staff Employee IDs');
+          assert.ok(app.includes('["results","📊","रिपोर्ट कार्ड / परिणाम"]') && app.includes('["results","📊","रिपोर्ट कार्ड"]'), 'Parent/Student and Teacher dashboards must include report cards');
+          assert.ok(app.includes('GPS हाजिरी + पेरोल') && app.includes('पेरोल / सैलरी'), 'Teacher dashboard must expose GPS attendance and payroll together');
+          
           assert.ok(/^(TCH|STF)-\d{4}-[A-F0-9]{8}$/.test('TCH-2026-A1B2C3D4') && /^(TCH|STF)-\d{4}-[A-F0-9]{8}$/.test('STF-2026-A1B2C3D4'), 'Employee ID format must match the school-access function');
           assert.ok(css.includes('scroll-snap-type:x mandatory!important') && css.includes('flex:0 0 100%!important'), 'three portal pages must remain horizontally swipeable');
           assert.ok(feeHtml.includes('id="paymentProof"') && feeHtml.includes('required'), 'fee payment proof upload must be mandatory');
@@ -132,6 +135,24 @@ jobs:
                 assert.deepEqual(metrics.loginTiles, [1,2,1], 'Portal login buttons must remain separate from feature tiles');
                 assert.ok(metrics.scrollWidth > metrics.clientWidth, 'Portal track must scroll horizontally');
                 assert.ok(metrics.snap.includes('x mandatory'), 'Horizontal snap must be enabled');
+                for (let slideIndex = 0; slideIndex < 3; slideIndex++) {
+                  await page.locator('#portalSlideDots [data-portal-index="' + slideIndex + '"]').click();
+                  const features = page.locator('#portalSlideTrack>.portal-slide').nth(slideIndex).locator('.feature-shortcut-grid>.feature-shortcut');
+                  const featureCount = await features.count();
+                  for (let featureIndex = 0; featureIndex < featureCount; featureIndex++) {
+                    await features.nth(featureIndex).click();
+                    await page.waitForFunction(() => {
+                      const d=document.querySelector('#moduleDetail');
+                      return d && !d.classList.contains('hidden');
+                    }, null, {timeout:5000});
+                    assert.ok((await page.locator('#detailContent h2').innerText()).trim().length > 0, 'Feature detail title is missing');
+                    await page.locator('#detailContent button').last().click();
+                    await page.waitForFunction(() => {
+                      const d=document.querySelector('#moduleDetail');
+                      return !d || d.classList.contains('hidden');
+                    }, null, {timeout:5000});
+                  }
+                }
                 await page.locator('#portalNext').click();
                 await page.waitForFunction(() => document.querySelector('#portalSlideTrack').scrollLeft > 10, null, {timeout:5000});
                 await page.locator('#portalSlideDots [data-portal-index="2"]').click();
