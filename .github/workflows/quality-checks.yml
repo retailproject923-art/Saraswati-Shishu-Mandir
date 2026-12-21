@@ -77,7 +77,9 @@ jobs:
             ['attendance','role("teacher"','role("staff"'],
             ['notices','role("teacher"','role("staff"'],
             ['grievance','role("teacher"','role("staff"'],
-            ['live','role("teacher"','role("student"']
+            ['live','role("teacher"','role("student"'],
+            ['contacts','role("teacher"','role("staff"','role("parent"','role("student"'],
+            ['manual','role("teacher"','role("staff"','role("parent"','role("student"']
           ]) {
             const start = moduleSwitch.indexOf('case "' + check[0] + '":');
             const end = moduleSwitch.indexOf('break;', start);
