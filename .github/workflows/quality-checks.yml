@@ -329,4 +329,12 @@ jobs:
             assert.ok([401,403].includes(response.status), 'private table ' + table + ' unexpectedly exposed: ' + response.status);
             console.log('PASS private table blocked', table, response.status);
           }
+          for (const [rpc,args] of [
+            ['submit_store_order_proof',{p_order_id:'00000000-0000-4000-8000-000000000000',p_path:'store/nope'}],
+            ['submit_store_order_reference',{p_order_id:'00000000-0000-4000-8000-000000000000',p_reference:'NOPE'}]
+          ]) {
+            const response = await fetch(supabaseUrl + '/rest/v1/rpc/' + rpc, {method:'POST',headers:{...headers,Authorization:'Bearer '+publishableKey,'content-type':'application/json'},body:JSON.stringify(args)});
+            assert.equal(response.status,401,'obsolete legacy RPC must be inaccessible: '+rpc);
+            console.log('PASS obsolete legacy RPC blocked',rpc);
+          }
           NODE
