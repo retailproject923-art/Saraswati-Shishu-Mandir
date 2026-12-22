@@ -1300,6 +1300,7 @@ $("paymentAccountForm").addEventListener("submit",async e=>{
  if(!error){resetPaymentForm();await loadPaymentAccountsAdmin()}
 });
 $("payReset").addEventListener("click",resetPaymentForm);
+$("payPurpose")?.addEventListener("change",()=>{resetPaymentForm();loadPaymentAccountsAdmin()});
 $("paymentAccountList").addEventListener("click",async e=>{
  const id=e.target.dataset.payEdit||e.target.dataset.payToggle;if(!id)return;
  if(e.target.dataset.payEdit){
