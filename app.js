@@ -32,7 +32,30 @@ function renderAds(ads){currentAds=ads||[];const section=$("adsSection"),slider=
 function showAd(){if(!currentAds.length)return;const a=currentAds[adIndex];$("adSlider").innerHTML=`<article class="ad-card"><img src="${escapeAttr(a.image_path)}" alt="${escapeAttr(a.title)}" loading="lazy"><div class="ad-copy"><h3>${escapeHtml(a.title)}</h3><p>${escapeHtml(a.message||"")}</p>${a.target_url?'<a class="primary" rel="noopener" target="_blank" href="'+escapeAttr(a.target_url)+'">अधिक जानें</a>':""}</div></article>`;[...$("adDots").children].forEach((d,i)=>d.classList.toggle("active",i===adIndex));clearTimeout(slideTimer);slideTimer=setTimeout(()=>{adIndex=(adIndex+1)%currentAds.length;showAd()},Math.max(3,Number(a.duration_seconds)||5)*1000);}
 function escapeHtml(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}const escapeAttr=escapeHtml;
 async function loadAds(){if(!client){renderAds(cachedAds());return}try{const {data,error}=await client.from("app_advertisements").select("id,title,message,image_path,target_url,display_order,duration_seconds,is_active,starts_at,ends_at").eq("is_active",true).order("display_order");if(error)throw error;const now=Date.now();const valid=(data||[]).filter(a=>(!a.starts_at||new Date(a.starts_at).getTime()<=now)&&(!a.ends_at||new Date(a.ends_at).getTime()>=now));localStorage.setItem("school_ads_cache",JSON.stringify(valid));renderAds(valid)}catch(e){console.warn("Ads offline/unavailable",e);renderAds(cachedAds())}}
-function openRoleLogin(role,moduleId=null){closeModule();pendingLoginRole=role;pendingModuleId=moduleId;const codeOnly=["teacher","student","parent","staff"].includes(role);$("loginCodeLabel")?.classList.toggle("hidden",!codeOnly);$("loginEmail").parentElement.classList.toggle("hidden",codeOnly);$("loginPassword").parentElement.classList.toggle("hidden",codeOnly);$("forgotPasswordBtn").classList.toggle("hidden",codeOnly);const codeLabel=$("loginCodeLabel"),codeInput=$("loginAccessCode");if(codeLabel?.firstChild)codeLabel.firstChild.textContent=["teacher","staff"].includes(role)?"Employee ID / कर्मचारी ID": "Parent / Student Access Code / विद्यार्थी कोड";if(codeInput){codeInput.placeholder=role==="teacher"?`TCH-${new Date().getFullYear()}-XXXXXXXX`:role==="staff"?`STF-${new Date().getFullYear()}-XXXXXXXX`:"SSM-XXXXXXXXXXXXXXXXXXXX";codeInput.value="";}const titles={teacher:"शिक्षक लॉगिन",student:"विद्यार्थी लॉगिन",parent:"अभिभावक + छात्र लॉगिन",staff:"कर्मचारी लॉगिन",management:"प्रबंधन लॉगिन"};const title=$("loginDialogTitle");if(title)title.textContent=titles[role]||"प्रबंधन लॉगिन";$("loginStatus").textContent="";$("loginDialog").showModal();}
+function openRoleLogin(role,moduleId=null){
+ closeModule();pendingLoginRole=role;pendingModuleId=moduleId;
+ const isEmployee=["teacher","staff"].includes(role);
+ const codeOnly=["teacher","student","parent","staff"].includes(role);
+ $("loginCodeLabel")?.classList.toggle("hidden",!codeOnly);
+ $("loginEmail").parentElement.classList.toggle("hidden",codeOnly);
+ $("loginPassword").parentElement.classList.toggle("hidden",codeOnly);
+ $("forgotPasswordBtn").classList.toggle("hidden",codeOnly);
+ const codeLabel=$("loginCodeLabel"),codeInput=$("loginAccessCode");
+ if(codeLabel?.firstChild)codeLabel.firstChild.textContent=isEmployee?"Employee ID / कर्मचारी ID": "Parent / Student Access Code / विद्यार्थी कोड";
+ if(codeInput){codeInput.placeholder=role==="teacher"?`TCH-${new Date().getFullYear()}-XXXXXXXX`:role==="staff"?`STF-${new Date().getFullYear()}-XXXXXXXX`:"SSM-XXXXXXXXXXXXXXXXXXXX";codeInput.value="";}
+ let controls=$("employeeLoginControls");
+ if(isEmployee&&!controls){
+  controls=document.createElement("div");controls.id="employeeLoginControls";
+  controls.innerHTML='<label>लॉगिन का तरीका<select id="employeeLoginMode"><option value="password">Employee ID + Password</option><option value="otp">Employee ID + OTP</option></select></label><label id="employeePasswordWrap">पासवर्ड<input id="employeeLoginPassword" type="password" autocomplete="current-password" minlength="8" placeholder="अपना पासवर्ड"></label><div id="employeeOtpWrap" class="hidden"><label>मोबाइल पर आया OTP<input id="employeeLoginOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 अंकों का OTP"></label><button id="employeeSendOtp" class="outline" type="button">OTP भेजें</button></div><p class="small">पहली बार लॉगिन में Management द्वारा दिया गया अस्थायी पासवर्ड इस्तेमाल करें; लॉगिन के बाद अपना पासवर्ड बदलें।</p>';
+  codeLabel.insertAdjacentElement("afterend",controls);
+ }
+ if(controls)controls.classList.toggle("hidden",!isEmployee);
+ if(isEmployee){$("employeeLoginMode").value="password";$("employeePasswordWrap").classList.remove("hidden");$("employeeOtpWrap").classList.add("hidden");$("employeeLoginPassword").value="";$("employeeLoginOtp").value="";}
+ const titles={teacher:"शिक्षक लॉगिन",student:"विद्यार्थी लॉगिन",parent:"अभिभावक + छात्र लॉगिन",staff:"कर्मचारी लॉगिन",management:"प्रबंधन लॉगिन"};
+ const title=$("loginDialogTitle");if(title)title.textContent=titles[role]||"प्रबंधन लॉगिन";
+ $("loginStatus").textContent="";$("loginDialog").showModal();
+}
+
 async function openAdmin(moduleId=null){closeModule();pendingLoginRole="management";pendingModuleId=moduleId;if(!client){alert("लॉगिन सेवा अभी उपलब्ध नहीं है।");return}const {data:{session}}=await client.auth.getSession();if(!session){openRoleLogin("management",moduleId);return}await showAdmin(session)}
 function ensureManagementWorkspaceLayout(){
  const panel=$("adminPanel");if(!panel||$("managementWorkspaceReady"))return;
@@ -807,17 +830,36 @@ async function loadAdminAds(){const {data,error}=await client.from("app_advertis
 $("adImageFile")?.addEventListener("change",e=>{const file=e.target.files?.[0],host=$("adImagePreview");if(!host)return;host.innerHTML="";if(!file)return;if(!/^image\/(jpeg|png|webp)$/i.test(file.type)||file.size>5*1024*1024){e.target.value="";$("adminStatus").textContent="केवल JPG, PNG या WEBP फोटो (5 MB तक) चुनें।";return}const img=document.createElement("img");img.alt="विज्ञापन फोटो का Preview";img.style.cssText="max-width:220px;max-height:180px;object-fit:contain;border-radius:10px";img.src=URL.createObjectURL(file);host.append(img)});
 $("adminAds").addEventListener("click",async e=>{const edit=e.target.dataset.edit,toggle=e.target.dataset.toggle;if(edit){const {data}=await client.from("app_advertisements").select("*").eq("id",edit).single();if(data){editingId=data.id;editingAdImagePath=data.image_path||null;$("adTitle").value=data.title;$("adMessage").value=data.message||"";$("adTarget").value=data.target_url||"";$("adOrder").value=data.display_order;$("adDuration").value=data.duration_seconds;$("adActive").checked=data.is_active;$("adImagePreview").innerHTML="";if(editingAdImagePath){const img=document.createElement("img");img.alt="मौजूदा विज्ञापन फोटो";img.style.cssText="max-width:220px;max-height:180px;object-fit:contain;border-radius:10px";img.src=editingAdImagePath;$("adImagePreview").append(img);const note=document.createElement("p");note.textContent="मौजूदा फोटो रहेगी। नई फोटो चुनने पर बदल जाएगी।";$("adImagePreview").append(note)}$("adForm").scrollIntoView({behavior:"smooth"})}}if(toggle){const active=e.target.dataset.active==="true";const {error}=await client.from("app_advertisements").update({is_active:!active}).eq("id",toggle);$("adminStatus").textContent=error?error.message:"स्थिति अपडेट हो गई।";loadAdminAds();loadAds()}});
 $("adForm").addEventListener("submit",async e=>{e.preventDefault();const status=$("adminStatus"),file=$("adImageFile")?.files?.[0];const {data:{session}}=await client.auth.getSession();if(!session){status.textContent="पहले Management लॉगिन करें।";return}let imagePath=editingAdImagePath;if(file){if(!/^image\/(jpeg|png|webp)$/i.test(file.type)||file.size>5*1024*1024){status.textContent="केवल JPG, PNG या WEBP फोटो (5 MB तक) चुनें।";return}const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";const path="school-ads/"+session.user.id+"/"+Date.now()+"-"+crypto.randomUUID()+"."+ext;const {error:uploadError}=await client.storage.from("school-store-products").upload(path,file,{contentType:file.type,upsert:false});if(uploadError){status.textContent="विज्ञापन फोटो अपलोड नहीं हुई: "+uploadError.message;return}imagePath=client.storage.from("school-store-products").getPublicUrl(path).data.publicUrl}if(!imagePath){status.textContent="विज्ञापन की फोटो खींचें या गैलरी से चुनें।";return}const payload={title:$("adTitle").value.trim(),message:$("adMessage").value.trim(),image_path:imagePath,target_url:$("adTarget").value.trim()||null,display_order:Number($("adOrder").value)||0,duration_seconds:Math.min(30,Math.max(3,Number($("adDuration").value)||5)),is_active:$("adActive").checked};let q=editingId?client.from("app_advertisements").update(payload).eq("id",editingId):client.from("app_advertisements").insert(payload);const {error}=await q;status.textContent=error?"सेव नहीं हुआ: "+error.message:"विज्ञापन फोटो और विवरण सेव हो गए।";if(!error){e.target.reset();editingId=null;editingAdImagePath=null;$("adImagePreview").innerHTML="";$("adDuration").value=5;loadAdminAds();loadAds()}});
+document.addEventListener("change",e=>{if(e.target?.id==="employeeLoginMode"){const otp=e.target.value==="otp";$("employeePasswordWrap").classList.toggle("hidden",otp);$("employeeOtpWrap").classList.toggle("hidden",!otp);}});
+document.addEventListener("click",async e=>{if(e.target?.id!=="employeeSendOtp")return;const code=$("loginAccessCode").value.trim().toUpperCase();if(!/^(TCH|STF)-\\d{4}-[A-F0-9]{8}$/.test(code)){$("loginStatus").textContent="पहले सही Employee ID डालें।";return;}e.target.disabled=true;$("loginStatus").textContent="OTP भेजा जा रहा है…";try{const r=await fetch(SCHOOL_ACCESS_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY},body:JSON.stringify({action:"employee_send_otp",employee_id:code})});const d=await r.json();if(!r.ok)throw new Error(d.error||"OTP नहीं भेजा गया");$("loginStatus").textContent=d.message||"OTP भेज दिया गया।";}catch(err){$("loginStatus").textContent=err.message;}finally{e.target.disabled=false;}});
 $("loginOpen")?.addEventListener("click",openAdmin);$("closeLogin").addEventListener("click",()=>$("loginDialog").close());
 $("loginForm").addEventListener("submit",async e=>{
  e.preventDefault();if(!client){$("loginStatus").textContent="लॉगिन सेवा से कनेक्शन नहीं हुआ। पेज रीफ्रेश करके फिर प्रयास करें।";return}
  $("loginStatus").textContent="जाँच हो रही है…";let session=null;
  if(["teacher","student","parent","staff"].includes(pendingLoginRole)){
-  const code=$("loginAccessCode").value.trim().toUpperCase();
   const isEmployee=["teacher","staff"].includes(pendingLoginRole);
-  const validEmployee=pendingLoginRole==="teacher"?/^TCH-\d{4}-[A-F0-9]{8}$/.test(code):pendingLoginRole==="staff"?/^STF-\d{4}-[A-F0-9]{8}$/.test(code):false;
-  const validAccess=/^(?:SSM-[A-F0-9]{20}|STD-\d{4}-[A-F0-9]{8})$/.test(code);
-  if(isEmployee?!validEmployee:!validAccess){$("loginStatus").textContent=isEmployee?"Management से मिला सही Teacher/Staff Employee ID डालें।":"Management से मिला सही Parent/Student Access Code डालें।";return}
-  try{const r=await fetch(SCHOOL_ACCESS_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY},body:JSON.stringify({action:"code_login",code})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Access Code से प्रवेश नहीं हुआ।");const {data,error}=await client.auth.setSession(d.session);if(error)throw error;session=data.session}catch(error){$("loginStatus").textContent="लॉगिन नहीं हुआ: "+error.message;return}
+  const code=$("loginAccessCode").value.trim().toUpperCase();
+  if(isEmployee){
+   const valid=pendingLoginRole==="teacher"?/^TCH-\\d{4}-[A-F0-9]{8}$/.test(code):/^STF-\\d{4}-[A-F0-9]{8}$/.test(code);
+   if(!valid){$("loginStatus").textContent="सही Employee ID डालें।";return}
+   const mode=$("employeeLoginMode").value;
+   try{
+    let payload={employee_id:code};
+    if(mode==="password"){payload.action="employee_password_login";payload.password=$("employeeLoginPassword").value;}
+    else{
+     const otp=$("employeeLoginOtp").value.trim();
+     if(!otp){$("loginStatus").textContent="पहले OTP भेजें और फिर 6 अंकों का OTP डालें।";return}
+     payload.action="employee_verify_otp";payload.token=otp;
+    }
+    const r=await fetch(SCHOOL_ACCESS_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY},body:JSON.stringify(payload)});
+    const d=await r.json();if(!r.ok)throw new Error(d.error||"लॉगिन नहीं हुआ");
+    const {data,error}=await client.auth.setSession(d.session);if(error)throw error;session=data.session;
+   }catch(error){$("loginStatus").textContent="लॉगिन नहीं हुआ: "+error.message;return}
+  }else{
+   const validAccess=/^(?:SSM-[A-F0-9]{20}|STD-\\d{4}-[A-F0-9]{8})$/.test(code);
+   if(!validAccess){$("loginStatus").textContent="Management से मिला सही Parent/Student Access Code डालें।";return}
+   try{const r=await fetch(SCHOOL_ACCESS_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY},body:JSON.stringify({action:"code_login",code})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Access Code से प्रवेश नहीं हुआ।");const {data,error}=await client.auth.setSession(d.session);if(error)throw error;session=data.session}catch(error){$("loginStatus").textContent="लॉगिन नहीं हुआ: "+error.message;return}
+  }
  }else{
   const login=$("loginEmail").value.trim(),password=$("loginPassword").value;
   if(login.includes("@")){const {data,error}=await client.auth.signInWithPassword({email:login,password});if(error){$("loginStatus").textContent="लॉगिन नहीं हुआ: "+error.message;return}session=data.session}
