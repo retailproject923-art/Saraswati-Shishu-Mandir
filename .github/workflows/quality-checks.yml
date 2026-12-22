@@ -125,7 +125,7 @@ jobs:
           node <<'NODE'
           const assert = require('node:assert/strict');
           const { chromium } = require('playwright');
-          const base = 'https://saraswati-shishu-mandir-git-fix-ha-bcb3f1-retailproject923-6937.vercel.app';
+          const base = 'https://saraswati-shishu-mandir-retailproject923-6937.vercel.app';
           const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
           (async () => {
             let ready = false;
@@ -272,7 +272,7 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict';
-          const base = 'https://saraswati-shishu-mandir-git-fix-ha-bcb3f1-retailproject923-6937.vercel.app';
+          const base = 'https://saraswati-shishu-mandir-retailproject923-6937.vercel.app';
           const paths = ['/', '/index.html', '/styles.css', '/app.js', '/manifest.json', '/sitemap.xml', '/robots.txt', '/sw.js', '/india-map.svg', '/india-map-widget.js','/fee-payment.html','/fee-payment.js'];
           for (const path of paths) {
             let response;
