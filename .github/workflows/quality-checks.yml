@@ -330,7 +330,7 @@ jobs:
               headers:{apikey:publishableKey,Authorization:'Bearer '+publishableKey,'content-type':'application/json'},
               body:JSON.stringify({action:'code_login',code})
             });
-            assert.equal(response.status, 403, 'Unassigned Employee ID must pass format validation then be safely rejected');
+            assert.equal(response.status, 410, 'Employee ID-only login must be blocked and direct users to password or OTP');
             console.log('PASS Employee ID endpoint validation', code.slice(0,3));
           }
           for (const table of ['app_advertisements','store_products']) {
