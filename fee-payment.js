@@ -76,3 +76,6 @@ $("checkStatus").addEventListener("click",refreshStatus);$("refreshStatus").addE
 if(trackingToken){setTrackingLink();$("entrySection").classList.add("hidden");$("paymentSection").classList.remove("hidden");$("requestId").textContent=trackingToken.slice(0,8).toUpperCase();$("trackingSection").classList.remove("hidden");loadFeeAccount();refreshStatus()}else loadFeeAccount();
 
 $("copyTrackingLink")?.addEventListener("click",async()=>{const link=$("trackingLink")?.href;if(!link||link==="#")return;try{await navigator.clipboard.writeText(link);$("referenceStatus").textContent="पेमेंट स्थिति का लिंक कॉपी हो गया।"}catch{$("referenceStatus").textContent="लिंक कॉपी नहीं हुआ; ऊपर दिए लिंक को खोलें।"}});
+
+// Keep the parent's fee status and receipt in sync after Management confirms payment.
+if(trackingToken){window.setInterval(()=>{if(!document.hidden)refreshStatus()},15000)}
