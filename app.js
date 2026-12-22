@@ -840,8 +840,8 @@ $("loginForm").addEventListener("submit",async e=>{
   const isEmployee=["teacher","staff"].includes(pendingLoginRole);
   const code=$("loginAccessCode").value.trim().toUpperCase();
   if(isEmployee){
-   const valid=pendingLoginRole==="teacher"?/^TCH-\d{4}-[A-F0-9]{8}$/.test(code):/^STF-\d{4}-[A-F0-9]{8}$/.test(code);
-   if(!valid){$("loginStatus").textContent="सही Employee ID डालें।";return}
+   const validEmployee=pendingLoginRole==="teacher"?/^TCH-\d{4}-[A-F0-9]{8}$/.test(code):/^STF-\d{4}-[A-F0-9]{8}$/.test(code);
+   if(!validEmployee){$("loginStatus").textContent="सही Employee ID डालें।";return}
    const mode=$("employeeLoginMode").value;
    try{
     let payload={employee_id:code};
