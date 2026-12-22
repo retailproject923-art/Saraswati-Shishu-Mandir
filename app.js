@@ -1019,8 +1019,9 @@ $("donationForm")?.addEventListener("submit",async e=>{
   const a=document.createElement("a");a.className="primary donation-pay";a.href="upi://pay?"+params.toString();a.textContent="₹"+amount+" दान करें (UPI ऐप)";a.target="_blank";el.replaceChildren(a);count++;
  });
  $("donationStatus").textContent=count?"दान अनुरोध दर्ज हो गया है। अब UPI लिंक/QR से भुगतान करें। भुगतान की पुष्टि विद्यालय प्रबंधन करेगा।":"दान अनुरोध दर्ज हो गया है, लेकिन UPI ID नहीं मिली। बैंक/QR विवरण से भुगतान करें और प्रबंधन से पुष्टि कराएँ।";
- const trackingPanel=$("donationTrackingPanel");if(trackingPanel&&donation.donation_tracking_token){trackingPanel.classList.remove("hidden");trackingPanel.dataset.token=donation.donation_tracking_token;$("donationTrackingLink").value=location.origin+location.pathname+"?donation_status="+donation.donation_tracking_token;$("donationReferenceForm").classList.remove("hidden");$("donationReferenceStatus").textContent="UPI भुगतान के बाद UTR जमा करें। जमा करने के बाद 4 घंटे के भीतर Management बैंक में मिलान करके पुष्टि करेगा।";loadDonationStatus(donation.donation_tracking_token);}
+ const trackingPanel=$("donationTrackingPanel");if(trackingPanel&&donation.donation_tracking_token){trackingPanel.classList.remove("hidden");trackingPanel.dataset.token=donation.donation_tracking_token;$("donationTrackingLink").value=location.origin+location.pathname+"?donation_status="+donation.donation_tracking_token;$("donationReferenceForm").classList.remove("hidden");$("donationReferenceStatus").textContent="UPI भुगतान के बाद UTR जमा करें। जमा करने के बाद 4 घंटे के भीतर Management बैंक में मिलान करके पुष्टि करेगा।";loadDonationStatus(donation.donation_tracking_token);if(donationStatusRefreshTimer)clearInterval(donationStatusRefreshTimer);donationStatusRefreshTimer=setInterval(()=>{if(!document.hidden)loadDonationStatus(donation.donation_tracking_token)},15000);}
 });
+let donationStatusRefreshTimer=null;
 async function loadDonationStatus(token){
  const host=$("donationStatusCard");if(!host||!client||!token)return;
  host.classList.remove("hidden");host.textContent="डोनेशन की स्थिति जाँची जा रही है…";
@@ -1028,6 +1029,7 @@ async function loadDonationStatus(token){
  const d=Array.isArray(data)?data[0]:data;
  if(error||!d){host.textContent="डोनेशन की स्थिति नहीं मिली। सुरक्षित लिंक सही होने की पुष्टि करें।";return}
  const verified=d.payment_status==="verified";
+ if(verified&&donationStatusRefreshTimer){clearInterval(donationStatusRefreshTimer);donationStatusRefreshTimer=null;}
  host.replaceChildren();
  const card=document.createElement("article");card.className="admin-record";
  const title=document.createElement("b");title.textContent="डोनेशन स्थिति: "+(verified?"Confirmed / Verified":d.payment_status||"Pending");card.append(title);
