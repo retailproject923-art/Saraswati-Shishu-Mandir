@@ -52,7 +52,7 @@ jobs:
           const app = fs.readFileSync('app.js', 'utf8');
           const portal = fs.readFileSync('portal.js', 'utf8');
           assert.ok(portal.includes('ROLE==="teacher"') && portal.includes('TCH-') && portal.includes('ROLE==="staff"') && portal.includes('STF-'), 'Standalone Teacher/Staff portals must accept their Employee ID formats');
-          assert.ok(portal.includes('STD-\\\\d{4}') && portal.includes('SSM-'), 'Standalone Parent/Student portals must accept Student and legacy access-code formats');
+          assert.ok(portal.includes('STD-\\d{4}') && portal.includes('SSM-'), 'Standalone Parent/Student portals must accept Student and legacy access-code formats');
           const legacyUsers = fs.readFileSync('api/school-users.js', 'utf8');
           assert.ok(aiSource.includes('gemini-3.5-flash-lite') && aiSource.includes('gemini-3.1-flash-lite') && aiSource.includes('gemini-3.5-flash'), 'Rishika AI free-tier model fallback missing');
           assert.ok(aiSource.includes('AbortSignal.timeout(9000)') && !aiSource.includes('googleSearch:{'), 'Rishika AI free-tier timeout/grounding configuration invalid');
