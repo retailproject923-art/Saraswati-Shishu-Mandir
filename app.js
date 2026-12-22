@@ -463,7 +463,11 @@ async function loadEmployeeDirectory(){
   const host=$(hostId);if(!host)return;
   if(error){host.textContent="कर्मचारी सूची नहीं खुली: "+error.message;return}
   const rows=(data||[]).filter(x=>x.employee_role===role);
-  host.innerHTML=rows.map(x=>{
+  const capacity=role==="teacher"?200:100;
+  const approved=rows.filter(x=>x.is_active&&x.is_approved).length;
+  const pending=rows.filter(x=>!x.is_approved).length;
+  const remaining=Math.max(0,capacity-rows.length);
+  host.innerHTML='<p><b>'+rows.length+' / '+capacity+'</b> कुल अकाउंट · '+approved+' Approved + Active · '+pending+' Pending Approval · '+remaining+' स्लॉट बाकी</p>'+rows.map(x=>{
    const active=x.is_active&&x.is_approved;
    const action='<div class="record-actions"><button type="button" class="'+(active?"outline":"primary")+'" data-employee-status="'+escapeAttr(x.profile_id)+'" data-next-active="'+(!active)+'">'+(active?"लॉगिन बंद करें":"Approve / Activate")+'</button></div>';
    return '<article class="admin-record"><b>'+escapeHtml(x.full_name)+'</b><small>Employee ID: '+escapeHtml(x.employee_id)+' · '+escapeHtml(active?"Approved + Active":x.is_approved?"Approved · Inactive":"Pending Approval")+'</small><small>'+escapeHtml(x.details?.designation||"पद नहीं भरा")+' · '+escapeHtml(x.details?.department||"विभाग नहीं भरा")+' · '+escapeHtml(x.details?.subject||"")+'</small><small>'+escapeHtml(x.phone||"")+' · '+escapeHtml(x.details?.qualification||"")+'</small>'+action+'</article>';
