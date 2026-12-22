@@ -1,6 +1,7 @@
 const SUPABASE_URL="https://gnyhushvxqquvxepkinw.supabase.co";
 const SUPABASE_KEY="sb_publishable_lrP4onruHeKnZwgkeBjUPg_Yk3ik6-7";
 const SCHOOL_ACCESS_ENDPOINT=SUPABASE_URL+"/functions/v1/school-access";
+const currentAcademicYear=()=>{const now=new Date();const start=now.getMonth()>=3?now.getFullYear():now.getFullYear()-1;return `${start}-${String(start+1).slice(-2)}`;};
 const client=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id);
 let disabledAccessLockShown=false;
@@ -21,6 +22,7 @@ async function verifyActiveSchoolAccount(){
 }
 if(client){setInterval(()=>verifyActiveSchoolAccount(),15000);window.addEventListener("focus",verifyActiveSchoolAccount);document.addEventListener("visibilitychange",()=>{if(!document.hidden)verifyActiveSchoolAccount()});}
 const portalMode=new URLSearchParams(location.search).get("portal");
+window.addEventListener("DOMContentLoaded",()=>{["newClassYear","feeAcademicYear"].forEach(id=>{const field=$(id);if(field&&!field.value)field.value=currentAcademicYear();});});
 function fixRishikaName(value){return String(value??"").replace(/रीवीसा|रीविसा|रीवीशा|रीवीका|रीविका|रिवीसा|रीसिका|ऋषिका|रिशिका/g,"ऋषिका").replace(/Reevisa|Reevika|Reevica|Reevisha|Revisa|Rivisa|Rivika|Risika|Rishika/gi,"Rishika");}
 
 $("year").textContent=new Date().getFullYear();
@@ -30,7 +32,7 @@ function renderAds(ads){currentAds=ads||[];const section=$("adsSection"),slider=
 function showAd(){if(!currentAds.length)return;const a=currentAds[adIndex];$("adSlider").innerHTML=`<article class="ad-card"><img src="${escapeAttr(a.image_path)}" alt="${escapeAttr(a.title)}" loading="lazy"><div class="ad-copy"><h3>${escapeHtml(a.title)}</h3><p>${escapeHtml(a.message||"")}</p>${a.target_url?'<a class="primary" rel="noopener" target="_blank" href="'+escapeAttr(a.target_url)+'">अधिक जानें</a>':""}</div></article>`;[...$("adDots").children].forEach((d,i)=>d.classList.toggle("active",i===adIndex));clearTimeout(slideTimer);slideTimer=setTimeout(()=>{adIndex=(adIndex+1)%currentAds.length;showAd()},Math.max(3,Number(a.duration_seconds)||5)*1000);}
 function escapeHtml(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}const escapeAttr=escapeHtml;
 async function loadAds(){if(!client){renderAds(cachedAds());return}try{const {data,error}=await client.from("app_advertisements").select("id,title,message,image_path,target_url,display_order,duration_seconds,is_active,starts_at,ends_at").eq("is_active",true).order("display_order");if(error)throw error;const now=Date.now();const valid=(data||[]).filter(a=>(!a.starts_at||new Date(a.starts_at).getTime()<=now)&&(!a.ends_at||new Date(a.ends_at).getTime()>=now));localStorage.setItem("school_ads_cache",JSON.stringify(valid));renderAds(valid)}catch(e){console.warn("Ads offline/unavailable",e);renderAds(cachedAds())}}
-function openRoleLogin(role,moduleId=null){closeModule();pendingLoginRole=role;pendingModuleId=moduleId;const codeOnly=["teacher","student","parent","staff"].includes(role);$("loginCodeLabel")?.classList.toggle("hidden",!codeOnly);$("loginEmail").parentElement.classList.toggle("hidden",codeOnly);$("loginPassword").parentElement.classList.toggle("hidden",codeOnly);$("forgotPasswordBtn").classList.toggle("hidden",codeOnly);const codeLabel=$("loginCodeLabel"),codeInput=$("loginAccessCode");if(codeLabel?.firstChild)codeLabel.firstChild.textContent=["teacher","staff"].includes(role)?"Employee ID / कर्मचारी ID": "Parent / Student Access Code / विद्यार्थी कोड";if(codeInput){codeInput.placeholder=role==="teacher"?"TCH-2026-XXXXXXXX":role==="staff"?"STF-2026-XXXXXXXX":"SSM-XXXXXXXXXXXXXXXXXXXX";codeInput.value="";}const titles={teacher:"शिक्षक लॉगिन",student:"विद्यार्थी लॉगिन",parent:"अभिभावक + छात्र लॉगिन",staff:"कर्मचारी लॉगिन",management:"प्रबंधन लॉगिन"};const title=$("loginDialogTitle");if(title)title.textContent=titles[role]||"प्रबंधन लॉगिन";$("loginStatus").textContent="";$("loginDialog").showModal();}
+function openRoleLogin(role,moduleId=null){closeModule();pendingLoginRole=role;pendingModuleId=moduleId;const codeOnly=["teacher","student","parent","staff"].includes(role);$("loginCodeLabel")?.classList.toggle("hidden",!codeOnly);$("loginEmail").parentElement.classList.toggle("hidden",codeOnly);$("loginPassword").parentElement.classList.toggle("hidden",codeOnly);$("forgotPasswordBtn").classList.toggle("hidden",codeOnly);const codeLabel=$("loginCodeLabel"),codeInput=$("loginAccessCode");if(codeLabel?.firstChild)codeLabel.firstChild.textContent=["teacher","staff"].includes(role)?"Employee ID / कर्मचारी ID": "Parent / Student Access Code / विद्यार्थी कोड";if(codeInput){codeInput.placeholder=role==="teacher"?`TCH-${new Date().getFullYear()}-XXXXXXXX`:role==="staff"?`STF-${new Date().getFullYear()}-XXXXXXXX`:"SSM-XXXXXXXXXXXXXXXXXXXX";codeInput.value="";}const titles={teacher:"शिक्षक लॉगिन",student:"विद्यार्थी लॉगिन",parent:"अभिभावक + छात्र लॉगिन",staff:"कर्मचारी लॉगिन",management:"प्रबंधन लॉगिन"};const title=$("loginDialogTitle");if(title)title.textContent=titles[role]||"प्रबंधन लॉगिन";$("loginStatus").textContent="";$("loginDialog").showModal();}
 async function openAdmin(moduleId=null){closeModule();pendingLoginRole="management";pendingModuleId=moduleId;if(!client){alert("लॉगिन सेवा अभी उपलब्ध नहीं है।");return}const {data:{session}}=await client.auth.getSession();if(!session){openRoleLogin("management",moduleId);return}await showAdmin(session)}
 function ensureManagementWorkspaceLayout(){
  const panel=$("adminPanel");if(!panel||$("managementWorkspaceReady"))return;
@@ -660,7 +662,7 @@ $("classManagementForm")?.addEventListener("submit",async e=>{
  const payload={class_name:$("newClassName").value.trim(),section:$("newClassSection").value.trim()||"A",academic_year:$("newClassYear").value.trim()};
  const {error}=await client.from("classes").insert(payload);
  status.textContent=error?"कक्षा सेव नहीं हुई: "+error.message:"कक्षा सेव हो गई।";
- if(!error){e.target.reset();$("newClassSection").value="A";$("newClassYear").value="2026-27";loadClassAndStudentManagement()}
+ if(!error){e.target.reset();$("newClassSection").value="A";$("newClassYear").value=currentAcademicYear();loadClassAndStudentManagement()}
 });
 $("studentManagementForm")?.addEventListener("submit",async e=>{
  e.preventDefault();const status=$("studentManagementStatus");status.textContent="विद्यार्थी सेव हो रहा है…";
@@ -763,7 +765,7 @@ $("feeRateForm")?.addEventListener("submit",async e=>{
  if(findError){status.textContent="जाँच नहीं हुई: "+findError.message;return}
  const result=existing?await client.from("fee_class_rates").update(payload).eq("id",existing.id):await client.from("fee_class_rates").insert(payload);
  status.textContent=result.error?"फीस सेव नहीं हुई: "+result.error.message:"कक्षा की फीस सेव हो गई।";
- if(!result.error){e.target.reset();$("feeAcademicYear").value="2026-27";["feeAdmission","feeMonthly","feeAnnual","feeOther"].forEach(id=>$(id).value="0");loadFeesAdmin()}
+ if(!result.error){e.target.reset();$("feeAcademicYear").value=currentAcademicYear();["feeAdmission","feeMonthly","feeAnnual","feeOther"].forEach(id=>$(id).value="0");loadFeesAdmin()}
 });
 $("studentFeeForm")?.addEventListener("submit",async e=>{
  e.preventDefault();const status=$("studentFeeStatus");const studentId=$("feeStudent").value;if(!studentId){status.textContent="विद्यार्थी चुनें।";return}
